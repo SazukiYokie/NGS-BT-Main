@@ -45,7 +45,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'by', 'cls', 'k', 'kd', 't', 'n', 'j', 'ts'])
         && request.resource.data.t is string && request.resource.data.t.size() <= 80
         && request.resource.data.j is string && request.resource.data.j.size() <= 400000
-        && request.resource.data.kd in ['q', 'c', 'f'];
+        && request.resource.data.kd in ['q', 'c', 'f', 'd'];
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid
