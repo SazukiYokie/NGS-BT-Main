@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.uid == 'awJRagh6wWhjEkpfyu6qbedWEUG3';
+    }
+
+    // Private student data: only the owner can read or write
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      match /{sub=**} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Class card: every signed-in classmate can read, only you can write your own
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+             ['displayName', 'photoURL', 'status', 'studyStreak', 'avgBand', 'points', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 30
+        && request.resource.data.points is number
+        && request.resource.data.points >= 0
+        && (
+             resource == null
+             || (request.resource.data.points >= resource.data.points
+                 && request.resource.data.points - resource.data.points <= 100)
+           );
+      allow delete: if isAdmin();
+    }
+
+    // Quiz sets and card decks a student shares with the class: every signed-in classmate can read; you can only create, rename or delete your own
+    match /sharedSets/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'cls', 'k', 'kd', 't', 'n', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 80
+        && request.resource.data.j is string && request.resource.data.j.size() <= 400000
+        && request.resource.data.kd in ['q', 'c', 'f', 'd'];
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'cls', 'k', 'kd', 't', 'n', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 80
+        && request.resource.data.j is string && request.resource.data.j.size() <= 400000;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Homework a student shares with the class inside the app: sharedHw = one share (small JSON list of tasks), sharedHwPics = one photo (a small JPEG data URL).
+    // Every signed-in classmate can read; you can only create or delete your own; nothing can be edited after it is created.
+    match /sharedHw/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'cls', 'n', 'np', 't', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 80
+        && request.resource.data.j is string && request.resource.data.j.size() <= 100000;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    match /sharedHwPics/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'd'])
+        && request.resource.data.d is string && request.resource.data.d.size() <= 700000;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Class notices: everyone signed in can read; only Admin can post or delete them.
+    // There is NO shared class AI key any more: every student's key stays private under users/{uid}/priv/ai.
+    // (config/ai is no longer matched, so nobody can read it — delete that old document in the Firebase Console.)
+    match /config/notices {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Public guest quizzes created by Admin only: anyone with the QR/link can take them without signing in; only Admin can publish, edit or revoke.
+    match /publicQuizzes/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['k', 't', 'd', 'by', 'ws', 'lk', 'n', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 100
+        && request.resource.data.j is string && request.resource.data.j.size() <= 500000;
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
