@@ -1344,11 +1344,12 @@ function render(){
   pane();
 }
 const pane=()=>{hshChk();return ({files,mist,form,terms,notes:nlist,hw,ai,quiz,cards})[tab]()};
-// ---------- THEME (light / dark / auto) ----------
+// ---------- THEME (light / dark) ----------
 // The early <script> in <head> already applied the saved mode; this keeps it in sync after the user changes it.
-const THEMES=['light','dark','auto'];
-const themeMode=()=>{try{const m=localStorage.getItem('ngs-theme');return THEMES.includes(m)?m:'dark'}catch(e){return 'dark'}};
-const themeLight=m=>m=='light'||(m=='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+const THEMES=['light','dark'];
+const themeMode=()=>{try{let m=localStorage.getItem('ngs-theme');if(m=='auto'){m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';localStorage.setItem('ngs-theme',m)} // the old «follow the device» choice: keep the look the student sees now
+  return THEMES.includes(m)?m:'dark'}catch(e){return 'dark'}};
+const themeLight=m=>m=='light';
 function applyTheme(){
   const m=themeMode(),l=themeLight(m),h=document.documentElement;
   h.classList.toggle('dark',!l);h.classList.toggle('light',l);h.style.colorScheme=l?'light':'dark';
@@ -1406,7 +1407,6 @@ if($('#lng'))$('#lng').onclick=flipLang;
 if($('#lng2'))$('#lng2').onclick=flipLang;
 updLngBtn();
 $('#thm').onclick=$('#thm2').onclick=flipTheme;
-try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(themeMode()=='auto')applyTheme()})}catch(e){}
 applyTheme();
 
 let FS=+(localStorage.getItem('fs')||16);document.documentElement.style.fontSize=FS+'px';
@@ -4552,7 +4552,7 @@ function profile(){
       </div>
     </div>
     <div class="glass p-5 space-y-3">${statsHTML()}</div>
-    <div class="glass p-5 text-center"><img src="logo.png" alt="" class="mx-auto w-16 h-16 object-contain mb-2"><p class="text-xs text-slate-400">NGS-HUB · ថ្នាក់រៀន</p><p class="text-sm font-semibold mt-1">បង្កើតដោយ សារ៉ែន សិរីបុញ្ញវឌ្ឍក៍</p><div class="mt-3 text-[11px] text-slate-500">រូបរាង<div class="grid grid-cols-3 gap-2 mt-1.5"><button data-a="theme" data-v="light" class="seg ${themeMode()=='light'?'on':''}"><i class="fa-solid fa-sun"></i>ពន្លឺ</button><button data-a="theme" data-v="dark" class="seg ${themeMode()=='dark'?'on':''}"><i class="fa-solid fa-moon"></i>ងងឹត</button><button data-a="theme" data-v="auto" class="seg ${themeMode()=='auto'?'on':''}"><i class="fa-solid fa-circle-half-stroke"></i>តាមឧបករណ៍</button></div></div><div class="mt-3 text-[11px] text-slate-500">ភាសា<div class="grid grid-cols-2 gap-2 mt-1.5"><button data-a="lang" data-v="km" class="seg ${uiLang()=='km'?'on':''}">🇰🇭 ខ្មែរ</button><button data-a="lang" data-v="en" class="seg ${uiLang()=='en'?'on':''}">🇬🇧 English</button></div></div><div class="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-500">ទំហំអក្សរ<button data-a="fsm" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A−</button><button data-a="fsp" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A+</button></div></div>
+    <div class="glass p-5 text-center"><img src="logo.png" alt="" class="mx-auto w-16 h-16 object-contain mb-2"><p class="text-xs text-slate-400">NGS-HUB · ថ្នាក់រៀន</p><p class="text-sm font-semibold mt-1">បង្កើតដោយ សារ៉ែន សិរីបុញ្ញវឌ្ឍក៍</p><div class="mt-3 text-[11px] text-slate-500">រូបរាង<div class="grid grid-cols-2 gap-2 mt-1.5"><button data-a="theme" data-v="light" class="seg ${themeMode()=='light'?'on':''}"><i class="fa-solid fa-sun"></i>ពន្លឺ</button><button data-a="theme" data-v="dark" class="seg ${themeMode()=='dark'?'on':''}"><i class="fa-solid fa-moon"></i>ងងឹត</button></div></div><div class="mt-3 text-[11px] text-slate-500">ភាសា<div class="grid grid-cols-2 gap-2 mt-1.5"><button data-a="lang" data-v="km" class="seg ${uiLang()=='km'?'on':''}">🇰🇭 ខ្មែរ</button><button data-a="lang" data-v="en" class="seg ${uiLang()=='en'?'on':''}">🇬🇧 English</button></div></div><div class="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-500">ទំហំអក្សរ<button data-a="fsm" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A−</button><button data-a="fsp" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A+</button></div></div>
   </div>`;
   $('#pph').onchange=async e=>{const f=e.target.files[0];if(!f)return;PAV=await shrink(f,256);$('#pav').innerHTML=avatar(84,{avatar:PAV})};
 }
