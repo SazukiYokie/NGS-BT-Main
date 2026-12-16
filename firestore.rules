@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.uid == 'awJRagh6wWhjEkpfyu6qbedWEUG3';
+    }
+
+    // Personal user workspace (private to each signed-in user; Admin can manage class assignments)
+    match /users/{uid}/{document=**} {
+      allow read, write: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Class Leaderboard profiles
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Shared Practice Room Index — PUBLIC READ so guests can browse without login; Admin write only
+    match /config/practiceIndex {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Other config documents (e.g. class notices) — signed-in read only (config/ai blocked)
+    match /config/{docId} {
+      allow read: if signedIn() && docId != 'ai';
+      allow write: if isAdmin();
+    }
+
+    // Practice Room Question Sets — PUBLIC READ for guests & signed-in students; Admin write only
+    match /publicQuizzes/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['k', 'cls', 't', 'd', 'by', 'ws', 'lk', 'n', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 100
+        && request.resource.data.j is string && request.resource.data.j.size() <= 500000;
+      allow delete: if isAdmin();
+    }
+
+    // Practice Room Formulas — PUBLIC READ for guests & signed-in students; Admin write only
+    match /publicFormulas/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['k', 'cls', 't', 'd', 'by', 'n', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 100
+        && request.resource.data.j is string && request.resource.data.j.size() <= 500000;
+      allow delete: if isAdmin();
+    }
+
+    // Classmate Shared Sets (Quizzes, Flashcards, Formulas, Lesson docs) — signed-in only
+    match /sharedSets/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'cls', 'k', 'kd', 't', 'n', 'j', 'ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() <= 80
+        && request.resource.data.j is string && request.resource.data.j.size() <= 400000;
+      allow update: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Classmate Shared Homework + Photos — signed-in only
+    match /sharedHw/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    match /sharedHwPics/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Classmate Shared Vault Files + Chunks (up to 20MB) — signed-in only
+    match /sharedFiles/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'cls', 'k', 'name', 'ct', 'sz', 'chunks', 'ts'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    match /sharedFileChunks/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
