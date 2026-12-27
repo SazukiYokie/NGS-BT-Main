@@ -20,6 +20,8 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Moul&family=Noto+Sans+Khmer:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -35,9 +37,7 @@ tailwind.config={
   }
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
@@ -958,36 +958,40 @@ body.ai-fs #main{overflow:hidden!important;padding:0!important;display:flex!impo
 .ai-top-in{width:100%;max-width:50rem;margin:0 auto;display:flex;align-items:center;gap:.55rem;min-width:0}
 #ai-form-btn.on{background:var(--c,#2563eb);border-color:transparent;color:#fff}
 #ai-form-btn.on i{color:#fff!important}
-dialog#aiform-m{border:0;padding:0;background:transparent;color:inherit;max-width:none;max-height:none;width:min(calc(100vw - 1.5rem),44rem);margin:auto;overflow:visible}
-dialog#aiform-m[open]{display:flex;flex-direction:column;animation:popIn .22s var(--ease) both}
-dialog#aiform-m:modal{overscroll-behavior:contain}
-dialog#aiform-m::backdrop{background:rgba(2,6,23,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);overflow:hidden;overscroll-behavior:contain}
-html.light dialog#aiform-m::backdrop{background:rgba(15,23,42,.36)}
-dialog#aiform-m .aif-sheet{background:var(--surface-strong);border:1px solid var(--border);border-radius:1.25rem;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 56px -18px rgba(2,6,23,.65)}
-html.light dialog#aiform-m .aif-sheet{background:#ffffff;box-shadow:0 20px 50px -16px rgba(15,23,42,.22)}
-dialog#aiform-m .aif-grab{display:none}
-dialog#aiform-m .aif-hdr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.85rem 1rem;border-bottom:1px solid var(--border)}
-dialog#aiform-m .aif-ctrl{flex:none;padding:.65rem 1rem;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:.55rem;background:var(--surface)}
-dialog#aiform-m .aif-pills{display:flex;align-items:center;gap:.4rem;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
-dialog#aiform-m .aif-pills::-webkit-scrollbar{display:none}
-dialog#aiform-m .aif-pill{flex:none;display:inline-flex;align-items:center;gap:.35rem;padding:.36rem .72rem;border-radius:999px;font-size:.74rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s var(--ease);max-width:13.5rem}
-dialog#aiform-m .aif-pill:active{transform:scale(.96)}
-dialog#aiform-m .aif-pill.on{background:color-mix(in srgb,var(--c,#3b82f6) 18%,transparent);border-color:color-mix(in srgb,var(--c,#3b82f6) 55%,transparent);color:var(--text)}
-html.light dialog#aiform-m .aif-pill{background:#f8fafc;color:#475569}
-html.light dialog#aiform-m .aif-pill.on{background:color-mix(in srgb,var(--c,#3b82f6) 12%,#fff);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);color:#0f172a}
-dialog#aiform-m .aif-pill .aif-pcnt{font-size:.66rem;font-weight:800;padding:.05rem .38rem;border-radius:999px;background:rgba(148,163,184,.18);color:inherit;flex:none}
-dialog#aiform-m .aif-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.85rem 1rem;display:block}
-dialog#aiform-m .aif-body > * + *{margin-top:.7rem}
-dialog#aiform-m .aif-body .fcard .md .katex-display{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-dialog#aiform-m .aif-act{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .55rem;border-radius:.55rem;font-size:.7rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);transition:color .14s ease,border-color .14s ease,background-color .14s ease}
-dialog#aiform-m .aif-act:hover{color:var(--text);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);background:color-mix(in srgb,var(--c,#3b82f6) 12%,transparent)}
-dialog#aiform-m .aif-ftr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.65rem 1rem max(.65rem,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
+dialog.ai-sheet-dlg{border:0;padding:0;background:transparent;color:inherit;max-width:none;max-height:none;width:min(calc(100vw - 1.5rem),44rem);margin:auto;overflow:visible}
+dialog.ai-sheet-dlg.ai-sheet-sm{width:min(calc(100vw - 1.5rem),30rem)}
+dialog.ai-sheet-dlg[open]{display:flex;flex-direction:column;animation:popIn .22s var(--ease) both}
+dialog.ai-sheet-dlg:modal{overscroll-behavior:contain}
+dialog.ai-sheet-dlg::backdrop{background:rgba(2,6,23,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);overflow:hidden;overscroll-behavior:contain}
+html.light dialog.ai-sheet-dlg::backdrop{background:rgba(15,23,42,.36)}
+dialog.ai-sheet-dlg .aif-sheet{background:var(--surface-strong);border:1px solid var(--border);border-radius:1.25rem;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 56px -18px rgba(2,6,23,.65);will-change:transform}
+html.light dialog.ai-sheet-dlg .aif-sheet{background:#ffffff;box-shadow:0 20px 50px -16px rgba(15,23,42,.22)}
+dialog.ai-sheet-dlg .aif-grab-wrap{display:none;flex:none;padding:.5rem 0 .15rem;cursor:grab;touch-action:none}
+dialog.ai-sheet-dlg .aif-grab{width:2.6rem;height:.28rem;border-radius:999px;background:rgba(148,163,184,.42);margin:0 auto}
+dialog.ai-sheet-dlg .aif-hdr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.8rem 1rem;border-bottom:1px solid var(--border);touch-action:none}
+dialog.ai-sheet-dlg .aif-ctrl{flex:none;padding:.65rem 1rem;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:.55rem;background:var(--surface)}
+dialog.ai-sheet-dlg .aif-pills{display:flex;align-items:center;gap:.4rem;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+dialog.ai-sheet-dlg .aif-pills::-webkit-scrollbar{display:none}
+dialog.ai-sheet-dlg .aif-pill{flex:none;display:inline-flex;align-items:center;gap:.35rem;padding:.36rem .72rem;border-radius:999px;font-size:.74rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s var(--ease);max-width:13.5rem}
+dialog.ai-sheet-dlg .aif-pill:active{transform:scale(.96)}
+dialog.ai-sheet-dlg .aif-pill.on{background:color-mix(in srgb,var(--c,#3b82f6) 18%,transparent);border-color:color-mix(in srgb,var(--c,#3b82f6) 55%,transparent);color:var(--text)}
+html.light dialog.ai-sheet-dlg .aif-pill{background:#f8fafc;color:#475569}
+html.light dialog.ai-sheet-dlg .aif-pill.on{background:color-mix(in srgb,var(--c,#3b82f6) 12%,#fff);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);color:#0f172a}
+dialog.ai-sheet-dlg .aif-pill .aif-pcnt{font-size:.66rem;font-weight:800;padding:.05rem .38rem;border-radius:999px;background:rgba(148,163,184,.18);color:inherit;flex:none}
+dialog.ai-sheet-dlg .aif-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.85rem 1rem;display:block}
+dialog.ai-sheet-dlg .aif-body > * + *{margin-top:.7rem}
+dialog.ai-sheet-dlg .aif-body .fcard .md .katex-display{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+dialog.ai-sheet-dlg .aif-act{display:inline-flex;align-items:center;gap:.28rem;padding:.26rem .55rem;border-radius:.55rem;font-size:.7rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);cursor:pointer;transition:color .14s ease,border-color .14s ease,background-color .14s ease,transform .12s var(--ease)}
+dialog.ai-sheet-dlg .aif-act:active{transform:scale(.94)}
+dialog.ai-sheet-dlg .aif-act:hover{color:var(--text);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);background:color-mix(in srgb,var(--c,#3b82f6) 12%,transparent)}
+dialog.ai-sheet-dlg .aif-act.star-on{color:#f59e0b;border-color:rgba(245,158,11,.42);background:rgba(245,158,11,.13)}
+dialog.ai-sheet-dlg .aif-ftr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.65rem 1rem max(.65rem,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
 @keyframes aifSlideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:640px){
-  dialog#aiform-m{width:100vw;margin:auto 0 0 0}
-  dialog#aiform-m[open]{animation:aifSlideUp .24s var(--ease) both}
-  dialog#aiform-m .aif-sheet{border-radius:1.35rem 1.35rem 0 0;border-left:0;border-right:0;border-bottom:0;max-height:88dvh}
-  dialog#aiform-m .aif-grab{display:block;width:2.5rem;height:.28rem;border-radius:999px;background:rgba(148,163,184,.38);margin:.55rem auto 0;flex:none}
+  dialog.ai-sheet-dlg,dialog.ai-sheet-dlg.ai-sheet-sm{width:100vw;margin:auto 0 0 0}
+  dialog.ai-sheet-dlg[open]{animation:aifSlideUp .24s var(--ease) both}
+  dialog.ai-sheet-dlg .aif-sheet{border-radius:1.35rem 1.35rem 0 0;border-left:0;border-right:0;border-bottom:0;max-height:88dvh}
+  dialog.ai-sheet-dlg .aif-grab-wrap{display:block}
 }
 .ai-srcbar{flex:none;padding:.45rem .75rem;border-bottom:1px solid var(--border);background:var(--surface);z-index:11}
 .ai-srcbar-in{width:100%;max-width:50rem;margin:0 auto}
@@ -1226,7 +1230,13 @@ const fsRead=(live,cache)=>{
 const getDoc=r=>fsRead(()=>fsGetDoc(r),()=>getDocFromCache(r));
 const getDocs=q=>fsRead(()=>fsGetDocs(q),()=>getDocsFromCache(q));
 const setDoc=(...a)=>{const p=fsSetDoc(...a);return OFFLINE()?(p.catch(()=>{}),Promise.resolve()):Promise.race([p,new Promise(r=>setTimeout(r,3000))])};
-pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const _libP={};
+const loadLib=(url,check)=>check()?Promise.resolve():(_libP[url]||(_libP[url]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.onload=()=>check()?ok():(delete _libP[url],no(new Error('Library unavailable')));s.onerror=()=>{delete _libP[url];no(new Error('Failed to load '+url))};document.head.appendChild(s)})));
+const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const MAMMOTH_URL='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+async function ensurePdfJs(){await loadLib(PDFJS_URL,()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER;return window.pdfjsLib}
+async function ensureMammoth(){await loadLib(MAMMOTH_URL,()=>!!window.mammoth);return window.mammoth}
 
 const S=[ // order: language first, then the sciences, then the social subjects, English last
   ["khm","ភាសាខ្មែរ","Khmer","fa-book-open","#ef4444"],
@@ -1808,7 +1818,7 @@ function vaultPreviewBlob(name,b,ct,sz,cl,onEdit=null){
     return;
   }
   if(isDocx){
-    b.arrayBuffer().then(ab=>mammoth.extractRawText({arrayBuffer:ab})).then(r=>{
+    Promise.all([ensureMammoth(),b.arrayBuffer()]).then(([mm,ab])=>mm.extractRawText({arrayBuffer:ab})).then(r=>{
       if(tk!==FVT)return;
       fvOpen(name,`<div class="glass-soft p-4 text-sm leading-relaxed whitespace-pre-wrap break-words noen">${esc((r.value||'').slice(0,120000))||'ឯកសារទទេ'}</div>`,true,{noSel:true});
     }).catch(()=>{});
@@ -2939,8 +2949,8 @@ async function ocr(src){
 }
 async function extract(f){
   const n=f.name.toLowerCase();
-  if(n.endsWith('.pdf'))return await readPdf(await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise);
-  if(n.endsWith('.docx'))return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+  if(n.endsWith('.pdf')){const pdfLib=await ensurePdfJs();return await readPdf(await pdfLib.getDocument({data:await f.arrayBuffer()}).promise)}
+  if(n.endsWith('.docx')){const mm=await ensureMammoth();return (await mm.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
   if(/\.(txt|md|json)$/.test(n))return f.text();
   if(f.type.startsWith('image/'))return await ask([{role:'user',content:[{type:'text',text:'Extract all the text in this image exactly as written (Khmer and English; Khmer script is never Thai, Lao or Chinese). Write maths in plain text. Return only the text.'},{type:'image_url',image_url:{url:await shrink(f,1500,.84,true)}}]}],false,true,null,undefined,{effort:'minimal'})||await ocr(await shrink(f,1800,.85,true))||'';
   return '';
@@ -3197,7 +3207,8 @@ function fvPdfResize(){
 }
 async function fvPdf(b,box,tk){
   fvPdfClear();
-  const pdf=await pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
+  const pdfLib=await ensurePdfJs();
+  const pdf=await pdfLib.getDocument({data:await b.arrayBuffer()}).promise;
   if(FVT!==tk){try{pdf.destroy()}catch(e){}return}
   const N=pdf.numPages,maxN=Math.min(N,120),sc=$('#fvb');
   const baseW=Math.max(260,Math.min((sc?.clientWidth||window.innerWidth)-22,920));
@@ -3357,7 +3368,7 @@ A.fshare=async id=>{
       if(!t){try{const r=await getDoc(txtRef(k,id));if(r.exists())t=TXT[id]=r.data().t||''}catch(e){}}
       if(!t&&b){
         if(/\.(txt|md|json)$/i.test(f.name))t=(await b.text()).trim();
-        else if(f.name.toLowerCase().endsWith('.docx'))t=(await mammoth.extractRawText({arrayBuffer:await b.arrayBuffer()})).value.trim();
+        else if(f.name.toLowerCase().endsWith('.docx'))t=(await (await ensureMammoth()).extractRawText({arrayBuffer:await b.arrayBuffer()})).value.trim();
         else if(f.pend){await readPending(k,id);t=TXT[id]||'';if(!t){try{const r=await getDoc(txtRef(k,id));if(r.exists())t=TXT[id]=r.data().t||''}catch(e){}}}
       }
     }
@@ -3496,7 +3507,7 @@ A.cpnotes=()=>{navigator.clipboard?.writeText(sd(view).notes||'').then(()=>toast
 
 // ---------- FORMULAS ----------
 const fL=k=>{const d=sd(k);if(!d.forms)d.forms=[];return d.forms};
-let FEDIT=null;
+let FEDIT=null;const FSTAR_ONLY={};
 const fMeta=(k,sel)=>{const d=sd(k);return (d.fn||{})[sel]||null};
 const fName=(k,sel)=>{
   if(!sel)return isEN()?'No lesson yet':'មិនទាន់មានមេរៀន';
@@ -3505,8 +3516,13 @@ const fName=(k,sel)=>{
 };
 const fItems=(k,sel)=>sel?fL(k).filter(x=>(x.src||'')==sel).map(({t,b})=>({t,b})):[];
 function form(){
-  const k=view,sel=fsel(k),d=sd(k),m=sel?fMeta(k,sel):null,list=sel?fL(k).map((x,i)=>[x,i]).filter(([x])=>(x.src||'')==sel):[];
-  const title=fName(k,sel);
+  const k=view,en=isEN(),sel=fsel(k),d=sd(k),m=sel?fMeta(k,sel):null;
+  const allIndexed=fL(k).map((x,i)=>[x,i]).filter(([x])=>!!x.src);
+  const starList=allIndexed.filter(([x])=>!!x.star);
+  if(FSTAR_ONLY[k]&&!starList.length)FSTAR_ONLY[k]=false;
+  const starMode=!!FSTAR_ONLY[k];
+  const list=starMode?starList:(sel?allIndexed.filter(([x])=>(x.src||'')==sel):[]);
+  const title=starMode?(en?'Starred Formulas':'រូបមន្តសំខាន់ (★)'):fName(k,sel);
   $('#pane').innerHTML=`<div class="space-y-3">
     <div class="flex gap-2">
       <select id="fs" class="inp flex-1 min-w-0">${fOpts(k,sel)}</select>
@@ -3516,10 +3532,11 @@ function form(){
     <div id="fm-lp" class="hide"></div>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
-        <h3 class="font-bold text-sm truncate">📐 ${esc(title)}</h3>
-        <p class="text-xs text-slate-400">${list.length} ផ្នែក${m?.from?' · ពី '+esc(m.from):''}</p>
+        <h3 class="font-bold text-sm truncate">${starMode?'⭐':'📐'} ${esc(title)}</h3>
+        <p class="text-xs text-slate-400">${list.length} ផ្នែក${!starMode&&m?.from?' · ពី '+esc(m.from):''}</p>
       </div>
       <div class="flex flex-wrap gap-1.5">
+        ${starList.length?`<button data-a="fstarf" class="btn btn-sec px-3 text-xs${starMode?' !border-amber-400/60 !text-amber-400':''}" title="${en?'Show starred formulas':'បង្ហាញតែរូបមន្តសំខាន់'}"><i class="fa-solid fa-star text-amber-400"></i>${starList.length}</button>`:''}
         <button data-a="aiForm" class="btn text-xs"${sel?'':' disabled'}><i class="fa-solid fa-wand-magic-sparkles"></i>ទាញពីឯកសារ</button>
         ${sel&&canManageCls(activeCls())?`<button data-a="fap" class="btn btn-sec px-3 text-xs" title="${m?.pub?'បានអនុម័តក្នុងហ្វឹកហាត់ ✓ (ចុចដើម្បីដកចេញ)':'អនុម័តរូបមន្តនេះដាក់ចូលហ្វឹកហាត់ (Admin)'}" aria-label="ហ្វឹកហាត់"><i class="fa-solid fa-circle-check ${m?.pub?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
         ${sel?`<button data-a="fsh" class="btn btn-sec px-3 text-xs" title="${m?.sh?'បានចែករំលែក ✓ (ចុចដើម្បីឈប់ចែករំលែក)':'ចែករំលែកមេរៀនរូបមន្តនេះឱ្យមិត្ត'}" aria-label="ចែករំលែក"><i class="fa-solid fa-share-nodes ${m?.sh?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
@@ -3527,22 +3544,24 @@ function form(){
         ${sel?`<button data-a="clrForm" class="btn btn-sec px-3 text-xs" style="color:#f87171" title="សម្អាតរូបមន្តក្នុងមេរៀននេះ" aria-label="លុប"><i class="fa-solid fa-trash"></i></button>`:''}
       </div>
     </div>
-    <div class="space-y-3">${list.map(([{t,b},i],idx)=>FEDIT===i
+    <div class="space-y-3">${list.map(([item,i],idx)=>FEDIT===i
       ?`<div class="glass-soft p-3.5 space-y-2 border border-sky-400/50">
           <p class="text-xs font-bold text-sky-300"><i class="fa-solid fa-pen mr-1"></i>កែរូបមន្ត</p>
-          <input id="fe-t" class="inp text-xs font-semibold" maxlength="120" value="${esc(t)}">
-          <textarea id="fe-b" rows="5" class="inp text-xs font-mono">${esc(b)}</textarea>
+          <input id="fe-t" class="inp text-xs font-semibold" maxlength="120" value="${esc(item.t)}">
+          <textarea id="fe-b" rows="5" class="inp text-xs font-mono">${esc(item.b)}</textarea>
           <div class="grid grid-cols-2 gap-2"><button data-a="fcancel" class="btn btn-sec text-xs">បោះបង់</button><button data-a="fsave" data-v="${i}" class="btn text-xs"><i class="fa-solid fa-floppy-disk"></i>រក្សាទុក</button></div>
         </div>`
-      :`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><h4 class="font-bold text-sm text-blue-300 leading-snug pt-0.5 break-words">${esc(t)}</h4></div><div class="flex gap-2.5 text-xs text-slate-400 shrink-0 pt-0.5"><button data-a="askForm" data-v="${esc(t)}" class="hover:text-white" title="សួរលំហាត់"><i class="fa-solid fa-paper-plane mr-1"></i>សួរលំហាត់</button><button data-a="fedit" data-v="${i}" class="hover:text-sky-300" title="កែរូបមន្ត"><i class="fa-solid fa-pen"></i></button><button data-a="delForm" data-v="${i}" class="hover:text-red-400" title="លុប"><i class="fa-solid fa-xmark"></i></button></div></div><div class="md text-sm leading-relaxed">${md(b)}</div></div>`
+      :`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><div class="min-w-0"><h4 class="font-bold text-sm text-blue-300 leading-snug pt-0.5 break-words">${esc(item.t)}</h4>${starMode&&item.src?`<span class="inline-block text-[10px] font-semibold text-slate-400 mt-0.5 truncate max-w-full">📄 ${esc(fName(k,item.src))}</span>`:''}</div></div><div class="flex gap-2.5 text-xs text-slate-400 shrink-0 pt-0.5"><button data-a="fstar" data-v="${i}" class="${item.star?'text-amber-400':'hover:text-amber-400'}" title="${item.star?(en?'Unstar':'ដកផ្កាយ'):(en?'Star formula':'ដាក់ផ្កាយសំខាន់')}" aria-label="${en?'Star formula':'ដាក់ផ្កាយ'}"><i class="${item.star?'fa-solid':'fa-regular'} fa-star"></i></button><button data-a="askForm" data-v="${esc(item.t)}" class="hover:text-white" title="សួរលំហាត់"><i class="fa-solid fa-paper-plane mr-1"></i>សួរលំហាត់</button><button data-a="fedit" data-v="${i}" class="hover:text-sky-300" title="កែរូបមន្ត"><i class="fa-solid fa-pen"></i></button><button data-a="delForm" data-v="${i}" class="hover:text-red-400" title="លុប"><i class="fa-solid fa-xmark"></i></button></div></div><div class="md text-sm leading-relaxed">${md(item.b)}</div></div>`
     ).join('')||(sel?'<p class="text-sm text-slate-400 py-3">គ្មានរូបមន្តក្នុងមេរៀននេះទេ។ ចុច «ទាញពីឯកសារ» ដើម្បីបង្កើតរូបមន្ត។</p>':'<p class="text-sm text-slate-400 py-3">មិនទាន់មានមេរៀនរូបមន្តទេ។ សូមផ្ទុកឯកសារឡើង ឬចុច <i class="fa-solid fa-folder-plus text-emerald-400"></i> ដើម្បីបង្កើតមេរៀនថ្មី។</p>')}</div>
     ${shBox('f')}
   </div>`;
-  $('#fs').onchange=e=>{FMSUB[k]=null;FMLES[k]=null;FMAO=true;A.fsel(e.target.value)};
-  if(sel&&d.files.some(f=>f.id==sel)){const _ao=!!FMAO;FMAO=false;renderLessonPicker(k,sel,$('#fm-lp'),FMSUB[k],(s,ls)=>{FMSUB[k]=s;FMLES[k]=ls},_ao)}else FMAO=false;
+  $('#fs').onchange=e=>{FSTAR_ONLY[k]=false;FMSUB[k]=null;FMLES[k]=null;FMAO=true;A.fsel(e.target.value)};
+  if(!starMode&&sel&&d.files.some(f=>f.id==sel)){const _ao=!!FMAO;FMAO=false;renderLessonPicker(k,sel,$('#fm-lp'),FMSUB[k],(s,ls)=>{FMSUB[k]=s;FMLES[k]=ls},_ao)}else FMAO=false;
   shWire();rm($('#pane'));
 }
 const fSyncShare=async(k,sel)=>{const m=fMeta(k,sel||'_gen');const it=fItems(k,sel);if(m?.sh&&it.length)await shPut('f',k,fName(k,sel),it,m,true);if(m?.pub&&canManageCls(activeCls())&&it.length)await pubGuestFormula(k,sel,true)};
+A.fstar=async i=>{const k=view,it=fL(k)[+i];if(!it)return;it.star=it.star?0:1;await save(k);form()};
+A.fstarf=()=>{FSTAR_ONLY[view]=!FSTAR_ONLY[view];FEDIT=null;form()};
 A.fedit=i=>{FEDIT=+i;form();setTimeout(()=>$('#fe-t')?.focus(),50)};
 A.fcancel=()=>{FEDIT=null;form()};
 A.fsave=async i=>{
@@ -8002,7 +8021,9 @@ function ai(){
           </div>
           <div id="aist-mini" class="flex items-center gap-1.5 text-[10.5px] text-slate-400 leading-tight mt-0.5">${aiMiniHTML()}</div>
         </div>
-        ${SCI.has(k)?`<button type="button" id="ai-form-btn" data-a="aiform" class="wib" title="${en?'Formulas':'រូបមន្ត'}" aria-label="${en?'Formulas':'រូបមន្ត'}"><i class="fa-solid fa-compass-drafting text-xs" style="color:${s[4]}"></i></button>`:''}
+        ${SCI.has(k)
+          ?`<button type="button" id="ai-form-btn" data-a="aiform" class="wib" title="${en?'Formulas':'រូបមន្ត'}" aria-label="${en?'Formulas':'រូបមន្ត'}"><i class="fa-solid fa-compass-drafting text-xs" style="color:${s[4]}"></i></button>`
+          :`<button type="button" id="ai-form-btn" data-a="aiterms" class="wib" title="${esc(en?(k=='eng'?'Vocabulary':'Key terms'):ktm(k).n)}" aria-label="${esc(en?(k=='eng'?'Vocabulary':'Key terms'):ktm(k).n)}"><i class="fa-solid fa-key text-xs" style="color:${s[4]}"></i></button>`}
         <button type="button" data-a="aith" class="wib relative" title="${en?'Chat threads':'ប្រវត្តិជជែក'}" aria-label="ប្រវត្តិជជែក"><i class="fa-solid fa-comments text-xs"></i><span id="ai-th-cnt" class="ai-th-badge${thCnt<=1?' hide':''}">${thCnt}</span></button>
         <button type="button" id="ai-sopen" data-a="aisrch" class="wib${AISRCH.open?' !border-blue-500/60 !text-blue-400':''}${c.length?'':' hide'}" title="${en?'Search in chat':'ស្វែងរកក្នុងជជែក'}" aria-label="ស្វែងរក"><i class="fa-solid fa-magnifying-glass text-xs"></i></button>
         <button type="button" id="ai-clrbtn" data-a="clrai" class="wib${c.length?'':' hide'}" title="${en?'Clear chat':'សម្អាតការសន្ទនា'}" aria-label="សម្អាតការសន្ទនា"><i class="fa-solid fa-broom text-xs"></i></button>
@@ -8112,56 +8133,138 @@ A.aisclr=()=>{
   $('#ai-sopen')?.classList.remove('!border-blue-500/60','!text-blue-400');
   clearAiHighlights();updAiSearchUI();
 };
+function wireAiSheet(dlg){
+  if(!('closedBy' in HTMLDialogElement.prototype)){
+    const outside=e=>{const r=dlg.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+    let pressedOutside=false;
+    dlg.addEventListener('pointerdown',e=>{pressedOutside=outside(e)});
+    dlg.addEventListener('pointerup',e=>{if(pressedOutside&&outside(e))dlg.close()});
+  }
+  const sheet=dlg.querySelector('.aif-sheet');
+  if(!sheet)return;
+  let sx=0,sy=0,dy=0,st=0,tracking=false,dragging=false,fromBody=false;
+  sheet.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||window.innerWidth>640)return;
+    const t=e.target;
+    if(t.closest('.aif-pills,input,textarea,select'))return;
+    const inHandle=!!t.closest('.aif-grab-wrap,.aif-hdr');
+    const body=sheet.querySelector('.aif-body');
+    const inTopBody=!inHandle&&!!body&&body.contains(t)&&body.scrollTop<=1;
+    if(!inHandle&&!inTopBody)return;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;dy=0;st=Date.now();
+    tracking=true;dragging=false;fromBody=inTopBody;
+  },{passive:true});
+  sheet.addEventListener('touchmove',e=>{
+    if(!tracking||e.touches.length!==1)return;
+    const curX=e.touches[0].clientX,curY=e.touches[0].clientY;
+    const diffX=curX-sx,diffY=curY-sy;
+    if(!dragging){
+      if(diffY<8||Math.abs(diffX)>Math.abs(diffY)){if(Math.abs(diffX)>10||diffY<-8)tracking=false;return}
+      if(fromBody){const body=sheet.querySelector('.aif-body');if(body&&body.scrollTop>1){tracking=false;return}}
+      dragging=true;
+      sheet.style.transition='none';
+    }
+    dy=Math.max(0,diffY);
+    sheet.style.transform=`translate3d(0,${dy}px,0)`;
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  const finishDrag=()=>{
+    if(!tracking)return;
+    tracking=false;
+    if(!dragging)return;
+    dragging=false;
+    const dt=Math.max(1,Date.now()-st),vel=dy/dt;
+    if(dy>95||(dy>36&&vel>0.5)){
+      sheet.style.transition='transform .18s ease-out';
+      sheet.style.transform='translate3d(0,105%,0)';
+      setTimeout(()=>{if(dlg.open)dlg.close()},165);
+    }else{
+      sheet.style.transition='transform .22s var(--ease)';
+      sheet.style.transform='translate3d(0,0,0)';
+      setTimeout(()=>{sheet.style.transition='';sheet.style.transform=''},230);
+    }
+  };
+  sheet.addEventListener('touchend',finishDrag,{passive:true});
+  sheet.addEventListener('touchcancel',finishDrag,{passive:true});
+}
+function aiInsertRef(k,label,kind){
+  const ci=$('#ci'),en=isEN();
+  if(!ci||!label)return;
+  const cur=ci.value;
+  const quote=en?`"${label}"`:`«${label}»`;
+  if(cur.trim()){
+    ci.value=cur+(/[\s\n]$/.test(cur)?'':' ')+quote+' ';
+  }else{
+    ci.value=kind==='term'
+      ?(en?`About ${quote}: `:`អំពី ${quote}៖ `)
+      :(en?`Using formula ${quote}: `:`ប្រើរូបមន្ត ${quote}៖ `);
+  }
+  DRAFT[ck(k)]=ci.value;
+  autoGrowCi(ci);
+  ci.focus();
+  try{ci.setSelectionRange(ci.value.length,ci.value.length)}catch(e){}
+  toast(en?'Inserted into chat ✓':'បានដាក់ចូលប្រអប់សំណួរ ✓');
+}
 A.aith=()=>{
   const k=view,s=subj(k)||S[0],en=isEN();
-  let m=$('#aith-m');if(m)m.remove();
-  m=document.createElement('div');m.id='aith-m';m.className='fixed inset-0 z-50 ovbg flex items-center justify-center p-3';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  let m=$('#aith-m');if(m){if(m.open)m.close();m.remove()}
+  m=document.createElement('dialog');
+  m.id='aith-m';
+  m.className='ai-sheet-dlg ai-sheet-sm';
+  m.setAttribute('closedby','any');
+  m.setAttribute('aria-labelledby','aith-title');
+  m.innerHTML=`<div class="aif-sheet" style="--c:${s[4]}">
+    <div class="aif-grab-wrap" aria-hidden="true"><div class="aif-grab"></div></div>
+    <div class="aif-hdr">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:${s[4]}22;color:${s[4]};border:1px solid ${s[4]}48"><i class="fa-solid fa-comments text-xs"></i></div>
+        <div class="min-w-0">
+          <h1 id="aith-title" class="font-extrabold text-sm truncate">${en?'Chat Threads':'ប្រវត្តិជជែក'} · ${esc(en?s[2]:s[1])}</h1>
+          <p id="aith-sub" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+      </div>
+      <button type="button" data-th="close" class="wib !w-8 !h-8 shrink-0" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark text-xs"></i></button>
+    </div>
+    <div class="aif-ctrl">
+      <button type="button" data-th="new" class="btn w-full text-xs py-2.5"><i class="fa-solid fa-plus"></i>${en?'New Chat':'ចាប់ផ្តើមការជជែកថ្មី'}</button>
+    </div>
+    <div id="aith-list" class="aif-body"></div>
+  </div>`;
   const paintTh=()=>{
     const list=aiThreads(k),curTid=aiActiveTid(k);
-    m.innerHTML=`<div class="glass w-full max-w-md max-h-[84vh] flex flex-col overflow-hidden">
-      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/45">
-        <div class="min-w-0">
-          <h3 class="font-bold text-sm text-sky-300 truncate"><i class="fa-solid fa-comments mr-1.5"></i>${en?'Chat Threads':'ប្រវត្តិជជែក'} · ${esc(en?s[2]:s[1])}</h3>
-          <p class="text-[11px] text-slate-400">${en?`${list.length}/10 saved threads`:`រក្សាទុក ${list.length}/10 ការជជែក`}</p>
-        </div>
-        <button type="button" data-th="close" class="ib" aria-label="បិទ">✕</button>
-      </div>
-      <div class="p-3 border-b border-slate-700/35">
-        <button type="button" data-th="new" class="btn w-full text-xs py-2.5"><i class="fa-solid fa-plus"></i>${en?'New Chat':'ចាប់ផ្តើមការជជែកថ្មី'}</button>
-      </div>
-      <div class="flex-1 overflow-y-auto p-3 space-y-2">${list.length
-        ?list.map(x=>{
-          const on=x.id===curTid;
-          return `<div class="ai-th-row${on?' on':''}">
-            <button type="button" data-th="pick" data-tv="${esc(x.id)}" class="min-w-0 flex-1 text-left">
-              <p class="text-sm font-bold truncate">${on?'● ':''}${esc(x.t||(en?'Chat':'ការជជែក'))}</p>
-              <p class="text-[11px] text-slate-400 mt-0.5">${x.n||0} ${en?'messages':'សារ'}${x.d?' · '+esc(x.d):''}</p>
-            </button>
-            <button type="button" data-th="ren" data-tv="${esc(x.id)}" class="ib !w-8 !h-8 text-xs text-sky-400" title="${en?'Rename':'ប្តូរឈ្មោះ'}"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" data-th="del" data-tv="${esc(x.id)}" class="ib !w-8 !h-8 text-xs text-red-400" title="${en?'Delete':'លុប'}"><i class="fa-solid fa-trash"></i></button>
-          </div>`;
-        }).join('')
-        :`<p class="text-xs text-slate-400 text-center py-6">${en?'No saved threads yet — start chatting!':'មិនទាន់មានប្រវត្តិជជែកទេ — ចាប់ផ្តើមសួរសំណួរឥឡូវនេះ!'}</p>`
-      }</div>
-    </div>`;
+    const sub=m.querySelector('#aith-sub');
+    if(sub)sub.textContent=en?`${list.length}/10 saved threads`:`រក្សាទុក ${list.length}/10 ការជជែក`;
+    const box=m.querySelector('#aith-list');if(!box)return;
+    box.innerHTML=list.length
+      ?list.map(x=>{
+        const on=x.id===curTid;
+        return `<div class="ai-th-row${on?' on':''}">
+          <button type="button" data-th="pick" data-tv="${esc(x.id)}" class="min-w-0 flex-1 text-left">
+            <p class="text-sm font-bold truncate">${on?'● ':''}${esc(x.t||(en?'Chat':'ការជជែក'))}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${x.n||0} ${en?'messages':'សារ'}${x.d?' · '+esc(x.d):''}</p>
+          </button>
+          <button type="button" data-th="ren" data-tv="${esc(x.id)}" class="ib !w-8 !h-8 text-xs text-sky-400" title="${en?'Rename':'ប្តូរឈ្មោះ'}"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" data-th="del" data-tv="${esc(x.id)}" class="ib !w-8 !h-8 text-xs text-red-400" title="${en?'Delete':'លុប'}"><i class="fa-solid fa-trash"></i></button>
+        </div>`;
+      }).join('')
+      :`<p class="text-xs text-slate-400 text-center py-6">${en?'No saved threads yet — start chatting!':'មិនទាន់មានប្រវត្តិជជែកទេ — ចាប់ផ្តើមសួរសំណួរឥឡូវនេះ!'}</p>`;
   };
-  m.onclick=async e=>{
-    if(e.target===m){m.remove();return}
+  m.addEventListener('click',async e=>{
     const b=e.target.closest('[data-th]');if(!b)return;
     const act=b.dataset.th,tv=b.dataset.tv??'';
-    if(act=='close'){m.remove();return}
+    if(act=='close'){m.close();return}
     if(act=='new'){
       const nid='t_'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
       AITH[k]=nid;
       chat[k+'|'+nid]=[];
       AISRCH.open=false;AISRCH.q='';AISRCH.hits=[];AISRCH.cur=-1;
-      m.remove();ai();$('#ci')?.focus();
+      m.close();ai();$('#ci')?.focus();
       return;
     }
     if(act=='pick'){
       AITH[k]=tv;
       AISRCH.open=false;AISRCH.q='';AISRCH.hits=[];AISRCH.cur=-1;
-      m.remove();ai();return;
+      m.close();ai();return;
     }
     if(act=='ren'){
       const list=aiThreads(k),it=list.find(x=>x.id===tv);if(!it)return;
@@ -8184,38 +8287,51 @@ A.aith=()=>{
       paintTh();
       return;
     }
-  };
-  paintTh();document.body.appendChild(m);
+  });
+  m.addEventListener('close',()=>m.remove());
+  document.body.appendChild(m);
+  wireAiSheet(m);
+  paintTh();
+  m.showModal();
 };
 A.aiform=()=>{
   const k=view,s=subj(k)||S[0],en=isEN();
   if(!SCI.has(k))return;
   let m=$('#aiform-m');if(m){if(m.open)m.close();m.remove()}
-  const d=sd(k),allForms=fL(k).filter(x=>!!x.src),cntOf=id=>id==='__all__'?allForms.length:allForms.filter(x=>(x.src||'')==id).length;
-  const sheets=[];
-  const seen=new Set(['']);
-  for(const f of (d.files||[]).filter(isFormDoc)){
-    seen.add(f.id);
-    sheets.push({id:f.id,label:fName(k,f.id),ic:'📄',n:cntOf(f.id)});
-  }
-  const extra=[...new Set([...Object.keys(d.fn||{}).filter(x=>x!='_gen'),...allForms.map(x=>x.src||'')])].filter(x=>x&&!seen.has(x));
-  for(const id of extra){
-    const mt=fMeta(k,id);
-    sheets.push({id,label:fName(k,id),ic:mt?.from?'👥':'📚',n:cntOf(id)});
-  }
-  const nonEmptySheets=sheets.filter(sh=>sh.n>0);
-  if(nonEmptySheets.length>1)sheets.unshift({id:'__all__',label:en?'All':'ទាំងអស់',ic:'✨',n:allForms.length});
+  const d=sd(k);
+  const getAll=()=>fL(k).filter(x=>!!x.src);
+  const buildSheets=()=>{
+    const allForms=getAll();
+    const cntOf=id=>id==='__all__'?allForms.length:id==='__star__'?allForms.filter(x=>!!x.star).length:allForms.filter(x=>(x.src||'')==id).length;
+    const out=[],seen=new Set(['']);
+    for(const f of (d.files||[]).filter(isFormDoc)){
+      seen.add(f.id);
+      out.push({id:f.id,label:fName(k,f.id),ic:'📄',n:cntOf(f.id)});
+    }
+    const extra=[...new Set([...Object.keys(d.fn||{}).filter(x=>x!='_gen'),...allForms.map(x=>x.src||'')])].filter(x=>x&&!seen.has(x));
+    for(const id of extra){
+      const mt=fMeta(k,id);
+      out.push({id,label:fName(k,id),ic:mt?.from?'👥':'📚',n:cntOf(id)});
+    }
+    const nonEmpty=out.filter(sh=>sh.n>0);
+    const starN=cntOf('__star__');
+    if(starN>0)out.unshift({id:'__star__',label:en?'Starred':'សំខាន់',ic:'⭐',n:starN});
+    if(nonEmpty.length>1)out.unshift({id:'__all__',label:en?'All':'ទាំងអស់',ic:'✨',n:allForms.length});
+    return {sheets:out,nonEmpty,allForms,cntOf};
+  };
+  let st=buildSheets();
   let sel=fsel(k);
-  if((!sel||cntOf(sel)===0)&&nonEmptySheets.length>0){
-    sel=nonEmptySheets.length>1?'__all__':nonEmptySheets[0].id;
+  if((!sel||st.cntOf(sel)===0)&&st.nonEmpty.length>0){
+    sel=st.nonEmpty.length>1?'__all__':st.nonEmpty[0].id;
   }
   let q='';
   m=document.createElement('dialog');
   m.id='aiform-m';
+  m.className='ai-sheet-dlg';
   m.setAttribute('closedby','any');
   m.setAttribute('aria-labelledby','aiform-title');
   m.innerHTML=`<div class="aif-sheet" style="--c:${s[4]}">
-    <div class="aif-grab" aria-hidden="true"></div>
+    <div class="aif-grab-wrap" aria-hidden="true"><div class="aif-grab"></div></div>
     <div class="aif-hdr">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:${s[4]}22;color:${s[4]};border:1px solid ${s[4]}48"><i class="fa-solid fa-compass-drafting text-xs"></i></div>
@@ -8227,7 +8343,7 @@ A.aiform=()=>{
       <button type="button" data-fm="close" class="wib !w-8 !h-8 shrink-0" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark text-xs"></i></button>
     </div>
     <div class="aif-ctrl">
-      <div id="aif-pills" class="aif-pills${sheets.length?'':' hide'}" role="tablist" aria-label="${en?'Formula sheets':'មេរៀនរូបមន្ត'}"></div>
+      <div id="aif-pills" class="aif-pills${st.sheets.length?'':' hide'}" role="tablist" aria-label="${en?'Formula sheets':'មេរៀនរូបមន្ត'}"></div>
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass text-[11px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input id="aif-q" type="search" class="inp w-full !py-2 !pl-8 !pr-8 !text-xs" placeholder="${en?'Search formulas…':'ស្វែងរករូបមន្ត…'}" autocomplete="off">
@@ -8241,20 +8357,25 @@ A.aiform=()=>{
     </div>
   </div>`;
   let curItems=[];
-  const paintPills=()=>{
+  const paintPills=(scrollOn=true)=>{
+    st=buildSheets();
+    if(sel==='__star__'&&!st.sheets.some(sh=>sh.id==='__star__')){
+      sel=st.nonEmpty.length>1?'__all__':(st.nonEmpty[0]?.id||fsel(k));
+    }
     const box=m.querySelector('#aif-pills');if(!box)return;
-    box.innerHTML=sheets.map(sh=>{
+    box.classList.toggle('hide',!st.sheets.length);
+    box.innerHTML=st.sheets.map(sh=>{
       const on=sh.id===sel;
       return `<button type="button" role="tab" aria-selected="${on?'true':'false'}" data-fm="sheet" data-fv="${esc(sh.id)}" class="aif-pill${on?' on':''}"><span>${sh.ic}</span><span class="truncate">${esc(sh.label)}</span><span class="aif-pcnt">${sh.n}</span></button>`;
     }).join('');
-    box.querySelector('.aif-pill.on')?.scrollIntoView({inline:'nearest',block:'nearest'});
+    if(scrollOn)box.querySelector('.aif-pill.on')?.scrollIntoView({inline:'nearest',block:'nearest'});
   };
   const paintList=()=>{
-    const base=sel==='__all__'?allForms:(sel?allForms.filter(x=>(x.src||'')==sel):[]);
+    const base=sel==='__all__'?st.allForms:sel==='__star__'?st.allForms.filter(x=>!!x.star):(sel?st.allForms.filter(x=>(x.src||'')==sel):[]);
     const term=q.trim().toLowerCase();
     const list=term?base.filter(x=>((x.t||'')+' '+(x.b||'')).toLowerCase().includes(term)):base;
     curItems=list;
-    const shObj=sheets.find(sh=>sh.id===sel);
+    const shObj=st.sheets.find(sh=>sh.id===sel);
     const sheetName=shObj?shObj.label:fName(k,sel);
     const cntEl=m.querySelector('#aif-cnt');
     if(cntEl){
@@ -8278,7 +8399,7 @@ A.aiform=()=>{
     }
     listEl.innerHTML=list.map((x,idx)=>{
       const num=en?String(idx+1):String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d]);
-      const srcTag=(sel==='__all__'&&x.src)?`<span class="inline-block text-[10px] font-semibold text-slate-400 mt-0.5 truncate max-w-full">📄 ${esc(fName(k,x.src))}</span>`:'';
+      const srcTag=((sel==='__all__'||sel==='__star__')&&x.src)?`<span class="inline-block text-[10px] font-semibold text-slate-400 mt-0.5 truncate max-w-full">📄 ${esc(fName(k,x.src))}</span>`:'';
       return `<div class="glass-soft fcard p-3.5">
         <div class="fhead">
           <div class="flex items-start gap-2 min-w-0">
@@ -8288,7 +8409,9 @@ A.aiform=()=>{
               ${srcTag}
             </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-fm="star" data-fi="${idx}" class="aif-act${x.star?' star-on':''}" title="${x.star?(en?'Unstar':'ដកផ្កាយ'):(en?'Star favorite':'ដាក់ផ្កាយសំខាន់')}" aria-label="${en?'Star formula':'ដាក់ផ្កាយ'}"><i class="${x.star?'fa-solid':'fa-regular'} fa-star"></i></button>
+            <button type="button" data-fm="use" data-fi="${idx}" class="aif-act" title="${en?'Insert into chat box':'ដាក់ចូលប្រអប់សំណួរ'}"><i class="fa-solid fa-plus text-[10px]"></i><span>${en?'Use':'ប្រើ'}</span></button>
             <button type="button" data-fm="ask" data-fi="${idx}" class="aif-act" title="${en?'Ask AI Tutor about this formula':'សួរគ្រូ AI អំពីរូបមន្តនេះ'}"><i class="fa-solid fa-wand-magic-sparkles"></i><span>${en?'Ask':'សួរ'}</span></button>
           </div>
         </div>
@@ -8302,22 +8425,42 @@ A.aiform=()=>{
     qEl.oninput=e=>{q=e.target.value;paintList()};
     qEl.onkeydown=e=>{if(e.key==='Escape'&&qEl.value){e.preventDefault();e.stopPropagation();q='';qEl.value='';paintList()}};
   }
-  m.addEventListener('click',e=>{
+  m.addEventListener('click',async e=>{
     const b=e.target.closest('[data-fm]');if(!b)return;
     const act=b.dataset.fm;
     if(act=='close'){m.close();return}
     if(act=='qclr'){q='';if(qEl){qEl.value='';qEl.focus()}paintList();return}
     if(act=='sheet'){
       sel=b.dataset.fv??'';
-      if(sel!=='__all__')FSEL[k]=sel;
+      if(sel!=='__all__'&&sel!=='__star__')FSEL[k]=sel;
       paintPills();paintList();
       m.querySelector('#aif-list')?.scrollTo({top:0,behavior:'smooth'});
       return;
     }
+    if(act=='star'){
+      const it=curItems[+b.dataset.fi];if(!it)return;
+      it.star=it.star?0:1;
+      await save(k);
+      paintPills(false);
+      if(sel==='__star__')paintList();
+      else{
+        b.classList.toggle('star-on',!!it.star);
+        const ic=b.querySelector('i');
+        if(ic){ic.classList.toggle('fa-solid',!!it.star);ic.classList.toggle('fa-regular',!it.star)}
+      }
+      return;
+    }
     if(act=='openTab'){
       m.close();AI_PLUS=false;AISRCH.open=false;AISRCH.q='';
-      if(sel!=='__all__')FSEL[k]=sel;
+      if(sel==='__star__')FSTAR_ONLY[k]=true;
+      else{FSTAR_ONLY[k]=false;if(sel!=='__all__')FSEL[k]=sel}
       tab='form';render();return;
+    }
+    if(act=='use'){
+      const it=curItems[+b.dataset.fi];if(!it)return;
+      m.close();
+      aiInsertRef(k,it.t,'form');
+      return;
     }
     if(act=='ask'){
       const it=curItems[+b.dataset.fi];if(!it)return;
@@ -8330,16 +8473,147 @@ A.aiform=()=>{
       return;
     }
   });
-  if(!('closedBy' in HTMLDialogElement.prototype)){
-    const outside=e=>{const r=m.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
-    let pressedOutside=false;
-    m.addEventListener('pointerdown',e=>{pressedOutside=outside(e)});
-    m.addEventListener('pointerup',e=>{if(pressedOutside&&outside(e))m.close()});
-  }
   const btn=$('#ai-form-btn');
   if(btn)btn.classList.add('on');
   m.addEventListener('close',()=>{btn?.classList.remove('on');m.remove()});
   document.body.appendChild(m);
+  wireAiSheet(m);
+  paintPills();
+  paintList();
+  m.showModal();
+};
+A.aiterms=()=>{
+  const k=view,s=subj(k)||S[0],en=isEN()||k=='eng',M=ktm(k);
+  if(SCI.has(k))return;
+  let m=$('#aiterms-m');if(m){if(m.open)m.close();m.remove()}
+  const titleLbl=en?(k=='eng'?'Vocabulary':'Key Terms'):M.n;
+  let filt='all',q='';
+  m=document.createElement('dialog');
+  m.id='aiterms-m';
+  m.className='ai-sheet-dlg';
+  m.setAttribute('closedby','any');
+  m.setAttribute('aria-labelledby','aiterms-title');
+  m.innerHTML=`<div class="aif-sheet" style="--c:${s[4]}">
+    <div class="aif-grab-wrap" aria-hidden="true"><div class="aif-grab"></div></div>
+    <div class="aif-hdr">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:${s[4]}22;color:${s[4]};border:1px solid ${s[4]}48"><i class="fa-solid fa-key text-xs"></i></div>
+        <div class="min-w-0">
+          <h1 id="aiterms-title" class="font-extrabold text-sm truncate">${esc(titleLbl)} · ${esc(en?s[2]:s[1])}</h1>
+          <p id="ait-cnt" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+      </div>
+      <button type="button" data-tm="close" class="wib !w-8 !h-8 shrink-0" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark text-xs"></i></button>
+    </div>
+    <div class="aif-ctrl">
+      <div id="ait-pills" class="aif-pills" role="tablist" aria-label="${en?'Filter terms':'ច្រោះពាក្យគន្លឹះ'}"></div>
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-[11px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input id="ait-q" type="search" class="inp w-full !py-2 !pl-8 !pr-8 !text-xs" placeholder="${en?'Search key terms…':'ស្វែងរកពាក្យគន្លឹះ…'}" autocomplete="off">
+        <button type="button" id="ait-qclr" data-tm="qclr" class="hide absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-200" aria-label="${en?'Clear search':'សម្អាត'}"><i class="fa-solid fa-xmark text-[11px]"></i></button>
+      </div>
+    </div>
+    <div id="ait-list" class="aif-body"></div>
+    <div class="aif-ftr text-xs">
+      <button type="button" data-tm="openTab" class="text-blue-400 hover:underline font-semibold inline-flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>${en?`Manage in ${titleLbl} tab`:`បើកផ្ទាំង${M.n}ពេញលេញ`}</button>
+      <button type="button" data-tm="close" class="btn btn-sec !py-1.5 !px-3.5 text-xs">${en?'Close':'បិទ'}</button>
+    </div>
+  </div>`;
+  let curItems=[];
+  const paintPills=()=>{
+    const L=ktList(k),knownN=L.filter(x=>x.k).length,newN=L.length-knownN;
+    const pills=[
+      {id:'all',ic:'✨',label:en?'All':'ទាំងអស់',n:L.length},
+      {id:'new',ic:'⬜',label:en?'Not yet':'មិនទាន់ចាំ',n:newN},
+      {id:'known',ic:'✅',label:en?'Learned':'ចាំហើយ',n:knownN}
+    ];
+    const box=m.querySelector('#ait-pills');if(!box)return;
+    box.innerHTML=pills.map(p=>{
+      const on=p.id===filt;
+      return `<button type="button" role="tab" aria-selected="${on?'true':'false'}" data-tm="filt" data-tv="${p.id}" class="aif-pill${on?' on':''}"><span>${p.ic}</span><span>${esc(p.label)}</span><span class="aif-pcnt">${p.n}</span></button>`;
+    }).join('');
+  };
+  const paintList=()=>{
+    const L=ktList(k);
+    const base=(filt==='all'?L:filt==='new'?L.filter(x=>!x.k):L.filter(x=>!!x.k)).slice().reverse();
+    const term=q.trim().toLowerCase();
+    const list=term?base.filter(x=>((x.w||'')+' '+(x.m||'')).toLowerCase().includes(term)):base;
+    curItems=list;
+    const knownN=L.filter(x=>x.k).length;
+    const cntEl=m.querySelector('#ait-cnt');
+    if(cntEl){
+      cntEl.textContent=term
+        ?(en?`${list.length}/${base.length} matches`:`រកឃើញ ${list.length}/${base.length}`)
+        :(en?`${L.length} items · ${knownN} learned`:`សរុប ${L.length} · ចាំហើយ ${knownN}`);
+    }
+    const qClr=m.querySelector('#ait-qclr');
+    if(qClr)qClr.classList.toggle('hide',!q.length);
+    const listEl=m.querySelector('#ait-list');if(!listEl)return;
+    if(!list.length){
+      listEl.innerHTML=L.length
+        ?`<div class="text-center py-10 space-y-2"><p class="text-2xl">🔍</p><p class="text-xs text-slate-400">${en?'No matching items found.':'រកមិនឃើញទេ។'}</p></div>`
+        :`<div class="text-center py-10 space-y-3">
+            <div class="w-11 h-11 rounded-2xl mx-auto flex items-center justify-center" style="background:${s[4]}1e;color:${s[4]};border:1px solid ${s[4]}40"><i class="fa-solid fa-key text-base"></i></div>
+            <p class="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">${en?`No ${titleLbl.toLowerCase()} yet. Open the ${titleLbl} tab to add them or pull them from your files with AI.`:`មិនទាន់មាន${M.n}ទេ។ បើកផ្ទាំង${M.n}ដើម្បីបន្ថែម ឬឱ្យ AI ស្រង់ពីឯកសាររបស់អ្នក។`}</p>
+            <button type="button" data-tm="openTab" class="btn text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i>${en?`Open ${titleLbl} tab`:`បើកផ្ទាំង${M.n}`}</button>
+          </div>`;
+      return;
+    }
+    listEl.innerHTML=list.slice(0,250).map((x,idx)=>`<div class="glass-soft fcard p-3.5">
+      <div class="fhead">
+        <div class="flex items-start gap-2 min-w-0">
+          <button type="button" data-tm="known" data-ti="${idx}" class="shrink-0 text-base leading-none mt-0.5" title="${en?'Toggle learned':'ចាំហើយ / មិនទាន់ចាំ'}" aria-label="${en?'Toggle learned':'ចាំហើយ'}">${x.k?'✅':'⬜'}</button>
+          <h2 class="font-bold text-sm text-blue-300 leading-snug break-words min-w-0">${esc(x.w)}</h2>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-tm="use" data-ti="${idx}" class="aif-act" title="${en?'Insert into chat box':'ដាក់ចូលប្រអប់សំណួរ'}"><i class="fa-solid fa-plus text-[10px]"></i><span>${en?'Use':'ប្រើ'}</span></button>
+          <button type="button" data-tm="ask" data-ti="${idx}" class="aif-act" title="${en?'Ask AI Tutor to explain':'សួរគ្រូ AI ឱ្យពន្យល់'}"><i class="fa-solid fa-wand-magic-sparkles"></i><span>${en?'Ask':'សួរ'}</span></button>
+        </div>
+      </div>
+      <p class="text-sm leading-relaxed whitespace-pre-wrap break-words opacity-90">${esc(x.m)}</p>
+    </div>`).join('');
+  };
+  const qEl=m.querySelector('#ait-q');
+  if(qEl){
+    qEl.oninput=e=>{q=e.target.value;paintList()};
+    qEl.onkeydown=e=>{if(e.key==='Escape'&&qEl.value){e.preventDefault();e.stopPropagation();q='';qEl.value='';paintList()}};
+  }
+  m.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-tm]');if(!b)return;
+    const act=b.dataset.tm;
+    if(act=='close'){m.close();return}
+    if(act=='qclr'){q='';if(qEl){qEl.value='';qEl.focus()}paintList();return}
+    if(act=='filt'){filt=b.dataset.tv||'all';paintPills();paintList();m.querySelector('#ait-list')?.scrollTo({top:0,behavior:'smooth'});return}
+    if(act=='openTab'){m.close();AI_PLUS=false;AISRCH.open=false;AISRCH.q='';tab='terms';render();return}
+    if(act=='known'){
+      const it=curItems[+b.dataset.ti];if(!it)return;
+      it.k=it.k?0:1;
+      await save(k);
+      paintPills();paintList();
+      return;
+    }
+    if(act=='use'){
+      const it=curItems[+b.dataset.ti];if(!it)return;
+      m.close();
+      aiInsertRef(k,it.w,'term');
+      return;
+    }
+    if(act=='ask'){
+      const it=curItems[+b.dataset.ti];if(!it)return;
+      m.close();
+      const ci=$('#ci');
+      if(ci&&it.w){
+        ci.value=en?`Please explain "${it.w}" clearly with a short example.`:`សូមពន្យល់ «${it.w}» ឱ្យបានច្បាស់លាស់ ព្រមទាំងលើកឧទាហរណ៍ខ្លីមួយ។`;
+        DRAFT[ck(k)]=ci.value;autoGrowCi(ci);A.send();
+      }
+      return;
+    }
+  });
+  const btn=$('#ai-form-btn');
+  if(btn)btn.classList.add('on');
+  m.addEventListener('close',()=>{btn?.classList.remove('on');m.remove()});
+  document.body.appendChild(m);
+  wireAiSheet(m);
   paintPills();
   paintList();
   m.showModal();
