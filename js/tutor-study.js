@@ -1793,7 +1793,7 @@ function trE(t){
   if(r===undefined){let m=n;for(const [re,f] of ENPAT)m=m.replace(re,f);if(m!==n)r=m}
   return r===undefined?t:lead+r+trail;
 }
-const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m,#aiform-m,#aiterms-m,#aith-m,#tools-dlg';
+const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m,#aiform-m,#aiterms-m,#aith-m';
 const ENSKIP_SEL='.md,.noen,.qq,.gqq,.qo,.gqo,.katex,.katex-display,.rpl-ink,svg,script,style,canvas,code,pre';
 const enSkip=el=>!el||!!el.closest(ENSKIP_SEL);
 function enApply(root){
