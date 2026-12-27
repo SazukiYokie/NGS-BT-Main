@@ -8289,7 +8289,6 @@ A.aiform=()=>{
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-fm="copy" data-fi="${idx}" class="aif-act" title="${en?'Copy formula':'ចម្លងរូបមន្ត'}" aria-label="${en?'Copy formula':'ចម្លងរូបមន្ត'}"><i class="fa-regular fa-copy"></i></button>
             <button type="button" data-fm="ask" data-fi="${idx}" class="aif-act" title="${en?'Ask AI Tutor about this formula':'សួរគ្រូ AI អំពីរូបមន្តនេះ'}"><i class="fa-solid fa-wand-magic-sparkles"></i><span>${en?'Ask':'សួរ'}</span></button>
           </div>
         </div>
@@ -8319,12 +8318,6 @@ A.aiform=()=>{
       m.close();AI_PLUS=false;AISRCH.open=false;AISRCH.q='';
       if(sel!=='__all__')FSEL[k]=sel;
       tab='form';render();return;
-    }
-    if(act=='copy'){
-      const it=curItems[+b.dataset.fi];if(!it)return;
-      const txt=(it.t?it.t+'\n':'')+(it.b||'');
-      navigator.clipboard?.writeText(txt).then(()=>toast(en?'Formula copied ✓':'បានចម្លងរូបមន្ត ✓'));
-      return;
     }
     if(act=='ask'){
       const it=curItems[+b.dataset.fi];if(!it)return;
