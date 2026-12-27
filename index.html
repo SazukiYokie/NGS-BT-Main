@@ -69,19 +69,18 @@ html.light{
 *,*::before,*::after{box-sizing:border-box}
 html{font-size:15.5px;-webkit-tap-highlight-color:transparent;scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 html,body{height:100%;height:100dvh;margin:0;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.68}
-body{background-image:radial-gradient(ellipse 75% 45% at 12% -12%,rgba(59,130,246,.09),transparent 62%),radial-gradient(ellipse 70% 45% at 90% 114%,rgba(99,102,241,.075),transparent 62%);background-attachment:fixed}
+body{background-image:radial-gradient(ellipse 75% 45% at 12% -12%,rgba(59,130,246,.09),transparent 62%),radial-gradient(ellipse 70% 45% at 90% 114%,rgba(99,102,241,.075),transparent 62%)}
 html.light body{background-image:radial-gradient(ellipse 75% 45% at 10% -10%,rgba(59,130,246,.06),transparent 60%),radial-gradient(ellipse 70% 45% at 92% 112%,rgba(99,102,241,.05),transparent 60%)}
 h1,h2,h3{letter-spacing:-.018em}
 .hide{display:none!important}
 
-/* Quiet Ambient Atmosphere */
-.orb{position:fixed;border-radius:9999px;filter:blur(135px);opacity:.075;pointer-events:none;z-index:0;animation:fl 30s infinite ease-in-out alternate}
+/* Quiet Ambient Atmosphere (GPU-light radial gradient instead of heavy 135px blur) */
+.orb{position:fixed;border-radius:9999px;opacity:.08;pointer-events:none;z-index:0;background:radial-gradient(circle,currentColor 0%,transparent 70%)!important}
 html.light .orb{opacity:.045}
-@keyframes fl{0%{transform:translate(0,0) scale(1)}100%{transform:translate(20px,-14px) scale(1.05)}}
 
 /* Flagship Spring-Tuned Keyframes (Apple / Linear / Vercel — Fluid, Executive, Zero Re-Pop) */
 @keyframes fadeSoft{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@keyframes viewIn{from{opacity:0;transform:translateY(8px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes backdropIn{from{opacity:0}to{opacity:1}}
@@ -134,8 +133,8 @@ html.light .orb{opacity:.045}
 #toast{border-radius:999px!important;backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
 #toast:not(.hide){animation:toastIn .26s cubic-bezier(.22,1.2,.36,1) both}
 
-/* Layered Specular Surfaces & Cards */
-.glass{position:relative;background:var(--surface);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);border:1px solid var(--border);border-radius:1.2rem;box-shadow:0 1px 2px rgba(0,0,0,.24),0 16px 36px -18px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.075);max-width:100%}
+/* Layered Specular Surfaces & Cards (no per-card backdrop-filter to avoid mobile GPU crashes) */
+.glass{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:1.2rem;box-shadow:0 1px 2px rgba(0,0,0,.22),0 14px 32px -18px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.075);max-width:100%}
 .glass-soft{background:var(--surface-soft);border:1px solid var(--border);border-radius:1rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);max-width:100%;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
 .glass-soft:hover{border-color:rgba(148,163,184,.22)}
 html.light .glass{background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 30px -14px rgba(15,23,42,.09),inset 0 1px 0 rgba(255,255,255,.98)}
@@ -391,7 +390,7 @@ mark.shl.cur{background:#facc15;color:#0f172a;box-shadow:0 0 0 2px rgba(250,204,
 html.light mark.shl{background:#fef08a;color:#0f172a}
 html.light mark.shl.cur{background:#f59e0b;color:#fff}
 .jhl{outline:2px solid #3b82f6!important;box-shadow:0 0 0 4px rgba(59,130,246,.2)!important;transition:box-shadow .3s}
-.fcard{position:relative;border-left:3.5px solid var(--c,#3b82f6);overflow:hidden;transition:transform .18s var(--ease),border-color .18s ease}
+.fcard{position:relative;border-left:3.5px solid var(--c,#3b82f6);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 150px;transition:transform .18s var(--ease),border-color .18s ease}
 .fcard:hover{transform:translateY(-1px)}
 .fcard .fnum{flex:none;width:1.7rem;height:1.7rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;background:color-mix(in srgb,var(--c,#3b82f6) 18%,transparent);color:color-mix(in srgb,var(--c,#3b82f6) 65%,#fff);border:1.5px solid color-mix(in srgb,var(--c,#3b82f6) 55%,transparent)}
 html.light .fcard .fnum{background:color-mix(in srgb,var(--c,#3b82f6) 12%,#fff);color:color-mix(in srgb,var(--c,#3b82f6) 72%,#0f172a)}
@@ -3627,11 +3626,13 @@ function form(){
     ${shBox('f')}
   </div>`;
   const fmBtn=$('#fmore-btn'),fmMenu=$('#fmore-menu');
+  if(form._doc){document.removeEventListener('click',form._doc);form._doc=null}
   if(fmBtn&&fmMenu){
     const closeFm=()=>{fmMenu.classList.add('hide');fmBtn.setAttribute('aria-expanded','false')};
     fmBtn.onclick=e=>{e.stopPropagation();const open=fmMenu.classList.toggle('hide');fmBtn.setAttribute('aria-expanded',String(!open))};
     fmMenu.onclick=()=>closeFm();
-    const onDoc=e=>{if(!document.body.contains(fmMenu)){document.removeEventListener('click',onDoc);return}if(!fmMenu.contains(e.target)&&e.target!==fmBtn)closeFm()};
+    const onDoc=e=>{if(!document.body.contains(fmMenu)){document.removeEventListener('click',onDoc);if(form._doc===onDoc)form._doc=null;return}if(!fmMenu.contains(e.target)&&e.target!==fmBtn)closeFm()};
+    form._doc=onDoc;
     document.addEventListener('click',onDoc);
   }
   $('#fs').onchange=e=>{FSTAR_ONLY[k]=false;FMSUB[k]=null;FMLES[k]=null;FMAO=true;A.fsel(e.target.value)};
@@ -9085,7 +9086,7 @@ async function readPhotos(imgs){
 A.send=async()=>{
   const k=view,i=$('#ci'),q=i.value.trim();if(!q&&!IMGS.length&&!ATT)return;if(needNet())return;
   const cc=ck(k);await loadChat(cc);const c=chat[cc];let ctx=await getSrc(k,aiSrcOf(k),q);const srcs=[...LASTSRC],imgs=IMGS,att=ATT;IMGS=[];ATT=null;$('#pa')?.classList.add('hide');pcUI();
-  const mid=Date.now().toString(36)+Math.random().toString(36).slice(2,4);if(imgs.length)MEMIMG[mid]=imgs.map(x=>x.u);c.push({role:'user',content:(att?'📎 '+att.name+' · ':'')+(q||(k=='eng'?(att?'Please read this file':imgs.length>1?'Please read the exercises in these photos':'Please read the exercise in this photo'):(att?'សូមអានឯកសារនេះ':imgs.length>1?'ដោះស្រាយលំហាត់ក្នុងរូបទាំងនេះ':'ដោះស្រាយលំហាត់ក្នុងរូបនេះ'))),...(imgs.length?{imgs:imgs.map(x=>x.t),mid}:{})});i.value='';autoGrowCi(i);DRAFT[cc]='';AI_PLUS=false;$('#ai-plus-menu')?.classList.add('hide');$('#ai-plus-btn')?.classList.remove('on');AI_FORCE_BOT=true;PEND[cc]=Date.now();draw($('#cl'),c,true);
+  const mid=Date.now().toString(36)+Math.random().toString(36).slice(2,4);if(imgs.length){MEMIMG[mid]=imgs.map(x=>x.u);const mks=Object.keys(MEMIMG);while(mks.length>12)delete MEMIMG[mks.shift()]}c.push({role:'user',content:(att?'📎 '+att.name+' · ':'')+(q||(k=='eng'?(att?'Please read this file':imgs.length>1?'Please read the exercises in these photos':'Please read the exercise in this photo'):(att?'សូមអានឯកសារនេះ':imgs.length>1?'ដោះស្រាយលំហាត់ក្នុងរូបទាំងនេះ':'ដោះស្រាយលំហាត់ក្នុងរូបនេះ'))),...(imgs.length?{imgs:imgs.map(x=>x.t),mid}:{})});i.value='';autoGrowCi(i);DRAFT[cc]='';AI_PLUS=false;$('#ai-plus-menu')?.classList.add('hide');$('#ai-plus-btn')?.classList.remove('on');AI_FORCE_BOT=true;PEND[cc]=Date.now();draw($('#cl'),c,true);
   if(FM(k)&&ctx.trim().length<30){c.push({role:'assistant',content:'⚠ AI មិនអាចអានអត្ថបទពីឯកសារនេះបានទេ (អក្សរខ្មែរក្នុង PDF អាចខូច)។ ចុច «👁 មើលអត្ថបទដែល AI អាន» ដើម្បីពិនិត្យ ឬលុបឯកសារ រួចផ្ទុកឡើងម្តងទៀត — ប្រព័ន្ធនឹងស្កេនទំព័រដោយ AI។'});PEND[cc]=0;saveChat(cc);draw($('#cl'),c);return}
   const h=c.filter(m=>!(m.role=='assistant'&&String(m.content).startsWith('⚠'))).slice(-10); // error bubbles are not sent back to the model
   if(att)h[h.length-1]={role:'user',content:(q||(k=='eng'?'Please read, summarize and answer questions about this file.':'សូមអាន សង្ខេប និងឆ្លើយសំណួរពីឯកសារនេះ។'))+'\n\n[ឯកសារភ្ជាប់៖ '+att.name+']\n"""'+att.t+'"""'};
@@ -9532,15 +9533,22 @@ function trE(t){
   if(r===undefined){let m=n;for(const [re,f] of ENPAT)m=m.replace(re,f);if(m!==n)r=m}
   return r===undefined?t:lead+r+trail;
 }
-const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m';
-const enSkip=el=>!el||!!el.closest('.md,.noen,.qq,.gqq,.qo,.gqo');
+const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m,#aiform-m,#aiterms-m,#aith-m';
+const ENSKIP_SEL='.md,.noen,.qq,.gqq,.qo,.gqo,.katex,.katex-display,.rpl-ink,svg,script,style,canvas,code,pre';
+const enSkip=el=>!el||!!el.closest(ENSKIP_SEL);
 function enApply(root){
-  if(!isEN()||!root||root.nodeType!=1)return;
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];let n;
-  while(n=w.nextNode())if(ENKH.test(n.nodeValue)&&!enSkip(n.parentElement))ns.push(n);
-  ns.forEach(x=>{const v=trE(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v});
+  if(!isEN()||!root||root.nodeType!=1||enSkip(root))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode(nd){
+      const p=nd.parentElement;
+      if(!p||enSkip(p))return NodeFilter.FILTER_REJECT;
+      return ENKH.test(nd.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;
+    }
+  }),ns=[];let n;
+  while(n=w.nextNode())ns.push(n);
+  for(const x of ns){const v=trE(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}
   const el=[...root.querySelectorAll('[placeholder],[title],[aria-label],optgroup[label]')];if(root.matches('[placeholder],[title],[aria-label],optgroup[label]'))el.push(root);
-  el.forEach(e=>{if(enSkip(e))return;for(const a of ['placeholder','title','aria-label','label']){const v=e.getAttribute(a);if(v&&ENKH.test(v)){const t=trE(v);if(t!==v)e.setAttribute(a,t)}}});
+  for(const e of el){if(enSkip(e))continue;for(const a of ['placeholder','title','aria-label','label']){const v=e.getAttribute(a);if(v&&ENKH.test(v)){const t=trE(v);if(t!==v)e.setAttribute(a,t)}}}
 }
 function applyGlobalLang(){
   if(uiLang()=='en'){
@@ -9551,16 +9559,23 @@ function applyGlobalLang(){
 }
 new MutationObserver(ms=>{
   if(!isEN())return;
+  const seen=new Set();
   for(const m of ms){
     if(m.type=='characterData'){
       const nd=m.target,p=nd.parentElement;
-      if(p&&p.closest(ENSCOPE)&&!enSkip(p)&&ENKH.test(nd.nodeValue)){const v=trE(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}
+      if(p&&!enSkip(p)&&p.closest(ENSCOPE)&&ENKH.test(nd.nodeValue)){const v=trE(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}
       continue;
     }
-    m.addedNodes.forEach(nd=>{
-      if(nd.nodeType==3){const p=nd.parentElement;if(p&&p.closest(ENSCOPE)&&!enSkip(p)&&ENKH.test(nd.nodeValue)){const v=trE(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}}
-      else if(nd.nodeType==1&&(nd.closest(ENSCOPE)||nd.matches?.(ENSCOPE)))enApply(nd);
-    });
+    for(const nd of m.addedNodes){
+      if(nd.nodeType==3){
+        const p=nd.parentElement;
+        if(p&&!enSkip(p)&&p.closest(ENSCOPE)&&ENKH.test(nd.nodeValue)){const v=trE(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}
+      }else if(nd.nodeType==1){
+        if(nd.classList&&(nd.classList.contains('rpl-ink')||nd.classList.contains('katex')||nd.classList.contains('katex-display')))continue;
+        if(seen.has(nd)||enSkip(nd))continue;
+        if(nd.closest(ENSCOPE)||nd.matches?.(ENSCOPE)){seen.add(nd);enApply(nd)}
+      }
+    }
   }
 }).observe(document.body,{childList:true,subtree:true,characterData:true});
 {const _cf=window.confirm.bind(window);window.confirm=m=>_cf(isEN()?trE(String(m)):m)}
@@ -10081,7 +10096,7 @@ async function importBackup(file){
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='bk-in'&&e.target.files[0]){importBackup(e.target.files[0]);e.target.value=''}});
 A.import=()=>{$('#bk-in')?.click()};
-A.export=()=>{const o={exported:new Date().toISOString(),profile:{...ME.profile,avatar:undefined},subjects:D},a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='ngs-hub-backup.json';a.click()};
+A.export=()=>{const o={exported:new Date().toISOString(),profile:{...ME.profile,avatar:undefined},subjects:D},a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.href=u;a.download='ngs-hub-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 
 // ---------- MY OWN AI KEYS (every student adds PERSONAL keys: Gemini on top = used first, Groq below = backup when Gemini does not work. There is no shared class key: without a key the AI does not work) ----------
 // A free key has its own daily allowance, so every student adds their own. They live only on this device (localStorage) and in the student's private account space (users/{uid}/priv/ai).
@@ -14517,15 +14532,23 @@ document.addEventListener('pointerdown',e=>{
   setTimeout(()=>ink.remove(),470);
 },{passive:true});
 
-// 2. Specular Pointer Spotlight Sheen on Glass Cards (desktop hover)
+// 2. Specular Pointer Spotlight Sheen on Glass Cards (desktop hover, rAF-throttled)
+let _spotRaf=0,_spotE=null;
 document.addEventListener('pointermove',e=>{
   if(REDUCED_MOTION()||e.pointerType=='touch')return;
-  const card=e.target.closest('.glass');
-  if(!card)return;
-  const r=card.getBoundingClientRect();
-  card.classList.add('spot');
-  card.style.setProperty('--mx',(e.clientX-r.left)+'px');
-  card.style.setProperty('--my',(e.clientY-r.top)+'px');
+  _spotE=e;
+  if(_spotRaf)return;
+  _spotRaf=requestAnimationFrame(()=>{
+    _spotRaf=0;
+    const ev=_spotE;_spotE=null;
+    if(!ev)return;
+    const card=ev.target?.closest?.('.glass');
+    if(!card)return;
+    const r=card.getBoundingClientRect();
+    card.classList.add('spot');
+    card.style.setProperty('--mx',(ev.clientX-r.left)+'px');
+    card.style.setProperty('--my',(ev.clientY-r.top)+'px');
+  });
 },{passive:true});
 
 // 3. Restrained, Executive Correct-Answer Glass Pill (+1 / 3x streak) + Subtle Haptic
