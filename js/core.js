@@ -190,6 +190,7 @@ function nav(){
     ['allhw',_en?'Homework':'កិច្ចការ','fa-list-check','#fb923c'],
     ['vault',_en?'Files':'ឯកសារ','fa-folder-open','#facc15'],
     ['practice',_en?'Practice':'ហ្វឹកហាត់','fa-graduation-cap','#818cf8'],
+    ['tools',_en?'Study Tools':'ឧបករណ៍សិក្សា','fa-toolbox','#2dd4bf'],
     ['report',_en?'Report':'របាយការណ៍','fa-chart-simple','#f472b6'],
     ['friends',_en?'Class':'ថ្នាក់រៀន','fa-users','#34d399']
   ];
@@ -204,7 +205,7 @@ function nav(){
 }
 $('#nav').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)};
 $('#bnav').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)};
-function go(k){if(k=='practice'){side(false);if(typeof SFX!='undefined')SFX.play('nav');openPracticeHub();return}const changed=view!==k;flushT();view=k;tab='files';if(k=='vault')VSUB='';side(false);nav();render();if(changed&&typeof SFX!='undefined')SFX.play('nav');const _m=$('#main');if(_m){_m.scrollTop=0;_m.classList.remove('view-in');void _m.offsetWidth;_m.classList.add('view-in')}}
+function go(k){if(k=='tools'){side(false);if(typeof SFX!='undefined')SFX.play('nav');window.openStudyTools?.(view=='chem'?'pt':view=='phys'?'conv':'calc');return}if(k=='practice'){side(false);if(typeof SFX!='undefined')SFX.play('nav');openPracticeHub();return}const changed=view!==k;flushT();view=k;tab='files';if(k=='vault')VSUB='';side(false);nav();render();if(changed&&typeof SFX!='undefined')SFX.play('nav');const _m=$('#main');if(_m){_m.scrollTop=0;_m.classList.remove('view-in');void _m.offsetWidth;_m.classList.add('view-in')}}
 
 // Timetables are per class (key = normalised class). A class with no entry here simply sees no timetable.
 const SCH_CFG={
@@ -808,7 +809,7 @@ function render(){
         <div class="w-11 h-11 rounded-2xl flex items-center justify-center shadow shrink-0" style="background:${s[4]}28;color:${s[4]};border:1px solid ${s[4]}55"><i class="fa-solid ${s[3]} text-lg"></i></div>
         <div class="min-w-0"><h2 class="font-extrabold text-xl leading-tight truncate">${EN?s[2]:s[1]}</h2><p class="text-xs text-slate-400 truncate">${EN?(s[1]+' · Grade 12 · ⏱ '+Math.round(d.log?.[today()]||0)+' min today'):`${s[2]} · ថ្នាក់រៀន · ⏱ ${Math.round(d.log?.[today()]||0)} នាទីថ្ងៃនេះ`}</p></div>
       </div>
-      <button data-t="ai" class="chip shrink-0 flex items-center gap-1.5 font-bold" style="color:${s[4]};border-color:color-mix(in srgb,${s[4]} 36%,transparent);background:color-mix(in srgb,${s[4]} 12%,transparent)"><i class="fa-solid fa-wand-magic-sparkles"></i>${EN?'Ask AI tutor':'សួរគ្រូ AI'}</button>
+      <div class="flex items-center gap-1.5 shrink-0">${SCI.has(s[0])?`<button type="button" data-a="tools" data-v="${s[0]=='chem'?'pt':s[0]=='phys'?'conv':'calc'}" class="ib" title="${EN?'Study Tools':'ឧបករណ៍សិក្សា'}" aria-label="${EN?'Study Tools':'ឧបករណ៍សិក្សា'}"><i class="fa-solid fa-toolbox text-xs text-teal-400"></i></button>`:''}<button data-t="ai" class="chip shrink-0 flex items-center gap-1.5 font-bold" style="color:${s[4]};border-color:color-mix(in srgb,${s[4]} 36%,transparent);background:color-mix(in srgb,${s[4]} 12%,transparent)"><i class="fa-solid fa-wand-magic-sparkles"></i>${EN?'Ask AI tutor':'សួរគ្រូ AI'}</button></div>
     </div>
     <div class="tabs" role="tablist">${(()=>{if(tab=='cards'&&view=='math')tab='graph';else if(tab=='graph'&&view!='math')tab='cards';if((tab=='form'&&!SCI.has(view))||(tab=='terms'&&SCI.has(view)))tab='files';return T.filter(t=>t[0]=='ai'?false:t[0]=='form'?SCI.has(view):t[0]=='terms'?!SCI.has(view):t[0]=='graph'?view=='math':t[0]=='cards'?view!='math':true)})().map(([k,kh,en,i])=>`<button data-t="${k}" role="tab" aria-selected="${tab==k?'true':'false'}" class="tab ${tab==k?'on':''}"><i class="fa-solid ${i}"></i><span class="block leading-tight mt-0.5">${k=='terms'?ktm(view).n:EN?en:kh}</span></button>`).join('')}</div>
     <div id="pane" class="glass p-4 md:p-5"></div>
@@ -965,7 +966,7 @@ function dash(){
       <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/12 text-blue-400 border border-blue-400/25 shrink-0">${gradeBadge}</span>
     </div>
 
-    ${keyBanner()}${practiceAdminCard()}${noticeCard()}${(setTimeout(()=>{loadNotices();if(canManageAny())loadPrStats()},60),'')}
+    <div id="ai-helper-banner">${keyBanner()}</div>${window.backupBanner?.()||''}${practiceAdminCard()}${noticeCard()}${(setTimeout(()=>{loadNotices();if(canManageAny())loadPrStats()},60),'')}
 
     <div class="glass p-4 sm:p-5 bg-gradient-to-br from-blue-600/12 via-indigo-600/8 to-transparent">
       <div class="flex items-center gap-3.5">
@@ -981,6 +982,7 @@ function dash(){
       <div class="flex justify-between mt-4">${weekDots()}</div>
     </div>
 
+    ${window.toolsQuickCard?.()||''}
     ${todayCard()}
     ${readyCard()}
     ${examCard()}

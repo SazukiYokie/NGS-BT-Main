@@ -4,7 +4,7 @@
 //  - third-party libraries, styles and fonts (Tailwind, Font Awesome, KaTeX, Firebase modules, Google Fonts…): kept in a
 //    separate cache so the whole app can start with NO internet;
 //  - Firebase / Firestore / Auth / AI API calls are never touched (the Firestore SDK has its own offline cache).
-const CACHE_NAME = 'ngs-hub-v168';
+const CACHE_NAME = 'ngs-hub-v169';
 const LIBS = 'ngs-libs-v1';
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/tutor-study.js',
   './js/quiz-practice.js',
   './js/moeys-fx.js',
+  './js/tools.js',
   './manifest.webmanifest',
   './logo.png',
   './icon-192.png',

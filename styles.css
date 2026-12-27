@@ -1139,4 +1139,61 @@ html.light .ai-sbtn{background:#f1f5f9;color:#334155}
 html.light .ai-th-row{background:#fff;border-color:rgba(15,23,42,.1)}
 html.light .ai-th-row.on{background:#eff6ff;border-color:#2563eb}
 
+/* Quick Study Tools (<dialog>) — Periodic Table, Scientific Calculator, Unit Converter */
+dialog.tools-dlg{width:min(96vw,960px);max-width:960px;max-height:92dvh;padding:0;border:1px solid var(--border);border-radius:1.25rem;background:var(--surface);color:var(--text);box-shadow:0 24px 64px -16px rgba(0,0,0,.65);margin:auto;overflow:hidden}
+dialog.tools-dlg:modal{overscroll-behavior:contain}
+dialog.tools-dlg[open]{display:flex;flex-direction:column}
+dialog.tools-dlg::backdrop{background:rgba(4,7,18,.68);backdrop-filter:blur(4px);overflow:hidden;overscroll-behavior:contain}
+@media(prefers-reduced-motion:no-preference){
+  dialog.tools-dlg{opacity:0;transform:translateY(10px) scale(.985);transition:opacity .18s var(--ease),transform .18s var(--ease),overlay .18s allow-discrete,display .18s allow-discrete}
+  dialog.tools-dlg[open]{opacity:1;transform:none}
+  @starting-style{dialog.tools-dlg[open]{opacity:0;transform:translateY(10px) scale(.985)}}
+  dialog.tools-dlg::backdrop{opacity:0;transition:opacity .18s ease,overlay .18s allow-discrete,display .18s allow-discrete}
+  dialog.tools-dlg[open]::backdrop{opacity:1}
+  @starting-style{dialog.tools-dlg[open]::backdrop{opacity:0}}
+}
+.tools-shell{display:flex;flex-direction:column;max-height:92dvh;min-height:0}
+.tools-hd{display:flex;align-items:center;justify-content:space-between;gap:.65rem;padding:.8rem 1rem;border-bottom:1px solid var(--border);flex:none}
+.tools-tabs{display:flex;gap:.35rem;padding:.5rem .9rem;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;flex:none;background:var(--surface-soft)}
+.tools-tabs::-webkit-scrollbar{display:none}
+.tools-tab{flex:none;display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .85rem;border-radius:.72rem;border:1px solid transparent;background:transparent;color:var(--muted);font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.tools-tab:hover{color:var(--text);background:rgba(148,163,184,.12)}
+.tools-tab.on{color:#2dd4bf;background:rgba(45,212,191,.13);border-color:rgba(45,212,191,.36)}
+.tools-body{flex:1;min-height:0;overflow-y:auto;padding:.9rem;overscroll-behavior:contain}
+.pt-wrap{overflow-x:auto;padding-bottom:.35rem;-webkit-overflow-scrolling:touch}
+.pt-grid{display:grid;grid-template-columns:repeat(18,minmax(40px,1fr));grid-template-rows:repeat(7,46px) 10px repeat(2,46px);gap:3px;min-width:760px}
+.pt-spacer{pointer-events:none}
+.pt-gap{display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--muted);border:1px dashed rgba(148,163,184,.3);border-radius:6px;line-height:1}
+.pt-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;border-radius:7px;border:1px solid color-mix(in srgb,var(--ec) 40%,transparent);background:color-mix(in srgb,var(--ec) 14%,transparent);color:var(--text);cursor:pointer;transition:transform .12s ease,opacity .15s ease,box-shadow .12s ease;min-width:0}
+.pt-cell:hover{transform:scale(1.1);z-index:2;border-color:var(--ec)}
+.pt-cell.sel{outline:2px solid var(--ec);outline-offset:1px;z-index:3;background:color-mix(in srgb,var(--ec) 28%,transparent)}
+.pt-cell.dim{opacity:.18}
+.pt-z{font-size:8.5px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.pt-s{font-size:13px;font-weight:800;line-height:1.05;color:var(--ec)}
+.pt-m{font-size:8px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.calc-disp{border:1px solid var(--border);border-radius:1rem;padding:.7rem .85rem;background:var(--surface-soft)}
+.calc-expr{width:100%;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.25rem;font-weight:700;text-align:right;padding:.2rem 0}
+.calc-prev{min-height:1.35rem;text-align:right;font-size:.95rem;font-weight:700;color:#2dd4bf;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.calc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
+.ck{min-height:44px;border-radius:.75rem;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:.86rem;font-weight:700;cursor:pointer;transition:transform .08s ease,background-color .14s ease,border-color .14s ease}
+.ck:active{transform:scale(.95)}
+.ck-num{background:rgba(30,41,59,.75);font-size:1rem}
+.ck-op{background:rgba(59,130,246,.18);color:#60a5fa;border-color:rgba(59,130,246,.3)}
+.ck-fn{font-size:.78rem;color:#cbd5e1}
+.ck-mode{font-size:.74rem;background:rgba(45,212,191,.16);color:#2dd4bf;border-color:rgba(45,212,191,.35)}
+.ck-clr{background:rgba(239,68,68,.16);color:#f87171;border-color:rgba(239,68,68,.3)}
+.ck-eq{background:linear-gradient(180deg,#14b8a6,#0d9488);color:#fff;border-color:transparent;font-size:1.15rem}
+.ck-eq-tall{grid-row:span 2;height:100%}
+html.light dialog.tools-dlg{box-shadow:0 24px 64px -16px rgba(15,23,42,.28)}
+html.light .tools-tab.on{color:#0f766e;background:#ccfbf1;border-color:#5eead4}
+html.light .pt-cell{background:color-mix(in srgb,var(--ec) 12%,#fff)}
+html.light .pt-cell.sel{background:color-mix(in srgb,var(--ec) 24%,#fff)}
+html.light .ck-num{background:#fff}
+html.light .ck-fn{color:#334155;background:#f1f5f9}
+html.light .ck-op{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+html.light .ck-mode{background:#ccfbf1;color:#0f766e;border-color:#5eead4}
+html.light .ck-clr{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+html.light .calc-prev{color:#0f766e}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+

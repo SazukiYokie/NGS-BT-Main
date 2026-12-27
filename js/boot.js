@@ -9,7 +9,7 @@ window.__FB = {
   deleteDoc, collection, query, orderBy, where, limit
 };
 
-const APP_V = '168';
+const APP_V = '169';
 const MODULES = [
   'js/core.js',
   'js/files-notes.js',
@@ -17,7 +17,8 @@ const MODULES = [
   'js/math-studio.js',
   'js/tutor-study.js',
   'js/quiz-practice.js',
-  'js/moeys-fx.js'
+  'js/moeys-fx.js',
+  'js/tools.js'
 ];
 
 // Dynamically inserted <script> elements with async=false download in parallel

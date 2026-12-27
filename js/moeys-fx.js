@@ -721,7 +721,7 @@ window.__startNGSApp=()=>{
   onAuthStateChanged(auth,async u=>{
     U=u;
     if(!u){
-      D={};chat={};MY={};BADK.clear();NOTES=null;NOTES_CLS='';PR_PROG={};PR_MULTI=null;PR_CLOUD_TS=0;Object.keys(AITH).forEach(k=>delete AITH[k]);Object.keys(SHC).forEach(k=>delete SHC[k]);Object.keys(VSHC).forEach(k=>delete VSHC[k]);HSC.ts=0;if(TM){clearInterval(TM.iv);TM=null}
+      D={};chat={};MY={};BADK.clear();AIQ=null;NOTES=null;NOTES_CLS='';PR_PROG={};PR_MULTI=null;PR_CLOUD_TS=0;Object.keys(AITH).forEach(k=>delete AITH[k]);Object.keys(SHC).forEach(k=>delete SHC[k]);Object.keys(VSHC).forEach(k=>delete VSHC[k]);HSC.ts=0;if(TM){clearInterval(TM.iv);TM=null}
       if(WANT_PR||$('#gqv')){
         WANT_PR=false;
         if(!$('#gqv'))openPracticeHub();

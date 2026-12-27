@@ -366,7 +366,7 @@ function ai(){
     </div>
     <div class="ai-srcbar">
       <div class="ai-srcbar-in">
-        ${hasKey()?'':'<div class="mb-1.5">'+keyBanner()+'</div>'}
+        <div id="ai-helper-banner" class="${keyBanner()?'mb-1.5':'hide'}">${keyBanner()}</div>
         <div class="ai-srcrow">
           <div id="ai-src" class="flex-1 min-w-0"></div>
           <button type="button" data-a="sty" class="ai-stychip" title="${en?'Switch answer length (Normal · Short · Detailed)':'ប្តូរទម្រង់ចម្លើយ (ធម្មតា · ខ្លី · លម្អិត)'}">✍️ <span>${esc(styLbl)}</span></button>
@@ -1793,7 +1793,7 @@ function trE(t){
   if(r===undefined){let m=n;for(const [re,f] of ENPAT)m=m.replace(re,f);if(m!==n)r=m}
   return r===undefined?t:lead+r+trail;
 }
-const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m,#aiform-m,#aiterms-m,#aith-m';
+const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m,#aiform-m,#aiterms-m,#aith-m,#tools-dlg';
 const ENSKIP_SEL='.md,.noen,.qq,.gqq,.qo,.gqo,.katex,.katex-display,.rpl-ink,svg,script,style,canvas,code,pre';
 const enSkip=el=>!el||!!el.closest(ENSKIP_SEL);
 function enApply(root){
@@ -2345,18 +2345,51 @@ A.plan=async(_,b)=>{
   b.disabled=false;const o=$('#co');if(o)o.innerHTML=r?md(r):`<p class="text-amber-300">មិនអាចបង្កើតផែនការបានទេ។</p>`;
 };
 async function importBackup(file){
+  const en=uiLang()=='en';
   try{
-    const o=JSON.parse(await file.text());if(!o.subjects)throw new Error('x');let n=0;
+    const o=JSON.parse(await file.text());if(!o.subjects||typeof o.subjects!='object')throw new Error('x');let n=0;
     const un=(a,b,key)=>{const m=new Set((a||[]).map(key));return [...(a||[]),...(b||[]).filter(x=>!m.has(key(x)))]};
-    for(const k of Object.keys(o.subjects)){if(!S.some(s=>s[0]==k))continue;const src=o.subjects[k],d=sd(k);
-      d.nl=un(d.nl,src.nl,x=>x.id);d.cards=un(d.cards,src.cards,x=>x.f+'|'+x.b);d.mist=un(d.mist,src.mist,x=>x.i);d.hw=un(d.hw,src.hw,x=>x.id);hwArch(d);d.forms=un(d.forms,src.forms,x=>x.t+'|'+(x.src||''));d.scores=un(d.scores,src.scores,x=>JSON.stringify(x));d.know={...(src.know||{}),...(d.know||{})};
+    for(const k of Object.keys(o.subjects)){if(!S.some(s=>s[0]==k))continue;const src=o.subjects[k]||{},d=sd(k);
+      d.nl=un(d.nl,src.nl,x=>x.id);
+      d.cards=un(d.cards,src.cards,x=>x.f+'|'+x.b);
+      d.mist=un(d.mist,src.mist,x=>x.i);
+      d.hw=un(d.hw,src.hw,x=>x.id);
+      if(Array.isArray(src.hwOld))d.hwOld=un(d.hwOld,src.hwOld,x=>x.id);
+      hwArch(d);
+      d.forms=un(d.forms,src.forms,x=>x.t+'|'+(x.src||''));
+      d.scores=un(d.scores,src.scores,x=>JSON.stringify(x));
+      d.know={...(src.know||{}),...(d.know||{})};
+      if(src.log&&typeof src.log=='object'){d.log=d.log||{};for(const [dk,mv] of Object.entries(src.log))d.log[dk]=Math.max(Number(d.log[dk]||0),Number(mv||0))}
       await save(k);n++}
-    toast('បាននាំចូលទិន្នន័យ '+n+' មុខវិជ្ជា ✓');render();
-  }catch(e){toast('ឯកសារ Backup មិនត្រឹមត្រូវ')}
+    if(o.practiceProgress&&typeof o.practiceProgress=='object'){
+      for(const [pk,pv] of Object.entries(o.practiceProgress)){
+        if(typeof pv=='string'&&(pk.startsWith('ngs_gscores:')||pk.startsWith('ngs_pr_')||pk.startsWith('gqlock:')||pk.startsWith('ws:'))){
+          try{if(!localStorage.getItem(pk))localStorage.setItem(pk,pv)}catch(e){}
+        }
+      }
+    }
+    if(Array.isArray(o.studyRules)&&o.studyRules.length&&U?.uid){
+      try{if(!localStorage.getItem('myrids:'+U.uid))localStorage.setItem('myrids:'+U.uid,JSON.stringify(o.studyRules))}catch(e){}
+    }
+    if(o.prefs&&typeof o.prefs=='object'){
+      for(const pk of ['ngs-theme','ngslang','ngs-sfx']){if(o.prefs[pk]!=null&&!localStorage.getItem(pk))try{localStorage.setItem(pk,String(o.prefs[pk]))}catch(e){}}
+    }
+    toast(en?`Restored ${n} subjects ✓`:'បាននាំចូលទិន្នន័យ '+n+' មុខវិជ្ជា ✓');render();
+  }catch(e){toast(en?'Invalid backup file':'ឯកសារ Backup មិនត្រឹមត្រូវ')}
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='bk-in'&&e.target.files[0]){importBackup(e.target.files[0]);e.target.value=''}});
 A.import=()=>{$('#bk-in')?.click()};
-A.export=()=>{const o={exported:new Date().toISOString(),profile:{...ME.profile,avatar:undefined},subjects:D},a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.href=u;a.download='ngs-hub-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+A.export=()=>{
+  const en=uiLang()=='en';
+  const o=typeof window.collectFullBackup=='function'?window.collectFullBackup():{version:2,exported:new Date().toISOString(),profile:{...ME.profile,avatar:undefined},subjects:D};
+  const json=JSON.stringify(o,null,1),kb=Math.max(1,Math.round(json.length/1024));
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.href=u;a.download=`ngs-hub-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  window.recordBackupDone?.();
+  document.getElementById('bk-rem')?.remove();
+  toast(en?`Full backup saved (${kb} KB) ✓`:`បានបម្រុងទុកទាំងអស់ (${kb} KB) ✓`);
+  if(view=='profile')profile();
+};
 
 // ---------- MY OWN AI KEYS (every student adds PERSONAL keys: Gemini on top = used first, Groq below = backup when Gemini does not work. There is no shared class key: without a key the AI does not work) ----------
 // A free key has its own daily allowance, so every student adds their own. They live only on this device (localStorage) and in the student's private account space (users/{uid}/priv/ai).
@@ -2366,7 +2399,7 @@ async function myLoad(){
   let o={};try{o=JSON.parse(localStorage.getItem(myKey())||'{}')||{}}catch(e){}
   if(!Object.keys(o).length){try{const c=await getDoc(doc(db,'users',U.uid,'priv','ai'));if(c.exists()){o=c.data()||{};try{localStorage.setItem(myKey(),JSON.stringify(o))}catch(e){}}}catch(e){}}
   MY={};for(const n of KN)for(const v of kSplit(o[n])){const p=provOf(v);if(!MY[p])MY[p]=v} // one Gemini key + one Groq key at most; the key itself says which provider it belongs to
-  BADK.clear();
+  BADK.clear();AIQ=null;
 }
 const mkTail=k=>k?k.slice(0,4)+'…'+k.slice(-4):'';
 const mkLine=n=>MY[n]?`<span class="text-emerald-300">✅ ${KNAME[n]} — ${esc(mkTail(MY[n]))}</span>`:'<span class="text-slate-400">➖ មិនទាន់ដាក់</span>';
@@ -2378,7 +2411,62 @@ const mkSummary=()=>{
   return `<span class="text-amber-300">⚠ ${en?'Not set yet (tap to add)':'មិនទាន់ដាក់ key (ចុចដើម្បីបញ្ចូល)'}</span>`;
 };
 const mkStatus=()=>{const a=!!MY.gemini,b=!!MY.groq;return !(a||b)?'<span class="text-red-300">⚠ មិនទាន់មាន API key — AI មិនដំណើរការរហូតដល់អ្នកដាក់ key ផ្ទាល់ខ្លួន (Gemini ឬ Groq)</span>':a&&b?'<span class="text-emerald-300">✅ Gemini ប្រើមុន · Groq ជំនួសពេល Gemini មិនដំណើរការ — កូតារបស់អ្នកម្នាក់ឯង</span>':a?'<span class="text-emerald-300">✅ កំពុងប្រើ Gemini</span> <span class="text-amber-300">· 💡 ដាក់ key Groq ជាជំនួស ដើម្បីកុំឲ្យ AI ឈប់ពេលអស់កូតា</span>':'<span class="text-emerald-300">✅ កំពុងប្រើ Groq</span> <span class="text-amber-300">· 💡 អាចដាក់ key Gemini បន្ថែម (ប្រើមុន)</span>'};
-const keyBanner=()=>hasKey()?'':`<button data-a="mkgo" class="w-full text-left rounded-2xl p-3.5 border border-amber-400/50 bg-amber-500/10"><p class="text-sm font-bold text-amber-300">🔑 ដាក់ API key ផ្ទាល់ខ្លួនរបស់អ្នកជាមុន</p><p class="text-xs text-slate-300 mt-0.5">សិស្សម្នាក់ៗត្រូវមាន API key ខ្លួនឯង (Gemini និង/ឬ Groq ឥតគិតថ្លៃ ១ នាទី) ទើបប្រើ AI បាន។ ចុចទីនេះដើម្បីដាក់។</p></button>`;
+const keyBanner=()=>{
+  const en=uiLang()=='en';
+  const hasAny=!!(MY.gemini||MY.groq);
+  const badG=!!(MY.gemini&&BADK.has(MY.gemini)),badQ=!!(MY.groq&&BADK.has(MY.groq));
+  // 1) No key saved at all
+  if(!hasAny){
+    return `<button type="button" data-a="mkgo" class="w-full text-left rounded-2xl p-3.5 border border-amber-400/50 bg-amber-500/10 hover:bg-amber-500/15 transition"><p class="text-sm font-bold text-amber-300">🔑 ${en?'Add your free personal API key first':'ដាក់ API key ផ្ទាល់ខ្លួនរបស់អ្នកជាមុន'}</p><p class="text-xs text-slate-300 mt-0.5">${en?'Each student uses their own free Gemini and/or Groq key (takes 1 minute). Tap to set up.':'សិស្សម្នាក់ៗត្រូវមាន API key ខ្លួនឯង (Gemini និង/ឬ Groq ឥតគិតថ្លៃ ១ នាទី) ទើបប្រើ AI បាន។ ចុចទីនេះដើម្បីដាក់។'}</p></button>`;
+  }
+  // 2) All saved keys were rejected (401/403)
+  if(!hasKey()){
+    const who=[badG?'Gemini':'',badQ?'Groq':''].filter(Boolean).join(' & ')||'API';
+    return `<div role="alert" class="rounded-2xl p-3.5 border border-red-400/55 bg-red-500/10 flex flex-wrap items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-bold text-red-300">⚠ ${en?`${who} API key rejected`:`API key ${who} មិនត្រឹមត្រូវ ឬត្រូវបានបិទ`}</p>
+        <p class="text-[11.5px] text-slate-300 mt-0.5">${en?'Create a fresh free key and update it so AI works again.':'សូមបង្កើត key ថ្មី (ឥតគិតថ្លៃ) ហើយប្តូរដើម្បីឱ្យ AI ដំណើរការវិញ។'}</p>
+      </div>
+      <button type="button" data-a="mkgo" class="btn text-xs py-1.5 px-3 min-h-[34px] shrink-0" style="background:#ef4444">${en?'Fix key':'កែ key'}</button>
+    </div>`;
+  }
+  // 3) One key invalid while the backup provider is still active
+  if(badG||badQ){
+    const badName=badG?'Gemini':'Groq',okName=badG?'Groq':'Gemini';
+    return `<div role="status" class="rounded-2xl p-3 border border-amber-400/45 bg-amber-500/10 flex flex-wrap items-center gap-2.5">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-bold text-amber-300">⚠ ${en?`${badName} key needs attention — using ${okName}`:`API key ${badName} មានបញ្ហា — កំពុងប្រើ ${okName} ជំនួស`}</p>
+        <p class="text-[11px] text-slate-300 mt-0.5">${en?`Update your ${badName} key anytime for automatic backup.`:`អ្នកអាចប្តូរ key ${badName} ថ្មីដើម្បីឱ្យមាន key ជំនួសស្វ័យប្រវត្តិ។`}</p>
+      </div>
+      <button type="button" data-a="mkgo" class="chip text-[11px] shrink-0">${en?'Update':'កែ key'}</button>
+    </div>`;
+  }
+  // 4) Active quota / rate limit warning
+  if(AIQ&&!AIQ.dismissed&&AIQ.until>Date.now()){
+    const mins=Math.max(1,Math.ceil((AIQ.until-Date.now())/60000));
+    const isDaily=AIQ.kind==='RPD'||AIQ.kind==='TPD';
+    const onlyOne=!(myOn('gemini')&&myOn('groq'));
+    const backupName=myOn('gemini')?'Groq':'Gemini';
+    const title=isDaily
+      ?(en?`⏳ ${AIQ.prov} daily free quota reached`:`⏳ កូតាប្រចាំថ្ងៃរបស់ ${AIQ.prov} អស់ហើយ`)
+      :(en?`⏳ ${AIQ.prov} busy / rate-limited (${mins}m)`:`⏳ ${AIQ.prov} រវល់ / ដល់កម្រិត (${mins} នាទី)`);
+    const body=isDaily
+      ?(onlyOne?(en?`Add a free ${backupName} backup key to keep chatting right away, or wait until the daily reset.`:`ដាក់ key ${backupName} ជំនួស (ឥតគិតថ្លៃ) ដើម្បីប្រើ AI បន្តភ្លាម ឬរង់ចាំដល់ថ្ងៃស្អែក។`):(en?'Both providers hit their free limit for now. Please try again later.':'កូតាឥតគិតថ្លៃអស់ជាបណ្តោះអាសន្ន។ សូមសាកម្តងទៀតពេលក្រោយ។'))
+      :(onlyOne?(en?`Wait ~${mins} min and retry — or add a free ${backupName} backup key so AI rarely pauses.`:`រង់ចាំ ~${mins} នាទី ឬដាក់ key ${backupName} ជំនួស (ឥតគិតថ្លៃ) កុំឱ្យ AI ឈប់។`):(en?`Wait ~${mins} min and try again.`:`រង់ចាំ ~${mins} នាទី ហើយសាកម្តងទៀត។`));
+    return `<div role="status" class="rounded-2xl p-3 border border-sky-400/45 bg-sky-500/10 flex flex-wrap items-center gap-2.5">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-bold text-sky-300">${title}</p>
+        <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">${body}</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        ${onlyOne?`<button type="button" data-a="mkgo" class="btn text-[11px] py-1 px-2.5 min-h-[32px]">${en?`Add ${backupName}`:`ដាក់ ${backupName}`}</button>`:''}
+        <button type="button" data-a="aiqdis" class="ib" style="width:1.9rem;height:1.9rem" aria-label="${en?'Dismiss':'បិទ'}"><i class="fa-solid fa-xmark text-xs"></i></button>
+      </div>
+    </div>`;
+  }
+  return '';
+};
+A.aiqdis=()=>{if(AIQ)AIQ.dismissed=true;aiHelperRefresh()};
 A.mkgo=()=>A.mkopen();
 const mkBox=(n,title,guide,open)=>`<div class="rounded-xl p-3 space-y-1.5" style="border:1px solid rgba(148,163,184,.28)" data-box="${n}">
     <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold">${title}</p><button type="button" data-mk="del" data-mv="${n}" class="text-red-400 px-2 py-1 rounded-lg hover:bg-slate-800/70" title="លុប key ${KNAME[n]}" aria-label="លុប key ${KNAME[n]}"><i class="fa-solid fa-trash text-xs"></i></button></div>
@@ -2399,6 +2487,7 @@ const mkRefresh=()=>{
   const sub=$('#mk-sub');if(sub)sub.innerHTML=mkSummary();
   for(const n of KN){const l=$('#mkst-'+n);if(l)l.innerHTML=mkLine(n);const i=$(KBOX[n]);if(i)i.value=MY[n]||''}
   const m=$('#mk');if(m){m.classList.toggle('ring-1',!hasKey());m.classList.toggle('ring-amber-400/60',!hasKey())}
+  aiHelperRefresh();
 };
 A.mkopen=()=>{
   let m=$('#mk-m');if(m)m.remove();
@@ -2447,7 +2536,7 @@ A.mksave=async(_,b)=>{
   try{
     try{if(o.gemini){const r=await fetch(GM+'?key='+encodeURIComponent(o.gemini));if([400,401,403].includes(r.status))return toast('API key Gemini មិនត្រឹមត្រូវ — សូមចម្លងម្តងទៀតឱ្យអស់ (AQ. / AIza…)')}}catch(e){}
     try{if(o.groq){const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+o.groq}});if(r.status==401)return toast('API key Groq មិនត្រឹមត្រូវ (401) — សូមចម្លងម្តងទៀតឱ្យអស់ (gsk_…)')}}catch(e){}
-    MY=o;BADK.clear();AV=null;GAV=null;
+    MY=o;BADK.clear();AIQ=null;AV=null;GAV=null;
     try{localStorage.setItem(myKey(),JSON.stringify(o))}catch(e){}
     try{await setDoc(doc(db,'users',U.uid,'priv','ai'),o)}catch(e){}
     mkRefresh();
@@ -2461,7 +2550,7 @@ A.mkdel=async v=>{
   if(!ns.some(n=>MY[n]||kSplit($(KBOX[n])?.value).length))return toast('មិនមាន API key '+(ns.length==1?KNAME[ns[0]]+' ':'')+'ផ្ទាល់ខ្លួនទេ');
   const left=KN.filter(n=>!ns.includes(n)&&MY[n]);
   if(!confirm('លុប API key '+ns.map(n=>KNAME[n]).join(' + ')+' ចេញពីឧបករណ៍ និងគណនីនេះ?'+(left.length?'':' (AI នឹងឈប់ដំណើរការរហូតដល់អ្នកដាក់ key ថ្មី)')))return;
-  ns.forEach(n=>delete MY[n]);BADK.clear();AV=null;GAV=null;
+  ns.forEach(n=>delete MY[n]);BADK.clear();AIQ=null;AV=null;GAV=null;
   const o={};KN.forEach(n=>{if(MY[n])o[n]=MY[n]});
   try{if(Object.keys(o).length)localStorage.setItem(myKey(),JSON.stringify(o));else localStorage.removeItem(myKey())}catch(e){}
   try{if(Object.keys(o).length)await setDoc(doc(db,'users',U.uid,'priv','ai'),o);else await deleteDoc(doc(db,'users',U.uid,'priv','ai'))}catch(e){}
@@ -2708,6 +2797,7 @@ function profile(){
         </div>
       </div>
     </div>
+    ${window.ngsBackupCard?.()||''}
     <div class="glass p-5 space-y-3">${statsHTML()}</div>
     <div class="glass p-5 text-center"><img src="logo.png" alt="" class="mx-auto w-16 h-16 object-contain mb-2"><p class="text-xs text-slate-400">NGS-HUB · ថ្នាក់រៀន</p><p class="text-sm font-semibold mt-1">បង្កើតដោយ សារ៉ែន សិរីបុញ្ញវឌ្ឍក៍</p><div class="mt-3 text-[11px] text-slate-500">រូបរាង<div class="grid grid-cols-3 gap-2 mt-1.5"><button data-a="theme" data-v="light" class="seg ${themeMode()=='light'?'on':''}"><i class="fa-solid fa-sun"></i>ពន្លឺ</button><button data-a="theme" data-v="dark" class="seg ${themeMode()=='dark'?'on':''}"><i class="fa-solid fa-moon"></i>ងងឹត</button><button data-a="theme" data-v="auto" class="seg ${themeMode()=='auto'?'on':''}"><i class="fa-solid fa-circle-half-stroke"></i>តាមឧបករណ៍</button></div></div><div class="mt-3 text-[11px] text-slate-500">ភាសា<div class="grid grid-cols-2 gap-2 mt-1.5"><button data-a="lang" data-v="km" class="seg ${uiLang()=='km'?'on':''}">🇰🇭 ខ្មែរ</button><button data-a="lang" data-v="en" class="seg ${uiLang()=='en'?'on':''}">🇬🇧 English</button></div></div><div class="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-500">ទំហំអក្សរ<button data-a="fsm" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A−</button><button data-a="fsp" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A+</button></div></div>
   </div>`;

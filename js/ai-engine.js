@@ -226,6 +226,8 @@ const PBAD={},GTO=()=>window.__gto||90000; // PBAD: brief cooldown ONLY if every
 // ---- rate limits: every model rests when the free tier says "try again in N s", and callers WAIT for it instead of giving up ----
 const CD={},cdId=x=>x.u+'|'+String(x.k).slice(-6)+'|'+x.m; // 'provider|key|model' → time until which that model is resting
 let ASKW=0,ASKLONG=0,RLN=0,CUT=false,LASTCUT=false,LASTCT=0,LASTRT=0,RLK='';
+let AIQ=null; // smart AI key/quota helper banner state: {type:'quota'|'busy', prov, kind, until, dismissed}
+const aiHelperRefresh=()=>{const el=document.getElementById('ai-helper-banner');if(el&&typeof keyBanner=='function'){const h=keyBanner();el.innerHTML=h;el.classList.toggle('hide',!h);if(el.closest('.ai-srcbar'))el.classList.toggle('mb-1.5',!!h)}};
 const retryOf=(h,msg)=>{
   const ra=parseFloat(h&&h.get&&h.get('retry-after'));if(ra>0)return ra;
   msg=String(msg||'');let m=/try again in\s*(?:(\d+)h)?\s*(?:(\d+)m(?!s))?\s*(?:([\d.]+)s)?\s*(?:([\d.]+)ms)?/i.exec(msg);
@@ -397,6 +399,7 @@ async function ask0(messages,json,vision,check,sig,o={}){
         if(!o.anyLang&&!check&&wrongLang(t)){thfb=thfb||{t,m:x.m,u:x.u};throw new Error('ភាសាខុស (ថៃ/ឡាវ/ចិន)')}
         if(check&&!check(t))throw new Error('ទម្រង់មិនត្រឹមត្រូវ');
         if(x.u==GM)delete PBAD[GM];
+        if(AIQ){AIQ=null;aiHelperRefresh()}
         WHO=pName(x.u)+' · '+x.m.split('/').pop()+(rt>0?' 🧠':'');
         bumpAIStat(x.u==GM?'g':'q');updAISt();
         if(o.note)o.note(WHO,Date.now()-t0,cut?-1:ctk);
@@ -405,7 +408,7 @@ async function ask0(messages,json,vision,check,sig,o={}){
         if(sig?.aborted){ERR='បានបោះបង់';return null}
         const m=e.name=='AbortError'?'អស់ពេលរង់ចាំ':e.message||'កំហុសបណ្តាញ',lb=pName(x.u);
         EM[lb]=EM[lb]||x.m.split('/').pop()+' → '+m;
-        if(/\b(401|403)\b|invalid_api_key|unauthor|API key not valid|API_KEY_INVALID|Incorrect API key|permission[_ ]denied/i.test(m)){dead.add(dk);if(kSplit(MY.groq).includes(x.k)||kSplit(MY.gemini).includes(x.k)){BADK.add(x.k);toastL('⚠ API key '+pName(x.u)+' របស់អ្នកមិនត្រឹមត្រូវ ឬត្រូវបានបិទ — '+(hasKey()?'កំពុងប្រើ '+(myOn('gemini')?'Gemini':'Groq')+' ជំនួស · ':'')+'សូមបង្កើត key ថ្មី ហើយដាក់ក្នុង «ប្រវត្តិរូប»')}}
+        if(/\b(401|403)\b|invalid_api_key|unauthor|API key not valid|API_KEY_INVALID|Incorrect API key|permission[_ ]denied/i.test(m)){dead.add(dk);if(kSplit(MY.groq).includes(x.k)||kSplit(MY.gemini).includes(x.k)){BADK.add(x.k);aiHelperRefresh();toastL('⚠ API key '+pName(x.u)+' របស់អ្នកមិនត្រឹមត្រូវ ឬត្រូវបានបិទ — '+(hasKey()?'កំពុងប្រើ '+(myOn('gemini')?'Gemini':'Groq')+' ជំនួស · ':'')+'សូមបង្កើត key ថ្មី ហើយដាក់ក្នុង «ប្រវត្តិរូប»')}}
         if(x.u==GM&&(e.name=='AbortError'||e.status==503||e.status==500)){gmFails++;if(gmFails>=LG.length&&L.some(y=>y.u!=GM))PBAD[GM]=Date.now()+30000}
         if(e.retry){if(e.status==429){hadRL=true;RLN++}else h5=true;CD[id]=Date.now()+e.retry*1000+250;soon=soon?Math.min(soon,CD[id]):CD[id]}
       }
@@ -419,7 +422,12 @@ async function ask0(messages,json,vision,check,sig,o={}){
   }
   if(thfb){WHO=pName(thfb.u)+' · '+thfb.m.split('/').pop();ERR='';const z=noTH(thfb.t).trim();if(z)return z}
   ERR=(Object.entries(EM).map(([a,b])=>a+': '+b).join(' | ')||'សូមពិនិត្យអ៊ីនធឺណិត')+(/401|403|API key not valid|API_KEY_INVALID|Invalid API/i.test(Object.values(EM).join(' '))?' · API key របស់អ្នកមិនត្រឹមត្រូវ — ដាក់ key ថ្មីក្នុង «ប្រវត្តិរូប»':'');
-  if(ASKLONG)ERR='API key របស់អ្នកអស់កូតា/រវល់ — សាកម្តងទៀតក្រោយ ~'+Math.ceil(ASKLONG/60000)+' នាទី'+(hasKey()&&!(myOn('gemini')&&myOn('groq'))?' · 💡 ដាក់ key '+(myOn('gemini')?'Groq':'Gemini')+' ជាជំនួស (ឥតគិតថ្លៃ) ក្នុង «ប្រវត្តិរូប»':'')+' · '+ERR;
+  if(ASKLONG){
+    const provs=Object.keys(EM);
+    AIQ={type:'quota',prov:provs.length===1?provs[0]:'AI',kind:RLK||(RLN>0?'RPM':'BUSY'),until:Date.now()+ASKLONG,dismissed:false};
+    aiHelperRefresh();
+    ERR='API key របស់អ្នកអស់កូតា/រវល់ — សាកម្តងទៀតក្រោយ ~'+Math.ceil(ASKLONG/60000)+' នាទី'+(hasKey()&&!(myOn('gemini')&&myOn('groq'))?' · 💡 ដាក់ key '+(myOn('gemini')?'Groq':'Gemini')+' ជាជំនួស (ឥតគិតថ្លៃ) ក្នុង «ប្រវត្តិរូប»':'')+' · '+ERR;
+  }else if(BADK.size>0){aiHelperRefresh()}
   ERR=ERR.replace(/org_[A-Za-z0-9]+/g,'org').replace(/`/g,'').slice(0,320);
   return null;
 }
