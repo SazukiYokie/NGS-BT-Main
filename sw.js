@@ -4,11 +4,20 @@
 //  - third-party libraries, styles and fonts (Tailwind, Font Awesome, KaTeX, Firebase modules, Google Fonts…): kept in a
 //    separate cache so the whole app can start with NO internet;
 //  - Firebase / Firestore / Auth / AI API calls are never touched (the Firestore SDK has its own offline cache).
-const CACHE_NAME = 'ngs-hub-v166';
+const CACHE_NAME = 'ngs-hub-v167';
 const LIBS = 'ngs-libs-v1';
 const ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './js/boot.js',
+  './js/core.js',
+  './js/files-notes.js',
+  './js/ai-engine.js',
+  './js/math-studio.js',
+  './js/tutor-study.js',
+  './js/quiz-practice.js',
+  './js/moeys-fx.js',
   './manifest.webmanifest',
   './logo.png',
   './icon-192.png',
@@ -118,6 +127,18 @@ async function shellFetch(req) {
   return Promise.race([net, new Promise(r => setTimeout(() => r(cached), 4000))]).catch(() => cached);
 }
 
+// Network-first for split app CSS/JS assets so updates always match index.html; falls back to cached copy (ignoring ?v=...) offline, never index.html.
+async function assetNetFirst(req) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(req, { ignoreSearch: true });
+  const net = fetch(req, { cache: 'no-cache' }).then(res => {
+    if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+    return res;
+  });
+  if (!cached) return net;
+  return Promise.race([net, new Promise(r => setTimeout(() => r(cached), 4000))]).catch(() => cached);
+}
+
 async function saveShareInbox(payload) {
   const db = await new Promise((ok, no) => {
     const q = indexedDB.open('studyhub', 1);
@@ -173,6 +194,12 @@ self.addEventListener('fetch', event => {
   // Network-first for HTML/navigation so GitHub Pages updates appear immediately
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     event.respondWith(shellFetch(req));
+    return;
+  }
+
+  // Network-first for split app CSS/JS modules so they stay in sync with index.html
+  if (url.pathname.endsWith('.css') || url.pathname.endsWith('.js')) {
+    event.respondWith(assetNetFirst(req));
     return;
   }
 
