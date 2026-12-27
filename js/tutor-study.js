@@ -2326,7 +2326,7 @@ A.delpub=async id=>{if(!canManageAny())return;if(!confirm('លុបឈ្មោ
 // ---------- VOICE ----------
 A.mic=()=>{AI_PLUS=false;$('#ai-plus-menu')?.classList.add('hide');$('#ai-plus-btn')?.classList.remove('on');const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('កម្មវិធីរុករកនេះមិនគាំទ្រការបញ្ចូលសំឡេងទេ');const r=new R();r.lang=sd(view).lang=='en'?'en-US':'km-KH';r.onresult=e=>{const i=$('#ci');if(i){i.value=e.results[0][0].transcript;i.dispatchEvent(new Event('input',{bubbles:true}))}};r.onerror=()=>toast('ស្តាប់មិនឮទេ');r.start();toast('🎤 កំពុងស្តាប់…')};
 
-// ---------- BADGES, REPORT-PAGE STUDY PLAN, BACKUP IMPORT ----------
+// ---------- BADGES & REPORT-PAGE STUDY PLAN ----------
 const BADGES=(tot,q,mast,ra)=>[
   ['🔥','រៀនជាប់គ្នា ៧ ថ្ងៃ',(ME.best||streakN)>=7],
   ['⏱️','រៀនគ្រប់ ១០ ម៉ោង',tot>=600],
@@ -2344,53 +2344,6 @@ A.plan=async(_,b)=>{
   const r=await ask([{role:'system',content:`You are a study planner for a Cambodian Grade 12 student. Reply in simple Khmer. Create a clear 7-day study schedule, assigning 2 subjects per day with concrete tasks.`},{role:'user',content:`${ex?`Exam: ${ex.name} in ${left} days.`:''}\n${rows}`}]);
   b.disabled=false;const o=$('#co');if(o)o.innerHTML=r?md(r):`<p class="text-amber-300">មិនអាចបង្កើតផែនការបានទេ។</p>`;
 };
-async function importBackup(file){
-  const en=uiLang()=='en';
-  try{
-    const o=JSON.parse(await file.text());if(!o.subjects||typeof o.subjects!='object')throw new Error('x');let n=0;
-    const un=(a,b,key)=>{const m=new Set((a||[]).map(key));return [...(a||[]),...(b||[]).filter(x=>!m.has(key(x)))]};
-    for(const k of Object.keys(o.subjects)){if(!S.some(s=>s[0]==k))continue;const src=o.subjects[k]||{},d=sd(k);
-      d.nl=un(d.nl,src.nl,x=>x.id);
-      d.cards=un(d.cards,src.cards,x=>x.f+'|'+x.b);
-      d.mist=un(d.mist,src.mist,x=>x.i);
-      d.hw=un(d.hw,src.hw,x=>x.id);
-      if(Array.isArray(src.hwOld))d.hwOld=un(d.hwOld,src.hwOld,x=>x.id);
-      hwArch(d);
-      d.forms=un(d.forms,src.forms,x=>x.t+'|'+(x.src||''));
-      d.scores=un(d.scores,src.scores,x=>JSON.stringify(x));
-      d.know={...(src.know||{}),...(d.know||{})};
-      if(src.log&&typeof src.log=='object'){d.log=d.log||{};for(const [dk,mv] of Object.entries(src.log))d.log[dk]=Math.max(Number(d.log[dk]||0),Number(mv||0))}
-      await save(k);n++}
-    if(o.practiceProgress&&typeof o.practiceProgress=='object'){
-      for(const [pk,pv] of Object.entries(o.practiceProgress)){
-        if(typeof pv=='string'&&(pk.startsWith('ngs_gscores:')||pk.startsWith('ngs_pr_')||pk.startsWith('gqlock:')||pk.startsWith('ws:'))){
-          try{if(!localStorage.getItem(pk))localStorage.setItem(pk,pv)}catch(e){}
-        }
-      }
-    }
-    if(Array.isArray(o.studyRules)&&o.studyRules.length&&U?.uid){
-      try{if(!localStorage.getItem('myrids:'+U.uid))localStorage.setItem('myrids:'+U.uid,JSON.stringify(o.studyRules))}catch(e){}
-    }
-    if(o.prefs&&typeof o.prefs=='object'){
-      for(const pk of ['ngs-theme','ngslang','ngs-sfx']){if(o.prefs[pk]!=null&&!localStorage.getItem(pk))try{localStorage.setItem(pk,String(o.prefs[pk]))}catch(e){}}
-    }
-    toast(en?`Restored ${n} subjects ✓`:'បាននាំចូលទិន្នន័យ '+n+' មុខវិជ្ជា ✓');render();
-  }catch(e){toast(en?'Invalid backup file':'ឯកសារ Backup មិនត្រឹមត្រូវ')}
-}
-document.addEventListener('change',e=>{if(e.target&&e.target.id=='bk-in'&&e.target.files[0]){importBackup(e.target.files[0]);e.target.value=''}});
-A.import=()=>{$('#bk-in')?.click()};
-A.export=()=>{
-  const en=uiLang()=='en';
-  const o=typeof window.collectFullBackup=='function'?window.collectFullBackup():{version:2,exported:new Date().toISOString(),profile:{...ME.profile,avatar:undefined},subjects:D};
-  const json=JSON.stringify(o,null,1),kb=Math.max(1,Math.round(json.length/1024));
-  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-  a.href=u;a.download=`ngs-hub-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
-  window.recordBackupDone?.();
-  document.getElementById('bk-rem')?.remove();
-  toast(en?`Full backup saved (${kb} KB) ✓`:`បានបម្រុងទុកទាំងអស់ (${kb} KB) ✓`);
-  if(view=='profile')profile();
-};
-
 // ---------- MY OWN AI KEYS (every student adds PERSONAL keys: Gemini on top = used first, Groq below = backup when Gemini does not work. There is no shared class key: without a key the AI does not work) ----------
 // A free key has its own daily allowance, so every student adds their own. They live only on this device (localStorage) and in the student's private account space (users/{uid}/priv/ai).
 const KN=['gemini','groq'],KBOX={gemini:'#mk-gm',groq:'#mk-gq'},KNAME={gemini:'Gemini',groq:'Groq'};
@@ -2797,7 +2750,6 @@ function profile(){
         </div>
       </div>
     </div>
-    ${window.ngsBackupCard?.()||''}
     <div class="glass p-5 space-y-3">${statsHTML()}</div>
     <div class="glass p-5 text-center"><img src="logo.png" alt="" class="mx-auto w-16 h-16 object-contain mb-2"><p class="text-xs text-slate-400">NGS-HUB · ថ្នាក់រៀន</p><p class="text-sm font-semibold mt-1">បង្កើតដោយ សារ៉ែន សិរីបុញ្ញវឌ្ឍក៍</p><div class="mt-3 text-[11px] text-slate-500">រូបរាង<div class="grid grid-cols-3 gap-2 mt-1.5"><button data-a="theme" data-v="light" class="seg ${themeMode()=='light'?'on':''}"><i class="fa-solid fa-sun"></i>ពន្លឺ</button><button data-a="theme" data-v="dark" class="seg ${themeMode()=='dark'?'on':''}"><i class="fa-solid fa-moon"></i>ងងឹត</button><button data-a="theme" data-v="auto" class="seg ${themeMode()=='auto'?'on':''}"><i class="fa-solid fa-circle-half-stroke"></i>តាមឧបករណ៍</button></div></div><div class="mt-3 text-[11px] text-slate-500">ភាសា<div class="grid grid-cols-2 gap-2 mt-1.5"><button data-a="lang" data-v="km" class="seg ${uiLang()=='km'?'on':''}">🇰🇭 ខ្មែរ</button><button data-a="lang" data-v="en" class="seg ${uiLang()=='en'?'on':''}">🇬🇧 English</button></div></div><div class="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-500">ទំហំអក្សរ<button data-a="fsm" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A−</button><button data-a="fsp" class="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">A+</button></div></div>
   </div>`;

@@ -966,7 +966,7 @@ function dash(){
       <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/12 text-blue-400 border border-blue-400/25 shrink-0">${gradeBadge}</span>
     </div>
 
-    <div id="ai-helper-banner">${keyBanner()}</div>${window.backupBanner?.()||''}${practiceAdminCard()}${noticeCard()}${(setTimeout(()=>{loadNotices();if(canManageAny())loadPrStats()},60),'')}
+    <div id="ai-helper-banner">${keyBanner()}</div>${practiceAdminCard()}${noticeCard()}${(setTimeout(()=>{loadNotices();if(canManageAny())loadPrStats()},60),'')}
 
     <div class="glass p-4 sm:p-5 bg-gradient-to-br from-blue-600/12 via-indigo-600/8 to-transparent">
       <div class="flex items-center gap-3.5">
