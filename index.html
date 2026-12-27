@@ -374,13 +374,29 @@ html.light mark.shl.cur{background:#f59e0b;color:#fff}
 .jhl{outline:2px solid #3b82f6!important;box-shadow:0 0 0 4px rgba(59,130,246,.2)!important;transition:box-shadow .3s}
 .fcard{position:relative;border-left:3.5px solid var(--c,#3b82f6);overflow:hidden;transition:transform .18s var(--ease),border-color .18s ease}
 .fcard:hover{transform:translateY(-1px)}
-.fcard .fnum{flex:none;width:1.7rem;height:1.7rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;background:color-mix(in srgb,var(--c,#3b82f6) 18%,transparent);color:#e0f2fe;border:1.5px solid color-mix(in srgb,var(--c,#3b82f6) 58%,transparent)}
-html.light .fcard .fnum{background:color-mix(in srgb,var(--c,#3b82f6) 12%,#fff);color:#0f172a}
+.fcard .fnum{flex:none;width:1.7rem;height:1.7rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;background:color-mix(in srgb,var(--c,#3b82f6) 18%,transparent);color:color-mix(in srgb,var(--c,#3b82f6) 65%,#fff);border:1.5px solid color-mix(in srgb,var(--c,#3b82f6) 55%,transparent)}
+html.light .fcard .fnum{background:color-mix(in srgb,var(--c,#3b82f6) 12%,#fff);color:color-mix(in srgb,var(--c,#3b82f6) 72%,#0f172a)}
+.fcard .fcard-t{color:color-mix(in srgb,var(--c,#3b82f6) 62%,#fff)}
+html.light .fcard .fcard-t{color:color-mix(in srgb,var(--c,#2563eb) 72%,#0f172a)}
 .fcard .fhead{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;padding-bottom:.52rem;margin-bottom:.58rem;border-bottom:1px dashed rgba(148,163,184,.22)}
-.fcard .md .katex-display{background:rgba(10,15,26,.55);border:1px solid rgba(148,163,184,.16);border-radius:.8rem;padding:.68rem .88rem;margin:.55rem 0}
-html.light .fcard .md .katex-display{background:#f1f6ff;border-color:#dbeafe}
+.fcard .md .katex-display{background:rgba(10,15,26,.55);border:1px solid color-mix(in srgb,var(--c,#3b82f6) 24%,rgba(148,163,184,.16));border-radius:.8rem;padding:.68rem .88rem;margin:.55rem 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+html.light .fcard .md .katex-display{background:color-mix(in srgb,var(--c,#3b82f6) 5%,#f8fafc);border-color:color-mix(in srgb,var(--c,#3b82f6) 20%,#e2e8f0)}
 .fcard .md ul{margin:.45rem 0 .15rem;padding-left:1.25rem}
 .fcard .md li{margin:.22rem 0}
+.fcard .fcard-act{display:inline-flex;align-items:center;gap:.26rem;padding:.24rem .5rem;border-radius:.55rem;font-size:.7rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);cursor:pointer;transition:color .14s ease,border-color .14s ease,background-color .14s ease,transform .12s var(--ease)}
+.fcard .fcard-act:active{transform:scale(.94)}
+.fcard .fcard-act:hover{color:var(--text);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);background:color-mix(in srgb,var(--c,#3b82f6) 12%,transparent)}
+.fcard .fcard-act.star-on{color:#f59e0b;border-color:rgba(245,158,11,.42);background:rgba(245,158,11,.13)}
+.fcard .fcard-act.danger:hover{color:#ef4444;border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1)}
+.fmore-wrap{position:relative}
+.fmore-menu{position:absolute;right:0;top:calc(100% + .4rem);min-width:12.5rem;z-index:35;padding:.35rem;border-radius:.95rem;background:var(--surface-strong);border:1px solid var(--border-strong);box-shadow:0 16px 36px -12px rgba(2,6,23,.55);animation:fadeSoft .14s var(--ease) both}
+html.light .fmore-menu{background:#ffffff;border-color:rgba(15,23,42,.1);box-shadow:0 14px 32px -10px rgba(15,23,42,.18)}
+.fmore-it{width:100%;display:flex;align-items:center;gap:.55rem;padding:.52rem .72rem;border-radius:.65rem;font-size:.78rem;font-weight:600;color:var(--text);text-align:left;cursor:pointer;transition:background-color .13s ease}
+.fmore-it:hover{background:rgba(148,163,184,.14)}
+html.light .fmore-it:hover{background:#f1f5f9}
+.fmore-it.danger{color:#f87171}
+html.light .fmore-it.danger{color:#dc2626}
+.fmore-sep{height:1px;background:var(--border);margin:.25rem .35rem}
 
 /* Study Rule & Lesson Picker Chips */
 .rchip{display:flex;align-items:flex-start;gap:.6rem;padding:.68rem .8rem;border-radius:.88rem;border:1.5px solid rgba(255,255,255,.1);background:rgba(21,28,44,.64);text-align:left;transition:transform .14s var(--ease),border-color .16s ease,background-color .16s ease}
@@ -515,7 +531,8 @@ html.light .hover\:bg-slate-700:hover{background-color:#cbd5e1}
 html.light .hover\:bg-slate-800:hover,html.light .hover\:bg-slate-800\/30:hover,html.light .hover\:bg-slate-800\/35:hover,html.light .hover\:bg-slate-800\/40:hover,html.light .hover\:bg-slate-800\/60:hover,html.light .hover\:bg-slate-800\/70:hover{background-color:#e2e8f0}
 html.light .bg-blue-600\/25,html.light .bg-blue-600\/35{background-color:rgba(37,99,235,.11)}
 html.light .hover\:bg-blue-600\/40:hover{background-color:rgba(37,99,235,.17)}
-html.light .border-white\/5,html.light .border-slate-500\/60,html.light .border-slate-600\/40,html.light .border-slate-600\/60,html.light .border-slate-600\/70,html.light .border-slate-700\/40,html.light .border-slate-700\/50,html.light .border-slate-700\/60,html.light .border-slate-800,html.light .border-slate-800\/70{border-color:rgba(15,23,42,.085)}
+html.light .border-white\/5,html.light .border-white\/10,html.light .border-slate-500\/60,html.light .border-slate-600\/40,html.light .border-slate-600\/50,html.light .border-slate-600\/60,html.light .border-slate-600\/70,html.light .border-slate-700\/35,html.light .border-slate-700\/40,html.light .border-slate-700\/45,html.light .border-slate-700\/50,html.light .border-slate-700\/60,html.light .border-slate-700\/70,html.light .border-slate-800,html.light .border-slate-800\/70{border-color:rgba(15,23,42,.09)}
+html.light .bg-slate-900\/70,html.light .bg-slate-900\/80,html.light .bg-slate-900\/90{background-color:#f8fafc}
 html.light .ring-slate-700{--tw-ring-color:rgba(37,99,235,.22)}
 html.light ::selection{background:rgba(37,99,235,.18)}
 html.light header.glass,html.light #bnav{background:rgba(255,255,255,.88);border-color:rgba(15,23,42,.075);box-shadow:0 2px 14px -4px rgba(15,23,42,.06)}
@@ -529,6 +546,14 @@ html.light #qzp .qo.bad{background:rgba(239,68,68,.1)!important;color:#7f1d1d}
 html.light #fv .fvh .ib{color:#1d4ed8}
 html.light #fv .fvd .hint{color:#475569}
 html.light #toast{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.09);box-shadow:0 10px 28px -8px rgba(15,23,42,.16)}
+/* Unified Legacy Modals (Dark/Light + Mobile Bottom Sheet) */
+#rules-m,#wsb-m,#qzm-m,#lkm-m,#qr-m,#share-m,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m{background:rgba(2,6,23,.62)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);overscroll-behavior:contain}
+html.light #rules-m,html.light #wsb-m,html.light #qzm-m,html.light #lkm-m,html.light #qr-m,html.light #share-m,html.light #lp-m,html.light #mk-m,html.light #src-m,html.light #moeys-m,html.light #khe-m{background:rgba(15,23,42,.36)!important}
+html.light #rules-m>.glass,html.light #wsb-m>.glass,html.light #qzm-m>.glass,html.light #lkm-m>.glass,html.light #qr-m>.glass,html.light #share-m>.glass,html.light #lp-m>.glass,html.light #mk-m>.glass,html.light #src-m>.glass,html.light #moeys-m>.glass,html.light #khe-m>.glass{background:#ffffff;border-color:rgba(15,23,42,.09);box-shadow:0 20px 50px -16px rgba(15,23,42,.22)}
+@media(max-width:640px){
+  #rules-m,#wsb-m,#qzm-m,#lkm-m,#qr-m,#share-m,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m{align-items:flex-end!important;padding:0!important}
+  #rules-m>.glass,#wsb-m>.glass,#qzm-m>.glass,#lkm-m>.glass,#qr-m>.glass,#share-m>.glass,#lp-m>.glass,#mk-m>.glass,#src-m>.glass,#moeys-m>.glass,#khe-m>.glass{max-width:none!important;width:100%!important;border-radius:1.35rem 1.35rem 0 0!important;border-left:0!important;border-right:0!important;border-bottom:0!important;max-height:88dvh!important;padding-bottom:max(.75rem,env(safe-area-inset-bottom));animation:aifSlideUp .22s var(--ease) both}
+}
 
 /* Practice Room Overlay (#gqv) */
 #gqv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;overscroll-behavior:contain}#gqv,#gqv *{box-sizing:border-box}
@@ -2073,17 +2098,28 @@ function render(){
   if(view=='friends')return friends();
   const s=subj(view),EN=isEN();$('#ttl').textContent=EN?s[2]:s[1];
   if(tab=='ai')return ai();
-  $('#main').innerHTML=`<div class="max-w-3xl mx-auto space-y-4" style="--c:${s[4]}">
+  const d=sd(s[0]);
+  const tabCnt={
+    files:(d.files||[]).length,
+    mist:(d.mist||[]).length,
+    form:(d.forms||[]).filter(x=>!!x.src).length,
+    terms:(d.terms||[]).length,
+    notes:(d.nl||[]).length+(d.notes&&d.notes.trim()&&!(d.nl||[]).length?1:0),
+    hw:(d.hw||[]).filter(x=>!x.done).length,
+    cards:(d.cards||[]).length
+  };
+  $('#main').innerHTML=`<div class="max-w-3xl mx-auto space-y-3.5" style="--c:${s[4]}">
     <div class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shadow" style="background:${s[4]}28;color:${s[4]};border:1px solid ${s[4]}55"><i class="fa-solid ${s[3]} text-lg"></i></div>
-        <div><h2 class="font-extrabold text-xl leading-tight">${EN?s[2]:s[1]}</h2><p class="text-xs text-slate-400">${EN?(s[1]+' · Grade 12 · ⏱ '+Math.round(sd(s[0]).log?.[today()]||0)+' min today'):`${s[2]} · ថ្នាក់រៀន · ⏱ ${Math.round(sd(s[0]).log?.[today()]||0)} នាទីថ្ងៃនេះ`}</p></div>
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shadow shrink-0" style="background:${s[4]}28;color:${s[4]};border:1px solid ${s[4]}55"><i class="fa-solid ${s[3]} text-lg"></i></div>
+        <div class="min-w-0"><h2 class="font-extrabold text-xl leading-tight truncate">${EN?s[2]:s[1]}</h2><p class="text-xs text-slate-400 truncate">${EN?(s[1]+' · Grade 12 · ⏱ '+Math.round(d.log?.[today()]||0)+' min today'):`${s[2]} · ថ្នាក់រៀន · ⏱ ${Math.round(d.log?.[today()]||0)} នាទីថ្ងៃនេះ`}</p></div>
       </div>
-      <button data-t="ai" class="chip flex items-center gap-1.5 text-blue-300 border-blue-500/30 bg-blue-500/10"><i class="fa-solid fa-wand-magic-sparkles"></i>${EN?'Ask AI tutor':'សួរគ្រូ AI'}</button>
+      <button data-t="ai" class="chip shrink-0 flex items-center gap-1.5 font-bold" style="color:${s[4]};border-color:color-mix(in srgb,${s[4]} 36%,transparent);background:color-mix(in srgb,${s[4]} 12%,transparent)"><i class="fa-solid fa-wand-magic-sparkles"></i>${EN?'Ask AI tutor':'សួរគ្រូ AI'}</button>
     </div>
-    <div class="tabs">${(()=>{if(tab=='cards'&&view=='math')tab='graph';else if(tab=='graph'&&view!='math')tab='cards';if((tab=='form'&&!SCI.has(view))||(tab=='terms'&&SCI.has(view)))tab='files';return T.filter(t=>t[0]=='form'?SCI.has(view):t[0]=='terms'?!SCI.has(view):t[0]=='graph'?view=='math':t[0]=='cards'?view!='math':true)})().map(([k,kh,en,i])=>`<button data-t="${k}" class="tab ${tab==k?'on':''}"><i class="fa-solid ${i}"></i><span class="block leading-tight mt-0.5">${k=='terms'?ktm(view).n:EN?en:kh}</span></button>`).join('')}</div>
+    <div class="tabs" role="tablist">${(()=>{if(tab=='cards'&&view=='math')tab='graph';else if(tab=='graph'&&view!='math')tab='cards';if((tab=='form'&&!SCI.has(view))||(tab=='terms'&&SCI.has(view)))tab='files';return T.filter(t=>t[0]=='ai'?false:t[0]=='form'?SCI.has(view):t[0]=='terms'?!SCI.has(view):t[0]=='graph'?view=='math':t[0]=='cards'?view!='math':true)})().map(([k,kh,en,i])=>{const n=tabCnt[k]||0;return `<button data-t="${k}" role="tab" aria-selected="${tab==k?'true':'false'}" class="tab ${tab==k?'on':''}"><i class="fa-solid ${i}"></i><span>${k=='terms'?ktm(view).n:EN?en:kh}</span>${n?`<span class="tab-cnt">${n}</span>`:''}</button>`}).join('')}</div>
     <div id="pane" class="glass p-4 md:p-5"></div>
   </div>`;
+  document.querySelector('.tabs .tab.on')?.scrollIntoView({inline:'center',block:'nearest',behavior:'instant'});
   pane();
 }
 const pane=()=>{hshChk();return ({files,mist,form,terms,notes:nlist,hw,ai,quiz,graph:mathGraph,cards})[tab]()};
@@ -3535,13 +3571,19 @@ function form(){
         <h3 class="font-bold text-sm truncate">${starMode?'⭐':'📐'} ${esc(title)}</h3>
         <p class="text-xs text-slate-400">${list.length} ផ្នែក${!starMode&&m?.from?' · ពី '+esc(m.from):''}</p>
       </div>
-      <div class="flex flex-wrap gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0">
         ${starList.length?`<button data-a="fstarf" class="btn btn-sec px-3 text-xs${starMode?' !border-amber-400/60 !text-amber-400':''}" title="${en?'Show starred formulas':'បង្ហាញតែរូបមន្តសំខាន់'}"><i class="fa-solid fa-star text-amber-400"></i>${starList.length}</button>`:''}
-        <button data-a="aiForm" class="btn text-xs"${sel?'':' disabled'}><i class="fa-solid fa-wand-magic-sparkles"></i>ទាញពីឯកសារ</button>
-        ${sel&&canManageCls(activeCls())?`<button data-a="fap" class="btn btn-sec px-3 text-xs" title="${m?.pub?'បានអនុម័តក្នុងហ្វឹកហាត់ ✓ (ចុចដើម្បីដកចេញ)':'អនុម័តរូបមន្តនេះដាក់ចូលហ្វឹកហាត់ (Admin)'}" aria-label="ហ្វឹកហាត់"><i class="fa-solid fa-circle-check ${m?.pub?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
-        ${sel?`<button data-a="fsh" class="btn btn-sec px-3 text-xs" title="${m?.sh?'បានចែករំលែក ✓ (ចុចដើម្បីឈប់ចែករំលែក)':'ចែករំលែកមេរៀនរូបមន្តនេះឱ្យមិត្ត'}" aria-label="ចែករំលែក"><i class="fa-solid fa-share-nodes ${m?.sh?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
-        ${sel?`<button data-a="prf" class="btn btn-sec px-3 text-xs" title="បោះពុម្ព / រក្សាទុកជា PDF" aria-label="PDF"><i class="fa-solid fa-print"></i></button>`:''}
-        ${sel?`<button data-a="clrForm" class="btn btn-sec px-3 text-xs" style="color:#f87171" title="សម្អាតរូបមន្តក្នុងមេរៀននេះ" aria-label="លុប"><i class="fa-solid fa-trash"></i></button>`:''}
+        <button data-a="aiForm" class="btn text-xs"${sel?'':' disabled'}><i class="fa-solid fa-wand-magic-sparkles"></i>${en?'Extract from file':'ទាញពីឯកសារ'}</button>
+        ${sel?`<div class="fmore-wrap">
+          <button type="button" id="fmore-btn" class="btn btn-sec px-3 text-xs" aria-haspopup="menu" aria-expanded="false" aria-label="${en?'More actions':'ជម្រើសបន្ថែម'}" title="${en?'More actions':'ជម្រើសបន្ថែម'}"><i class="fa-solid fa-ellipsis"></i></button>
+          <div id="fmore-menu" class="fmore-menu hide" role="menu">
+            ${canManageCls(activeCls())?`<button type="button" role="menuitem" data-a="fap" class="fmore-it"><i class="fa-solid fa-circle-check w-4 text-center ${m?.pub?'text-emerald-400':'text-slate-400'}"></i><span>${m?.pub?(en?'Approved for Practice ✓':'បានអនុម័តក្នុងហ្វឹកហាត់ ✓'):(en?'Approve for Practice':'អនុម័តដាក់ហ្វឹកហាត់')}</span></button>`:''}
+            <button type="button" role="menuitem" data-a="fsh" class="fmore-it"><i class="fa-solid fa-share-nodes w-4 text-center ${m?.sh?'text-emerald-400':'text-slate-400'}"></i><span>${m?.sh?(en?'Shared with class ✓':'បានចែករំលែកក្នុងថ្នាក់ ✓'):(en?'Share with class':'ចែករំលែកឱ្យមិត្ត')}</span></button>
+            <button type="button" role="menuitem" data-a="prf" class="fmore-it"><i class="fa-solid fa-print w-4 text-center text-sky-400"></i><span>${en?'Print / Save PDF':'បោះពុម្ព / រក្សាទុក PDF'}</span></button>
+            <div class="fmore-sep"></div>
+            <button type="button" role="menuitem" data-a="clrForm" class="fmore-it danger"><i class="fa-solid fa-trash w-4 text-center"></i><span>${en?'Clear lesson formulas':'សម្អាតរូបមន្តក្នុងមេរៀននេះ'}</span></button>
+          </div>
+        </div>`:''}
       </div>
     </div>
     <div class="space-y-3">${list.map(([item,i],idx)=>FEDIT===i
@@ -3551,10 +3593,18 @@ function form(){
           <textarea id="fe-b" rows="5" class="inp text-xs font-mono">${esc(item.b)}</textarea>
           <div class="grid grid-cols-2 gap-2"><button data-a="fcancel" class="btn btn-sec text-xs">បោះបង់</button><button data-a="fsave" data-v="${i}" class="btn text-xs"><i class="fa-solid fa-floppy-disk"></i>រក្សាទុក</button></div>
         </div>`
-      :`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><div class="min-w-0"><h4 class="font-bold text-sm text-blue-300 leading-snug pt-0.5 break-words">${esc(item.t)}</h4>${starMode&&item.src?`<span class="inline-block text-[10px] font-semibold text-slate-400 mt-0.5 truncate max-w-full">📄 ${esc(fName(k,item.src))}</span>`:''}</div></div><div class="flex gap-2.5 text-xs text-slate-400 shrink-0 pt-0.5"><button data-a="fstar" data-v="${i}" class="${item.star?'text-amber-400':'hover:text-amber-400'}" title="${item.star?(en?'Unstar':'ដកផ្កាយ'):(en?'Star formula':'ដាក់ផ្កាយសំខាន់')}" aria-label="${en?'Star formula':'ដាក់ផ្កាយ'}"><i class="${item.star?'fa-solid':'fa-regular'} fa-star"></i></button><button data-a="askForm" data-v="${esc(item.t)}" class="hover:text-white" title="សួរលំហាត់"><i class="fa-solid fa-paper-plane mr-1"></i>សួរលំហាត់</button><button data-a="fedit" data-v="${i}" class="hover:text-sky-300" title="កែរូបមន្ត"><i class="fa-solid fa-pen"></i></button><button data-a="delForm" data-v="${i}" class="hover:text-red-400" title="លុប"><i class="fa-solid fa-xmark"></i></button></div></div><div class="md text-sm leading-relaxed">${md(item.b)}</div></div>`
+      :`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><div class="min-w-0"><h4 class="font-bold text-sm fcard-t leading-snug pt-0.5 break-words">${esc(item.t)}</h4>${starMode&&item.src?`<span class="inline-block text-[10px] font-semibold text-slate-400 mt-0.5 truncate max-w-full">📄 ${esc(fName(k,item.src))}</span>`:''}</div></div><div class="flex items-center gap-1 shrink-0"><button data-a="fstar" data-v="${i}" class="fcard-act${item.star?' star-on':''}" title="${item.star?(en?'Unstar':'ដកផ្កាយ'):(en?'Star formula':'ដាក់ផ្កាយសំខាន់')}" aria-label="${en?'Star formula':'ដាក់ផ្កាយ'}"><i class="${item.star?'fa-solid':'fa-regular'} fa-star"></i></button><button data-a="askForm" data-v="${esc(item.t)}" class="fcard-act" title="${en?'Ask AI Tutor':'សួរលំហាត់'}"><i class="fa-solid fa-wand-magic-sparkles"></i><span>${en?'Ask':'សួរ'}</span></button><button data-a="fedit" data-v="${i}" class="fcard-act" title="${en?'Edit formula':'កែរូបមន្ត'}" aria-label="${en?'Edit':'កែ'}"><i class="fa-solid fa-pen"></i></button><button data-a="delForm" data-v="${i}" class="fcard-act danger" title="${en?'Delete':'លុប'}" aria-label="${en?'Delete':'លុប'}"><i class="fa-solid fa-xmark"></i></button></div></div><div class="md text-sm leading-relaxed">${md(item.b)}</div></div>`
     ).join('')||(sel?'<p class="text-sm text-slate-400 py-3">គ្មានរូបមន្តក្នុងមេរៀននេះទេ។ ចុច «ទាញពីឯកសារ» ដើម្បីបង្កើតរូបមន្ត។</p>':'<p class="text-sm text-slate-400 py-3">មិនទាន់មានមេរៀនរូបមន្តទេ។ សូមផ្ទុកឯកសារឡើង ឬចុច <i class="fa-solid fa-folder-plus text-emerald-400"></i> ដើម្បីបង្កើតមេរៀនថ្មី។</p>')}</div>
     ${shBox('f')}
   </div>`;
+  const fmBtn=$('#fmore-btn'),fmMenu=$('#fmore-menu');
+  if(fmBtn&&fmMenu){
+    const closeFm=()=>{fmMenu.classList.add('hide');fmBtn.setAttribute('aria-expanded','false')};
+    fmBtn.onclick=e=>{e.stopPropagation();const open=fmMenu.classList.toggle('hide');fmBtn.setAttribute('aria-expanded',String(!open))};
+    fmMenu.onclick=()=>closeFm();
+    const onDoc=e=>{if(!document.body.contains(fmMenu)){document.removeEventListener('click',onDoc);return}if(!fmMenu.contains(e.target)&&e.target!==fmBtn)closeFm()};
+    document.addEventListener('click',onDoc);
+  }
   $('#fs').onchange=e=>{FSTAR_ONLY[k]=false;FMSUB[k]=null;FMLES[k]=null;FMAO=true;A.fsel(e.target.value)};
   if(!starMode&&sel&&d.files.some(f=>f.id==sel)){const _ao=!!FMAO;FMAO=false;renderLessonPicker(k,sel,$('#fm-lp'),FMSUB[k],(s,ls)=>{FMSUB[k]=s;FMLES[k]=ls},_ao)}else FMAO=false;
   shWire();rm($('#pane'));
@@ -8405,7 +8455,7 @@ A.aiform=()=>{
           <div class="flex items-start gap-2 min-w-0">
             <span class="fnum">${num}</span>
             <div class="min-w-0">
-              <h2 class="font-bold text-sm text-blue-300 leading-snug pt-0.5 break-words">${esc(x.t)}</h2>
+              <h2 class="font-bold text-sm fcard-t leading-snug pt-0.5 break-words">${esc(x.t)}</h2>
               ${srcTag}
             </div>
           </div>
@@ -8563,7 +8613,7 @@ A.aiterms=()=>{
       <div class="fhead">
         <div class="flex items-start gap-2 min-w-0">
           <button type="button" data-tm="known" data-ti="${idx}" class="shrink-0 text-base leading-none mt-0.5" title="${en?'Toggle learned':'ចាំហើយ / មិនទាន់ចាំ'}" aria-label="${en?'Toggle learned':'ចាំហើយ'}">${x.k?'✅':'⬜'}</button>
-          <h2 class="font-bold text-sm text-blue-300 leading-snug break-words min-w-0">${esc(x.w)}</h2>
+          <h2 class="font-bold text-sm fcard-t leading-snug break-words min-w-0">${esc(x.w)}</h2>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" data-tm="use" data-ti="${idx}" class="aif-act" title="${en?'Insert into chat box':'ដាក់ចូលប្រអប់សំណួរ'}"><i class="fa-solid fa-plus text-[10px]"></i><span>${en?'Use':'ប្រើ'}</span></button>
@@ -13199,7 +13249,7 @@ async function openPracticeHub(directSet=null){
           </div>
           <button data-ga="fpdf" class="btn text-xs"><i class="fa-solid fa-file-pdf"></i>រក្សាទុក PDF</button>
         </div>
-        <div class="space-y-3">${f.items.map(({t,b},idx)=>`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><h4 class="font-bold text-sm text-blue-300 leading-snug pt-0.5 break-words">${esc(t)}</h4></div></div><div class="md text-sm leading-relaxed">${md(b)}</div></div>`).join('')}</div>
+        <div class="space-y-3">${f.items.map(({t,b},idx)=>`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><h4 class="font-bold text-sm fcard-t leading-snug pt-0.5 break-words">${esc(t)}</h4></div></div><div class="md text-sm leading-relaxed">${md(b)}</div></div>`).join('')}</div>
       </div>`;
       rm(box);
       return;
