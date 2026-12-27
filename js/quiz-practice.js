@@ -114,13 +114,13 @@ function qzvOpen(){
   o.onclick=async e=>{
     const hb=e.target.closest('[data-qh]');
     if(hb&&Q&&!Q.done){
-      const q=Q.qs[Q.i];
+      const q=qCur(Q);if(!q)return;
       const runAiH=async()=>{
         if(Q.hBusy)return;
         Q.hBusy=true;const b0=$('#qh-hbox');if(b0)b0.outerHTML=hintBoxHTML(q,Q.k,true,'qh',true);
         const got=await aiMakeHint(Q.k,q);
         Q.hBusy=false;
-        if(got&&Q&&Q.qs[Q.i]===q){q.hint=got;qSave(Q.k)}
+        if(got&&Q&&qCur(Q)===q){q.hint=got;qSave(Q.k)}
         const b1=$('#qh-hbox');if(b1){b1.outerHTML=hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',false);rm($('#qh-hbox'))}
       };
       if(hb.dataset.qh=='hint'){
@@ -135,7 +135,9 @@ function qzvOpen(){
   o.innerHTML=`<div class="wtop"><button data-a="qzclose" class="wib" aria-label="បិទ"><i class="fa-solid fa-xmark"></i></button><div class="wt"><b id="qzv-t"></b><span id="qzv-pg" class="text-xs text-slate-400"></span></div></div><div class="wbar"><i id="qzv-bar"></i></div><div id="qzv-b" class="wb"><div class="wi"><div id="qzp"></div></div></div><div id="qw" class="qzf"></div>`;
   document.body.appendChild(o);try{if(history.state&&history.state.wsv)history.replaceState({qzv:1},'');else history.pushState({qzv:1},'')}catch(e){}
 }
-const SOL_WAIT=120000; // 2 minutes wait to view solution/answer after submitting a wrong answer
+const SOL_WAIT=90000; // 1 minute 30 seconds wait to view solution/answer after a wrong answer on redo
+const qCurIdx=S=>S?.redoMode?(Number.isInteger(S.wrongIdxs?.[S.redoPos])?S.wrongIdxs[S.redoPos]:-1):(S?.i??-1);
+const qCur=S=>{const i=qCurIdx(S);return i>=0?(S.qs?.[i]||null):null};
 const fmtCd=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 let QTMR=null;
 const stopQTmr=()=>{if(QTMR){clearInterval(QTMR);QTMR=null}};
@@ -144,7 +146,7 @@ addEventListener('popstate',()=>{if($('#qzv')){if(Q)QPW.delete(Q);qzvClose(true)
 addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#qzv')&&!$('#fv')&&!$('#hed'))A.qzclose()});
 A.qzopen=()=>{
   if(!Q)return;
-  if(Array.isArray(Q.qs)&&Q.qs.length>1&&Q.i<Q.qs.length){
+  if(!Q.redoMode&&!(Q.wrongIdxs&&Q.wrongIdxs.length)&&Array.isArray(Q.qs)&&Q.qs.length>1&&Q.i<Q.qs.length){
     const from=Q.done?Q.i+1:Q.i;
     if(Q.qs.length-from>1){
       const head=Q.qs.slice(0,from),tail=shufQuiz(Q.qs.slice(from));
@@ -288,29 +290,39 @@ function hintBoxHTML(q,k,open,actPrefix,busy){
 }
 function showQ(){
   stopQTmr();
-  const z=$('#qz');if(!z||!Q||Q.k!==view)return;const q=Q.qs[Q.i],pop=QPW.has(Q);
+  const z=$('#qz');if(!z||!Q||Q.k!==view)return;const qi=qCurIdx(Q),q=qCur(Q),pop=QPW.has(Q);
   if(!q){
-    const n=qzDone(),html=`<div class="text-center py-5 qres glass rounded-2xl"><p class="text-5xl font-extrabold text-emerald-400 score-pop"><span data-count="${Q.s}">${Q.s}</span>/${n}</p><p class="text-sm text-slate-400 mt-1">បានរក្សាទុកពិន្ទុ ✓</p><div class="flex gap-2 justify-center mt-3"><button data-a="qclear" class="btn btn-sec">សំណួរថ្មី</button>${pop?'<button data-a="qzclose" class="btn">បិទ</button>':''}</div></div>`;
+    const n=qzDone(),rf=Q.redoFixed||0,html=`<div class="text-center py-5 qres glass rounded-2xl"><p class="text-5xl font-extrabold text-emerald-400 score-pop"><span data-count="${Q.s}">${Q.s}</span>/${n}</p><p class="text-sm text-slate-400 mt-1">បានរក្សាទុកពិន្ទុ ✓${rf?` · 🔁 កែត្រូវឡើងវិញ ${rf}`:''}</p><div class="flex gap-2 justify-center mt-3"><button data-a="qclear" class="btn btn-sec">សំណួរថ្មី</button>${pop?'<button data-a="qzclose" class="btn">បិទ</button>':''}</div></div>`;
     if(pop){qzvOpen();$('#qw').innerHTML='';$('#qzp').innerHTML=html;$('#qzv-pg').textContent='បានចប់ '+Q.s+'/'+n;$('#qzv-bar').style.width='100%'}
     else z.innerHTML=html;
     animNums(pop?$('#qzp'):z);if(n>0&&Q.s/n>=0.7)burstConfetti();
     return}
   if(!pop){ // not practising right now: one line with a button that opens the pop-up again
     qzvClose(true);
-    z.innerHTML=`<div class="glass-soft p-3.5 flex items-center gap-3"><div class="min-w-0 flex-1"><p class="font-bold text-sm">កំពុងហាត់ · សំណួរទី ${Q.i+1}/${Q.qs.length}</p><p class="text-xs text-slate-400">ពិន្ទុ ${Q.s} · គ្មានម៉ោងកំណត់</p></div><button data-a="qzopen" class="btn whitespace-nowrap"><i class="fa-solid fa-play"></i>បន្តហាត់</button></div>`;
+    const statTxt=Q.redoMode?`កំពុងធ្វើឡើងវិញសំណួរដែលខុស · ${(Q.redoPos||0)+1}/${(Q.wrongIdxs||[]).length}`:`កំពុងហាត់ · សំណួរទី ${Q.i+1}/${Q.qs.length}`;
+    z.innerHTML=`<div class="glass-soft p-3.5 flex items-center gap-3"><div class="min-w-0 flex-1"><p class="font-bold text-sm">${statTxt}</p><p class="text-xs text-slate-400">ពិន្ទុ ${Q.s} · គ្មានម៉ោងកំណត់</p></div><button data-a="qzopen" class="btn whitespace-nowrap"><i class="fa-solid fa-play"></i>បន្តហាត់</button></div>`;
     return}
-  z.innerHTML='';qzvOpen();const p=$('#qzp'),first=p.dataset.i!=String(Q.i);p.dataset.i=Q.i;
-  $('#qzv-t').textContent='ហាត់សំណួរ · '+subj(Q.k)[1]+(Q.t?' · '+Q.t:'');$('#qzv-pg').textContent='សំណួរទី '+(Q.i+1)+'/'+Q.qs.length+' · ពិន្ទុ '+Q.s;$('#qzv-bar').style.width=Math.round(Q.i/Q.qs.length*100)+'%';
-  p.innerHTML=`<div class="qh"><span>សំណួរទី ${Q.i+1}/${Q.qs.length}${QTAG[q.ty]?' · '+QTAG[q.ty]:''}</span><button data-a="qclear" class="underline">លុបសំណួរនេះ</button></div><div class="qq">${esc(fixTex(q.q))}</div>`+qBody(q)+(!Q.done?hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',!!Q.hBusy):'');$('#qw').innerHTML='';rm(p);
+  z.innerHTML='';qzvOpen();const p=$('#qzp'),curKey=Q.redoMode?('r'+(Q.redoPos||0)):('q'+Q.i),first=p.dataset.i!=curKey;p.dataset.i=curKey;
+  $('#qzv-t').textContent=(Q.redoMode?'🔁 ធ្វើឡើងវិញ · ':'ហាត់សំណួរ · ')+subj(Q.k)[1]+(Q.t?' · '+Q.t:'');
+  if(Q.redoMode){
+    const rt=(Q.wrongIdxs||[]).length,rp=Q.redoPos||0;
+    $('#qzv-pg').textContent=`🔁 ធ្វើឡើងវិញ ${rp+1}/${rt} · សំណួរទី ${qi+1}`;
+    $('#qzv-bar').style.width=Math.round(rp/Math.max(1,rt)*100)+'%';
+  }else{
+    $('#qzv-pg').textContent='សំណួរទី '+(Q.i+1)+'/'+Q.qs.length+' · ពិន្ទុ '+Q.s;
+    $('#qzv-bar').style.width=Math.round(Q.i/Q.qs.length*100)+'%';
+  }
+  const redoBanner=Q.redoMode?`<div class="px-3 py-2 mb-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-xs font-bold text-amber-300 flex items-center justify-between gap-2"><span><i class="fa-solid fa-rotate-right mr-1.5"></i>ធ្វើឡើងវិញនូវសំណួរដែលខុស (${(Q.redoPos||0)+1}/${(Q.wrongIdxs||[]).length})</span><span class="opacity-80">សំណួរទី ${qi+1}</span></div>`:'';
+  p.innerHTML=redoBanner+`<div class="qh"><span>សំណួរទី ${qi+1}/${Q.qs.length}${QTAG[q.ty]?' · '+QTAG[q.ty]:''}</span><button data-a="qclear" class="underline">លុបសំណួរនេះ</button></div><div class="qq">${esc(fixTex(q.q))}</div>`+qBody(q)+(!Q.done?hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',!!Q.hBusy):'');$('#qw').innerHTML='';rm(p);
   if(first)$('#qzv-b').scrollTop=0;
   const e=$('#qa');if(e&&q.ty=='fill')e.onkeydown=ev=>{if(ev.key=='Enter')A.qfill()};
   if((Q.done||Q.selfChk)&&Q.pk!=null)revealQ();
 }
 function revealQ(){
   stopQTmr();
-  const q=Q.qs[Q.i],ty=q.ty,a=+q.answer,open=ty&&ty!='tf';
+  const qi=qCurIdx(Q),q=qCur(Q);if(!q)return;const ty=q.ty,a=+q.answer,open=ty&&ty!='tf';
   const good=!open?Q.pk==a:!!Q.ok;
-  const rem=(!good&&Q.unlockAt)?Math.max(0,Q.unlockAt-Date.now()):0;
+  const rem=(!good&&Q.redoMode&&Q.unlockAt)?Math.max(0,Q.unlockAt-Date.now()):0;
   const showSol=good||!!Q.solOpen||!!Q.selfChk;
   if(!open){
     document.querySelectorAll('.qo').forEach((e,i)=>{
@@ -339,14 +351,21 @@ function revealQ(){
     const e=$('#qa');if(e){e.value=Q.pk;e.disabled=true;e.classList.remove('!border-emerald-500','!border-red-500');e.classList.add(Q.ok?'!border-emerald-500':'!border-red-500')}
     document.querySelector('[data-a="qfill"],[data-a="qshort"]')?.remove();
   }
-  const nxLbl=Q.i+1<Q.qs.length?'សំណួរបន្ទាប់ →':'មើលលទ្ធផល';
+  const wLen=(Q.wrongIdxs||[]).length;
+  const nxLbl=Q.redoMode
+    ?((Q.redoPos||0)+1<wLen?'សំណួរធ្វើឡើងវិញបន្ទាប់ →':'មើលលទ្ធផល')
+    :(Q.i+1<Q.qs.length?'សំណួរបន្ទាប់ →':(wLen>0?`🔁 ធ្វើឡើងវិញសំណួរដែលខុស (${wLen}) →`:'មើលលទ្ធផល'));
   if(!showSol){
+    if(!Q.redoMode){
+      $('#qw').innerHTML=`<div class="qfb"><p class="font-bold text-base mb-1 text-red-300">✗ មិនត្រឹមត្រូវ</p><div class="text-sm text-slate-300 p-3 rounded-xl bg-slate-900/60 space-y-1.5"><p class="text-xs text-amber-200">🔁 បន្តទៅសំណួរបន្ទាប់សិន — សំណួរនេះនឹងចេញឱ្យអ្នកធ្វើឡើងវិញបន្ទាប់ពីចប់ឈុតនេះ។</p>${Q.fb?`<p class="text-xs text-sky-200">${esc(fixTex(Q.fb))}</p>`:''}</div>${(ty=='fill'||ty=='short')?'<button data-a="qok" class="btn btn-sec w-full mt-2 text-xs text-emerald-300 border-emerald-400/40"><i class="fa-solid fa-check"></i>ចម្លើយខ្ញុំត្រូវដែរ (ដាក់ពិន្ទុឱ្យខ្ញុំ)</button>':''}</div><button data-a="nx" class="btn w-full qnx">${nxLbl}</button>`;
+      return;
+    }
     const locked=rem>0;
-    $('#qw').innerHTML=`<div class="qfb"><p class="font-bold text-base mb-1 text-red-300">✗ មិនត្រឹមត្រូវ</p><div class="text-sm text-slate-300 p-3 rounded-xl bg-slate-900/60 space-y-2">${locked?`<p class="text-amber-300 font-semibold">⏳ សូមគិត និងសាកល្បងធ្វើដោយខ្លួនឯងសិន — អាចបើកមើលចម្លើយ និងដំណោះស្រាយក្នុង <b class="sol-cd font-mono">${fmtCd(rem)}</b></p>`:`<p class="text-emerald-300 font-semibold">🔓 គ្រប់ ២ នាទីហើយ! អ្នកអាចបើកមើលចម្លើយ និងដំណោះស្រាយបានឥឡូវនេះ។</p>`}<div class="flex flex-wrap gap-2 pt-0.5"><button data-a="qretry" class="btn btn-sec text-xs flex-1"><i class="fa-solid fa-rotate-right text-sky-400"></i>សាកល្បងឆ្លើយម្តងទៀត</button>${locked?`<button disabled class="btn btn-sec text-xs flex-1 opacity-70"><i class="fa-solid fa-lock text-amber-400"></i>មើលដំណោះស្រាយ (<span class="sol-cd font-mono">${fmtCd(rem)}</span>)</button>`:`<button data-a="qshowsol" class="btn text-xs flex-1"><i class="fa-solid fa-eye"></i>បើកមើលដំណោះស្រាយ</button>`}</div></div></div><button data-a="nx" class="btn btn-sec w-full qnx">${nxLbl}</button>`;
+    $('#qw').innerHTML=`<div class="qfb"><p class="font-bold text-base mb-1 text-red-300">✗ នៅតែមិនត្រឹមត្រូវ</p><div class="text-sm text-slate-300 p-3 rounded-xl bg-slate-900/60 space-y-2">${locked?`<p class="text-amber-300 font-semibold">⏳ សូមគិត និងសាកល្បងធ្វើដោយខ្លួនឯងសិន — អាចបើកមើលចម្លើយ និងដំណោះស្រាយក្នុង <b class="sol-cd font-mono">${fmtCd(rem)}</b></p>`:`<p class="text-emerald-300 font-semibold">🔓 គ្រប់ ១ នាទី ៣០ វិនាទីហើយ! អ្នកអាចបើកមើលចម្លើយ និងដំណោះស្រាយបានឥឡូវនេះ។</p>`}<div class="flex flex-wrap gap-2 pt-0.5"><button data-a="qretry" class="btn btn-sec text-xs flex-1"><i class="fa-solid fa-rotate-right text-sky-400"></i>សាកល្បងឆ្លើយម្តងទៀត</button>${locked?`<button disabled class="btn btn-sec text-xs flex-1 opacity-70"><i class="fa-solid fa-lock text-amber-400"></i>មើលដំណោះស្រាយ (<span class="sol-cd font-mono">${fmtCd(rem)}</span>)</button>`:`<button data-a="qshowsol" class="btn text-xs flex-1"><i class="fa-solid fa-eye"></i>បើកមើលដំណោះស្រាយ</button>`}</div></div></div><button data-a="nx" class="btn btn-sec w-full qnx">${nxLbl}</button>`;
     if(locked){
-      const S0=Q,i0=Q.i;
+      const S0=Q,qi0=qi;
       QTMR=setInterval(()=>{
-        if(Q!==S0||Q.i!==i0||!$('#qw')){stopQTmr();return}
+        if(Q!==S0||qCurIdx(Q)!==qi0||!$('#qw')){stopQTmr();return}
         const left=Math.max(0,(Q.unlockAt||0)-Date.now());
         if(left<=0){stopQTmr();revealQ();return}
         const txt=fmtCd(left);
@@ -374,20 +393,34 @@ function revealQ(){
   if(Q.fb)bits.push('<p>'+esc(fixTex(Q.fb))+'</p>');
   if((open&&!Q.ok&&ty!='match')||ty=='short')bits.push('<div class="text-emerald-300"><b>✓ ចម្លើយគំរូ៖</b><div class="md mt-0.5">'+md(String(qAns(q)||'').replace(/\n/g,'  \n'))+'</div></div>');
   if(q.why)bits.push('<div class="md">'+md(q.why)+'</div>');
-  $('#qw').innerHTML=`<div class="qfb"><p class="font-bold text-base mb-1 ${good?'text-emerald-300':'text-red-300'}">${good?'✓ ត្រឹមត្រូវ!'+(Q.man?' (អ្នកដាក់ពិន្ទុខ្លួនឯង)':''):'✗ មិនត្រឹមត្រូវ'}</p><div class="text-sm text-slate-300 p-3 rounded-xl bg-slate-900/60 space-y-1.5">${bits.join('')}</div>${(ty=='fill'||ty=='short')&&!Q.ok?'<button data-a="qok" class="btn btn-sec w-full mt-2 text-xs text-emerald-300 border-emerald-400/40"><i class="fa-solid fa-check"></i>ចម្លើយខ្ញុំត្រូវដែរ (ដាក់ពិន្ទុឱ្យខ្ញុំ)</button>':''}</div><button data-a="nx" class="btn w-full qnx">${nxLbl}</button>`;rm($('#qw'));requestAnimationFrame(()=>document.querySelector('#qzp .qo.ok')?.scrollIntoView({block:'nearest'}));
+  $('#qw').innerHTML=`<div class="qfb"><p class="font-bold text-base mb-1 ${good?'text-emerald-300':'text-red-300'}">${good?(Q.redoMode?'✓ ត្រឹមត្រូវ! (កែត្រូវឡើងវិញ)':'✓ ត្រឹមត្រូវ!')+(Q.man?' (អ្នកដាក់ពិន្ទុខ្លួនឯង)':''):'✗ មិនត្រឹមត្រូវ'}</p><div class="text-sm text-slate-300 p-3 rounded-xl bg-slate-900/60 space-y-1.5">${bits.join('')}</div>${(ty=='fill'||ty=='short')&&!Q.ok?'<button data-a="qok" class="btn btn-sec w-full mt-2 text-xs text-emerald-300 border-emerald-400/40"><i class="fa-solid fa-check"></i>ចម្លើយខ្ញុំត្រូវដែរ (ដាក់ពិន្ទុឱ្យខ្ញុំ)</button>':''}</div><button data-a="nx" class="btn w-full qnx">${nxLbl}</button>`;rm($('#qw'));requestAnimationFrame(()=>document.querySelector('#qzp .qo.ok')?.scrollIntoView({block:'nearest'}));
 }
 // records one answer of any type; S is the session so that a slow AI marking still counts after the student left the tab
-function qEnd(S,ok,mine,fb){
-  const q=S.qs[S.i],d=sd(S.k),firstTry=!S.hadWrong,isTyped=q.ty=='short'||q.ty=='fill';
+function qEnd(S,ok,mine,fb,wasSelfChk=false){
+  const qi=qCurIdx(S),q=S.qs[qi],d=sd(S.k),firstTry=!S.hadWrong;
   S.done=true;S.selfChk=false;S.pk=mine;S.ok=ok;if(fb)S.fb=fb;
+  if(S.redoMode){
+    if(ok){
+      S.unlockAt=0;S.solOpen=true;
+      if(firstTry){S.redoFixed=(S.redoFixed||0)+1;popPlusOne()}
+    }else{
+      FX_COMBO=0;if(typeof SFX!='undefined')SFX.play('bad');try{navigator.vibrate?.([20,28,20])}catch(e){}
+      S.hadWrong=true;
+      if(wasSelfChk){S.unlockAt=0;S.solOpen=true}
+      else{S.unlockAt=(S.unlockAt&&S.unlockAt>Date.now())?S.unlockAt:(Date.now()+SOL_WAIT);S.solOpen=false}
+    }
+    qSave(S.k);return;
+  }
   if(ok){
     S.unlockAt=0;S.solOpen=true;
     if(firstTry){S.s++;popPlusOne();if(S.retry){d.mist=(d.mist||[]).filter(x=>x.q!=q.q);save(S.k)}}
   }else{
     FX_COMBO=0;if(typeof SFX!='undefined')SFX.play('bad');try{navigator.vibrate?.([20,28,20])}catch(e){}
     S.hadWrong=true;
-    S.unlockAt=isTyped?0:(S.unlockAt||(Date.now()+SOL_WAIT));
-    S.solOpen=isTyped;
+    S.unlockAt=0;
+    S.solOpen=false;
+    S.wrongIdxs=Array.isArray(S.wrongIdxs)?S.wrongIdxs:[];
+    if(qi>=0&&!S.wrongIdxs.includes(qi))S.wrongIdxs.push(qi);
     if(firstTry){
       S.mid=null;
       if(!S.retry){(d.cards=d.cards||[]).push({...cardOf(q),box:1,due:today()});(d.mist=d.mist||[]).push({i:(S.mid=Date.now().toString(36)),q:q.q,...(q.options?{o:q.options,a:q.answer}:{z:packMistZ(q)}),m:mine,d:today()});d.mist=d.mist.slice(-100);save(S.k)}
@@ -396,26 +429,27 @@ function qEnd(S,ok,mine,fb){
   }
   qSave(S.k);
 }
-const qLive=(S,i)=>Q===S&&S.i==i&&view==S.k&&tab=='quiz'&&$('#qw');
-A.qretry=()=>{if(!Q||!Q.done||Q.ok)return;stopQTmr();if(Q.qs?.[Q.i]?.ty=='match'&&Array.isArray(Q.pk))Q.mp=[...Q.pk];Q.done=false;Q.pk=null;Q.ok=null;Q.fb='';qSave(Q.k);showQ()};
+const qLive=(S,i,rm0)=>Q===S&&qCurIdx(S)==i&&!!S.redoMode===!!rm0&&view==S.k&&tab=='quiz'&&$('#qw');
+A.qretry=()=>{if(!Q||!Q.done||Q.ok)return;stopQTmr();const q=qCur(Q);if(q?.ty=='match'&&Array.isArray(Q.pk))Q.mp=[...Q.pk];Q.done=false;Q.pk=null;Q.ok=null;Q.fb='';qSave(Q.k);showQ()};
 A.qshowsol=()=>{if(!Q||!Q.done)return;const left=Math.max(0,(Q.unlockAt||0)-Date.now());if(left>0)return toast('សូមរង់ចាំ '+fmtCd(left)+' ទៀត ទើបអាចមើលដំណោះស្រាយបាន');Q.solOpen=true;qSave(Q.k);revealQ()};
-A.pick=j=>{if(Q.done)return;const q=Q.qs[Q.i];qEnd(Q,+j==+q.answer,+j);revealQ()};
+A.pick=j=>{if(Q.done)return;const q=qCur(Q);if(!q)return;qEnd(Q,+j==+q.answer,+j);revealQ()};
 A.qfill=async(_,b)=>{
   const S=Q;if(!S||S.done||S.selfChk||QBUSY[S.k])return;
-  const q=S.qs[S.i],v=($('#qa')?.value||'').trim(),i0=S.i;
+  const qi0=qCurIdx(S),rm0=!!S.redoMode,q=qCur(S),v=($('#qa')?.value||'').trim();
+  if(!q)return;
   if(!v)return toast('សូមវាយចម្លើយសិន');
   if(sameAns(v,[q.ans,...(q.alt||[])])){qEnd(S,true,v);revealQ();return}
   if(hasKey()&&!OFFLINE()){
     QBUSY[S.k]=1;if(b){b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>AI កំពុងពិនិត្យអត្ថន័យ…'}
     let g=null;try{g=await gradeFill(S.k,q,v)}finally{QBUSY[S.k]=0}
-    if(S.i!=i0||S.done)return;
-    if(g){qEnd(S,g.ok,v,g.fb);if(qLive(S,i0))revealQ();return}
+    if(qCurIdx(S)!=qi0||!!S.redoMode!==rm0||S.done)return;
+    if(g){qEnd(S,g.ok,v,g.fb);if(qLive(S,qi0,rm0))revealQ();return}
   }
   // No AI key, offline, or AI unavailable -> instant self-check (0-second wait!)
-  S.selfChk=true;S.pk=v;qSave(S.k);if(qLive(S,i0))revealQ();
+  S.selfChk=true;S.pk=v;qSave(S.k);if(qLive(S,qi0,rm0))revealQ();
 };
 A.qmpick=v=>{
-  const S=Q;if(!S||S.done)return;const q=S.qs[S.i];if(!q||q.ty!='match')return;
+  const S=Q;if(!S||S.done)return;const q=qCur(S);if(!q||q.ty!='match')return;
   const [ri,oi]=String(v||'').split('|').map(Number);
   if(!Number.isInteger(ri)||!Number.isInteger(oi)||ri<0||ri>=q.pairs.length)return;
   if(!Array.isArray(S.mp)||S.mp.length!=q.pairs.length)S.mp=Array(q.pairs.length).fill(null);
@@ -425,7 +459,7 @@ A.qmpick=v=>{
   if(!S.mp.some(x=>x===null||x===undefined||x===''))$('#qm-err')?.classList.add('hide');
 };
 A.qmatch=()=>{
-  const S=Q;if(!S||S.done)return;const q=S.qs[S.i];if(!q||q.ty!='match')return;
+  const S=Q;if(!S||S.done)return;const q=qCur(S);if(!q||q.ty!='match')return;
   if(!Array.isArray(S.mp)||S.mp.length!=q.pairs.length)S.mp=Array(q.pairs.length).fill(null);
   const miss=[];S.mp.forEach((x,i)=>{if(x===null||x===undefined||x===''||Number.isNaN(+x))miss.push(i)});
   if(miss.length){
@@ -467,27 +501,43 @@ A.qself=v=>{
   const S=Q;if(!S||S.done||!S.selfChk)return;
   const ok=v=='1';
   S.man=ok?1:0;
-  qEnd(S,ok,S.pk||'');
+  qEnd(S,ok,S.pk||'','',true);
   revealQ();
 };
 A.qshort=async(_,b)=>{
   const S=Q;if(!S||S.done||S.selfChk||QBUSY[S.k])return;
-  const q=S.qs[S.i],v=($('#qa')?.value||'').trim(),i0=S.i;
+  const qi0=qCurIdx(S),rm0=!!S.redoMode,q=qCur(S),v=($('#qa')?.value||'').trim();
+  if(!q)return;
   if(!v)return toast('សូមសរសេរចម្លើយសិន');
   if(sameAns(v,[q.ans])){qEnd(S,true,v);revealQ();return}
   if(hasKey()&&!OFFLINE()){
     QBUSY[S.k]=1;if(b){b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>AI កំពុងពិនិត្យអត្ថន័យ…'}
     let g=null;try{g=await gradeShort(S.k,q,v)}finally{QBUSY[S.k]=0}
-    if(S.i!=i0||S.done)return;
-    if(g){qEnd(S,g.ok,v,g.fb);if(qLive(S,i0))revealQ();return}
+    if(qCurIdx(S)!=qi0||!!S.redoMode!==rm0||S.done)return;
+    if(g){qEnd(S,g.ok,v,g.fb);if(qLive(S,qi0,rm0))revealQ();return}
   }
   // No AI key, offline, or AI unavailable -> instant self-check (0-second wait!)
-  S.selfChk=true;S.pk=v;qSave(S.k);if(qLive(S,i0))revealQ();
+  S.selfChk=true;S.pk=v;qSave(S.k);if(qLive(S,qi0,rm0))revealQ();
 };
-A.qok=()=>{const S=Q;if(!S||!S.done||S.ok)return;const q=S.qs[S.i];if(!q.ty||q.ty=='tf')return;const d=sd(S.k);S.ok=true;S.man=1;S.solOpen=true;S.unlockAt=0;S.s++;d.mist=(d.mist||[]).filter(x=>x.q!=q.q);
+A.qok=()=>{const S=Q;if(!S||!S.done||S.ok)return;const qi=qCurIdx(S),q=qCur(S);if(!q||!q.ty||q.ty=='tf')return;const d=sd(S.k);S.ok=true;S.man=1;S.solOpen=true;S.unlockAt=0;
+  if(!S.redoMode){S.s++;if(Array.isArray(S.wrongIdxs))S.wrongIdxs=S.wrongIdxs.filter(x=>x!==qi)}else{S.redoFixed=(S.redoFixed||0)+1}
+  d.mist=(d.mist||[]).filter(x=>x.q!=q.q);
   if(!S.retry){const f=cardOf(q).f,ci=(d.cards||[]).map(c=>c.f==f&&!c.g&&c.box==1).lastIndexOf(true);if(ci>=0)d.cards.splice(ci,1)}
   save(S.k);qSave(S.k);revealQ()};
-A.nx=()=>{stopQTmr();Q.i++;Q.done=false;Q.selfChk=false;Q.pk=null;Q.mp=[];Q.ok=null;Q.fb='';Q.man=0;Q.mid=null;Q.unlockAt=0;Q.solOpen=false;Q.hadWrong=false;Q.hOpen=false;Q.hBusy=false;qSave(Q.k);showQ()};
+A.nx=()=>{
+  stopQTmr();
+  if(!Q.redoMode){
+    Q.i++;
+    if(Q.i>=Q.qs.length&&Array.isArray(Q.wrongIdxs)&&Q.wrongIdxs.length>0){
+      Q.redoMode=true;Q.redoPos=0;
+      toast(`🔁 ចេញសំណួរដែលខុស ${Q.wrongIdxs.length} ឱ្យអ្នកធ្វើឡើងវិញ!`);
+    }
+  }else{
+    Q.redoPos=(Q.redoPos||0)+1;
+    if(Q.redoPos>=(Q.wrongIdxs||[]).length)Q.redoMode=false;
+  }
+  Q.done=false;Q.selfChk=false;Q.pk=null;Q.mp=[];Q.ok=null;Q.fb='';Q.man=0;Q.mid=null;Q.unlockAt=0;Q.solOpen=false;Q.hadWrong=false;Q.hOpen=false;Q.hBusy=false;qSave(Q.k);showQ();
+};
 A.qclear=()=>{stopQTmr();const k=view;QSES[k]=null;qSave(k);if(Q)QPW.delete(Q);Q=null;qzvClose();quiz()};
 
 // ---------- NAMED SETS: quiz sets and card decks can be renamed, played again and shared with the class ----------
@@ -1305,7 +1355,7 @@ async function wsAct(a,v,b){
   if(a=='clear'){if(!W.a.some(x=>x&&x.trim())||!confirm(T('លុបចម្លើយទាំងអស់ដែលបានសរសេរ?','Clear all the answers you wrote?')))return;W.a=[];wsSaveA(W);W.x.qs.forEach((_,i)=>{const t=$('#wsa'+i);if(t){t.value='';t.style.height=''}$('#wsd'+i)?.classList.add('hide');$('#wsf'+i)?.classList.add('hide')});wsProg();return}
   if(a=='key'){
     const unlocked=W.x.qs.map((_,i)=>wsSolState(W,i).can);
-    if(!unlocked.some(Boolean))return toast(T('សូមសរសេរចម្លើយ និងចុច «AI ពិនិត្យចម្លើយ» សិន (បើខុស ត្រូវរង់ចាំ ២ នាទីទើបអាចមើលដំណោះស្រាយបាន)','Submit and check your answer first (2-min wait after a wrong answer)'));
+    if(!unlocked.some(Boolean))return toast(T('សូមសរសេរចម្លើយ និងចុច «AI ពិនិត្យចម្លើយ» សិន (បើខុស ត្រូវរង់ចាំ ១ នាទី ៣០ វិនាទី ទើបអាចមើលដំណោះស្រាយបាន)','Submit and check your answer first (1.5-min wait after a wrong answer)'));
     W.key=W.key?0:1;$('#wsv-key')?.classList.toggle('on',!!W.key);$('#wsv-key')?.setAttribute('aria-pressed',String(!!W.key));
     W.x.qs.forEach((_,i)=>{if(unlocked[i])$('#wsk'+i)?.classList.toggle('hide',!W.key);else $('#wsk'+i)?.classList.add('hide')});
     if(W.key&&unlocked.some(u=>!u))toast(T('បានបង្ហាញតែចម្លើយគំរូនៃលំហាត់ដែលបានដោះសោរួចប៉ុណ្ណោះ','Showing only unlocked model answers'));
@@ -1345,7 +1395,7 @@ async function wsAct(a,v,b){
     const st=wsSolState(W,i);
     f.className='wf '+(g?g.ok?'ok':'no':'nt');
     const scTag=g&&g.score!=null?` <span class="moeys-pts ml-1">${g.score} / ${g.maxPts} ${T('ពិន្ទុ','pts')}</span>`:'';
-    f.innerHTML=g?`<b>${g.ok?'✅ '+T('ត្រឹមត្រូវ!','Correct!'):g.partial?'🟡 '+T('បានពិន្ទុខ្លះ (Partial Credit)','Partial Credit'):'⚠ '+T('មិនទាន់ត្រឹមត្រូវ','Not quite right yet')}</b>${scTag}<div class="md mt-1">${wsm(g.fb)}</div>${g.ok?'':`<p class="text-xs text-amber-300 mt-1.5">${st.can?T('អ្នកអាចចុច «ចម្លើយគំរូ» ដើម្បីមើលដំណោះស្រាយបានហើយ','You can now view the model answer'):T('⏳ សូមរៀនគិត និងសាកល្បងកែចម្លើយសិន — អាចមើលចម្លើយគំរូក្នុង '+fmtCd(st.rem)+' (ឬបើកែត្រូវភ្លាម នឹងដោះសោភ្លាម)','⏳ Think & try revising — model answer unlocks in '+fmtCd(st.rem)+' (or immediately if you solve it correctly)')}</p>`}`:'<b>'+T('AI ពិនិត្យមិនបាន','AI could not check this')+'</b><div class="mt-1">'+T('សូមសាកល្បងពិនិត្យឡើងវិញ — ចម្លើយគំរូនឹងបើកក្រោយ ២ នាទី។','Review your work — the model answer unlocks after 2 minutes.')+'</div>';
+    f.innerHTML=g?`<b>${g.ok?'✅ '+T('ត្រឹមត្រូវ!','Correct!'):g.partial?'🟡 '+T('បានពិន្ទុខ្លះ (Partial Credit)','Partial Credit'):'⚠ '+T('មិនទាន់ត្រឹមត្រូវ','Not quite right yet')}</b>${scTag}<div class="md mt-1">${wsm(g.fb)}</div>${g.ok?'':`<p class="text-xs text-amber-300 mt-1.5">${st.can?T('អ្នកអាចចុច «ចម្លើយគំរូ» ដើម្បីមើលដំណោះស្រាយបានហើយ','You can now view the model answer'):T('⏳ សូមរៀនគិត និងសាកល្បងកែចម្លើយសិន — អាចមើលចម្លើយគំរូក្នុង '+fmtCd(st.rem)+' (ឬបើកែត្រូវភ្លាម នឹងដោះសោភ្លាម)','⏳ Think & try revising — model answer unlocks in '+fmtCd(st.rem)+' (or immediately if you solve it correctly)')}</p>`}`:'<b>'+T('AI ពិនិត្យមិនបាន','AI could not check this')+'</b><div class="mt-1">'+T('សូមសាកល្បងពិនិត្យឡើងវិញ — ចម្លើយគំរូនឹងបើកក្រោយ ១ នាទី ៣០ វិនាទី។','Review your work — the model answer unlocks after 1.5 minutes.')+'</div>';
     rm(f);f.classList.remove('hide');f.scrollIntoView({block:'nearest',behavior:'smooth'});
   }
 }
@@ -2295,7 +2345,7 @@ async function openPracticeHub(directSet=null){
     direct:!!directSet,step:'hub',cls:initPrCls,idx:getPrIdx(initPrCls),idxErr:'',cache:{},loadingSub:'',subK:directSet?.k||'',subTab:'q',
     lessonIds:[],mixCfg:{},
     multiSel:{},multiAmt:{},multiCats:[],multiBusy:false,
-    formItem:null,set:null,baseQs:[],i:0,s:0,done:false,pk:null,mp:[],ok:null,hadWrong:false,unlockAt:0,solOpen:false,shSub:false,shRev:false,hOpen:false,hBusy:false,rec:[],filt:'wrong',locks:{},savedScore:false,t0:0
+    formItem:null,set:null,baseQs:[],i:0,s:0,done:false,pk:null,mp:[],ok:null,hadWrong:false,unlockAt:0,solOpen:false,shSub:false,shRev:false,hOpen:false,hBusy:false,rec:[],wrongIdxs:[],redoMode:false,redoPos:0,redoFixed:0,filt:'wrong',locks:{},savedScore:false,t0:0
   };
 
   const loadHubIdx=async(force)=>{
@@ -2370,6 +2420,9 @@ async function openPracticeHub(directSet=null){
 
   const shuffleGuestQs=()=>shufFresh(GQS.baseQs).map(shufQ);
   const saveLock=(idx,until)=>{if(!GQS.set)return;GQS.locks[idx]=until;gqSaveLocks(GQS.set.id,GQS.locks)};
+  const curQIdx=()=>{const st=GQS;return st.redoMode?(Number.isInteger(st.wrongIdxs?.[st.redoPos])?st.wrongIdxs[st.redoPos]:-1):st.i};
+  const curQ=()=>{const idx=curQIdx();return idx>=0?(GQS.set?.qs?.[idx]||null):null};
+  const resetRedoState=()=>{GQS.wrongIdxs=[];GQS.redoMode=false;GQS.redoPos=0;GQS.redoFixed=0};
   const resetQState=()=>{GQS.done=false;GQS.pk=null;GQS.mp=[];GQS.ok=null;GQS.fb='';GQS.man=false;GQS.aiBusy=false;GQS.hadWrong=false;GQS.unlockAt=0;GQS.solOpen=false;GQS.fillRev=false;GQS.shSub=false;GQS.shRev=false;GQS.hOpen=false;GQS.hBusy=false};
 
   // Start or Continue a sheet right at Q(done+1)/total (e.g. 17/50 done -> starts at 18/50, NEVER repeating those 17!)
@@ -2388,7 +2441,7 @@ async function openPracticeHub(directSet=null){
       prResetSetProgress(k,item.id);
       const qs=item.moeys?baseQs.map(shufQ):shufFresh(baseQs).map(shufQ);
       GQS.baseQs=baseQs;GQS.set={...item,qs};GQS.locks=gqLoadLocks(item.id);
-      GQS.step='play';GQS.i=0;GQS.s=0;GQS.rec=[];FX_COMBO=0;GQS.savedScore=false;GQS.confDone=false;GQS.t0=Date.now();resetQState();
+      GQS.step='play';GQS.i=0;GQS.s=0;GQS.rec=[];FX_COMBO=0;GQS.savedScore=false;GQS.confDone=false;GQS.t0=Date.now();resetRedoState();resetQState();
       return {resumed:false,startAt:1};
     }
     const shufRem=item.moeys?remQs.map(shufQ):shufFresh(remQs).map(shufQ);
@@ -2401,7 +2454,7 @@ async function openPracticeHub(directSet=null){
       rec[idx]={ok,mine:ok?'✓':'✗'};
     });
     GQS.baseQs=baseQs;GQS.set={...item,qs};GQS.locks=gqLoadLocks(item.id);
-    GQS.step='play';GQS.i=doneQs.length;GQS.s=score;GQS.rec=rec;FX_COMBO=0;GQS.savedScore=false;GQS.confDone=false;GQS.t0=Date.now();resetQState();
+    GQS.step='play';GQS.i=doneQs.length;GQS.s=score;GQS.rec=rec;FX_COMBO=0;GQS.savedScore=false;GQS.confDone=false;GQS.t0=Date.now();resetRedoState();resetQState();
     return {resumed:doneQs.length>0,startAt:doneQs.length+1};
   };
 
@@ -2443,7 +2496,7 @@ async function openPracticeHub(directSet=null){
       GQS.baseQs=qs.map((qq,idx)=>({...qq,_oi:idx}));
       GQS.set={id:'multi_test',k:subKeys[0],t:ms.t||'តេស្តចម្រុះ',d:today(),qs,isMulti:true};
       GQS.locks=gqLoadLocks('multi_test');
-      GQS.step='play';GQS.i=doneQs.length;GQS.s=score;GQS.rec=rec;FX_COMBO=0;GQS.savedScore=false;GQS.confDone=false;GQS.t0=Date.now();resetQState();
+      GQS.step='play';GQS.i=doneQs.length;GQS.s=score;GQS.rec=rec;FX_COMBO=0;GQS.savedScore=false;GQS.confDone=false;GQS.t0=Date.now();resetRedoState();resetQState();
       return 'ok';
     }catch(e){
       GQS.multiBusy=false;return 'net';
@@ -2514,7 +2567,8 @@ async function openPracticeHub(directSet=null){
     stopGqTmr();
     const st=GQS,en=uiLang()=='en',adm=canManageCls(st.cls);
     const isPlaying=st.step=='intro'||st.step=='play'||st.step=='done';
-    const curSubKey=isPlaying?(st.set?.isMulti?(st.set.qs?.[st.i]?.k||S[0][0]):st.set?.k):st.subK;
+    const activeQ=curQ();
+    const curSubKey=isPlaying?(st.set?.isMulti?(activeQ?.k||S[0][0]):st.set?.k):st.subK;
     const sj=subj(curSubKey)||S[0];
     let topTitle=en?'NGS-HUB · Practice Room':'NGS-HUB · ហ្វឹកហាត់';
     let topSub=(en?'All Classes · All 9 Subjects':'គ្រប់ថ្នាក់ · មុខវិជ្ជាទាំង ៩');
@@ -2532,10 +2586,16 @@ async function openPracticeHub(directSet=null){
       topSub=(en?sj[2]:sj[1])+' · '+(en?'Formulas':'រូបមន្ត');
       backAct='tosub';
     }else if(isPlaying&&st.set){
-      const L=st.set.qs;
+      const L=st.set.qs,qi=curQIdx();
       topTitle=st.set.t;
-      pct=st.step=='done'?100:st.step=='play'?Math.round(st.i/L.length*100):0;
-      topSub=st.step=='play'?`${en?'Question':'សំណួរទី'} ${st.i+1}/${L.length} · ${en?'Score':'ពិន្ទុ'} ${st.s}`:st.step=='done'?`${en?'Finished':'បានបញ្ចប់'} · ${st.s}/${L.length}`:`${st.set.isMulti?(en?'Multi-Subject':'ចម្រុះមុខវិជ្ជា'):(en?sj[2]:sj[1])} · ${L.length} ${en?'items':'ចំណុច'}`;
+      pct=st.step=='done'?100:st.step=='play'?(st.redoMode?Math.round(st.redoPos/Math.max(1,st.wrongIdxs.length)*100):Math.round(st.i/L.length*100)):0;
+      topSub=st.step=='play'
+        ?(st.redoMode
+          ?`🔁 ${en?'Redo wrong':'ធ្វើឡើងវិញ'} ${st.redoPos+1}/${st.wrongIdxs.length} · ${en?'Q':'សំណួរទី '}${qi+1}`
+          :`${en?'Question':'សំណួរទី'} ${st.i+1}/${L.length} · ${en?'Score':'ពិន្ទុ'} ${st.s}`)
+        :st.step=='done'
+          ?`${en?'Finished':'បានបញ្ចប់'} · ${st.s}/${L.length}`
+          :`${st.set.isMulti?(en?'Multi-Subject':'ចម្រុះមុខវិជ្ជា'):(en?sj[2]:sj[1])} · ${L.length} ${en?'items':'ចំណុច'}`;
       backAct=st.direct?'exit':(st.set.isMulti?'tomulti':'tosub');
     }
 
@@ -2816,7 +2876,7 @@ async function openPracticeHub(directSet=null){
         <div class="glass-soft p-3 text-xs text-slate-300 space-y-1">
           <p>🔀 លំដាប់លំហាត់ និងជម្រើស QCM ត្រូវបាន Random ស្វ័យប្រវត្តិរាល់ដង</p>
           <p>💡 មានគន្លឹះ (Hint) ជួយណែនាំរបៀបធ្វើតាមលំហាត់នីមួយៗ</p>
-          <p>✅ ធ្វើត្រូវអាចបន្តទៅលំហាត់បន្ទាប់បានភ្លាមៗ · ⏳ បើខុសរង់ចាំ ២ នាទីទើបមើលដំណោះស្រាយបាន</p>
+          <p>✅ ធ្វើត្រូវ ឬខុស អាចបន្តទៅសំណួរបន្ទាប់បានភ្លាម · 🔁 ចប់ឈុតនឹងចេញសំណួរដែលខុសឱ្យធ្វើឡើងវិញ (បើនៅតែខុស រង់ចាំ ១ នាទី ៣០ វិនាទី ទើបមើលដំណោះស្រាយបាន)</p>
           <p>☁️ វឌ្ឍនភាពរក្សាទុកក្នុងគណនីស្វ័យប្រវត្តិគ្រប់ឧបករណ៍</p>
         </div>
         ${hasRes
@@ -2830,9 +2890,9 @@ async function openPracticeHub(directSet=null){
 
     // ---- VIEW 4: PRACTICE PLAY (WITH BOTTOM EXERCISE-SPECIFIC HINT CARD) ----
     if(st.step=='play'&&st.set){
-      const L=st.set.qs,q=L[st.i],ty=q.ty;
+      const L=st.set.qs,qi=curQIdx(),q=L[qi];if(!q)return;const ty=q.ty;
       const qSubK=subj(q.k)?q.k:st.set.k,qSj=subj(qSubK)||sj;
-      const rem=(!st.ok&&st.unlockAt)?Math.max(0,st.unlockAt-Date.now()):0;
+      const rem=(!st.ok&&st.redoMode&&st.unlockAt)?Math.max(0,st.unlockAt-Date.now()):0;
       const showSol=!!st.ok||!!st.solOpen;
       let body='',needTimer=false;
       if(ty=='fill'){
@@ -2898,23 +2958,36 @@ async function openPracticeHub(directSet=null){
 
       let fb='';
       if(st.done){
-        const nxLbl=st.i+1<L.length?'សំណួរបន្ទាប់ →':'មើលលទ្ធផល និងកំហុស →';
+        const wLen=st.wrongIdxs.length;
+        const nxLbl=st.redoMode
+          ?(st.redoPos+1<wLen?(en?'Next redo question →':'សំណួរធ្វើឡើងវិញបន្ទាប់ →'):(en?'View results & review →':'មើលលទ្ធផល និងកំហុស →'))
+          :(st.i+1<L.length?(en?'Next question →':'សំណួរបន្ទាប់ →'):(wLen>0?(en?`🔁 Redo wrong questions (${wLen}) →`:`🔁 ធ្វើឡើងវិញសំណួរដែលខុស (${wLen}) →`):(en?'View results →':'មើលលទ្ធផល និងកំហុស →')));
         if(!showSol){
-          const locked=rem>0;
-          if(locked)needTimer=true;
-          fb=`<div class="mt-4 glass-soft p-4 space-y-2.5 border border-red-500/50">
-            <p class="font-bold text-base text-red-400">✗ មិនត្រឹមត្រូវ</p>
-            ${locked?`<p class="text-sm text-amber-300 font-semibold">⏳ សូមគិត និងសាកល្បងធ្វើដោយខ្លួនឯងសិន — អាចបើកមើលចម្លើយ និងដំណោះស្រាយក្នុង <b class="sol-cd font-mono">${fmtCd(rem)}</b></p>`:`<p class="text-sm text-emerald-300 font-semibold">🔓 គ្រប់ ២ នាទីហើយ! អ្នកអាចបើកមើលចម្លើយ និងដំណោះស្រាយបានឥឡូវនេះ។</p>`}
-            <div class="flex flex-wrap gap-2">
-              <button data-ga="tryagain" class="btn btn-sec text-xs flex-1"><i class="fa-solid fa-rotate-right text-sky-400"></i>សាកល្បងឆ្លើយម្តងទៀត</button>
-              ${locked?`<button disabled class="btn btn-sec text-xs flex-1 opacity-70"><i class="fa-solid fa-lock text-amber-400"></i>មើលដំណោះស្រាយ (<span class="sol-cd font-mono">${fmtCd(rem)}</span>)</button>`:`<button data-ga="showsol" class="btn text-xs flex-1"><i class="fa-solid fa-eye"></i>បើកមើលដំណោះស្រាយ</button>`}
-            </div>
-            <button data-ga="nx" class="btn btn-sec w-full">${nxLbl}</button>
-          </div>`;
+          if(!st.redoMode){
+            fb=`<div class="mt-4 glass-soft p-4 space-y-2.5 border border-red-500/50">
+              <p class="font-bold text-base text-red-400">✗ ${en?'Incorrect':'មិនត្រឹមត្រូវ'}</p>
+              <p class="text-xs text-amber-200 leading-relaxed">🔁 ${en?'Keep going — this question will pop up again for you to redo after this set finishes.':'បន្តទៅសំណួរបន្ទាប់សិន — សំណួរនេះនឹងចេញឱ្យអ្នកធ្វើឡើងវិញបន្ទាប់ពីចប់ឈុតនេះ។'}</p>
+              ${st.fb?`<p class="text-xs text-sky-200 leading-relaxed">${esc(fixTex(st.fb))}</p>`:''}
+              ${(ty=='fill'||ty=='short')?`<button data-ga="gqok" class="btn btn-sec w-full text-xs text-emerald-300 border-emerald-400/40"><i class="fa-solid fa-check"></i>ចម្លើយខ្ញុំត្រូវដែរ (ដាក់ពិន្ទុឱ្យខ្ញុំ)</button>`:''}
+              <button data-ga="nx" class="btn w-full">${nxLbl}</button>
+            </div>`;
+          }else{
+            const locked=rem>0;
+            if(locked)needTimer=true;
+            fb=`<div class="mt-4 glass-soft p-4 space-y-2.5 border border-red-500/50">
+              <p class="font-bold text-base text-red-400">✗ ${en?'Still incorrect':'នៅតែមិនត្រឹមត្រូវ'}</p>
+              ${locked?`<p class="text-sm text-amber-300 font-semibold">⏳ ${en?'Think & try again — you can unlock the solution in ':'សូមគិត និងសាកល្បងធ្វើដោយខ្លួនឯងសិន — អាចបើកមើលចម្លើយ និងដំណោះស្រាយក្នុង '}<b class="sol-cd font-mono">${fmtCd(rem)}</b></p>`:`<p class="text-sm text-emerald-300 font-semibold">🔓 ${en?'1 min 30s elapsed! You can now view the answer and solution.':'គ្រប់ ១ នាទី ៣០ វិនាទីហើយ! អ្នកអាចបើកមើលចម្លើយ និងដំណោះស្រាយបានឥឡូវនេះ។'}</p>`}
+              <div class="flex flex-wrap gap-2">
+                <button data-ga="tryagain" class="btn btn-sec text-xs flex-1"><i class="fa-solid fa-rotate-right text-sky-400"></i>${en?'Try again':'សាកល្បងឆ្លើយម្តងទៀត'}</button>
+                ${locked?`<button disabled class="btn btn-sec text-xs flex-1 opacity-70"><i class="fa-solid fa-lock text-amber-400"></i>${en?'Solution':'មើលដំណោះស្រាយ'} (<span class="sol-cd font-mono">${fmtCd(rem)}</span>)</button>`:`<button data-ga="showsol" class="btn text-xs flex-1"><i class="fa-solid fa-eye"></i>${en?'View solution':'បើកមើលដំណោះស្រាយ'}</button>`}
+              </div>
+              <button data-ga="nx" class="btn btn-sec w-full">${nxLbl}</button>
+            </div>`;
+          }
         }else{
           const ans=qAns(q);
           fb=`<div class="mt-4 glass-soft p-4 space-y-2 border ${st.ok?'border-emerald-500/50':'border-red-500/50'}">
-            <p class="font-bold text-base ${st.ok?'text-emerald-400':'text-red-400'}">${st.ok?'✓ ត្រឹមត្រូវ!'+(st.man?' (អ្នកដាក់ពិន្ទុខ្លួនឯង)':''):'✗ មិនត្រឹមត្រូវ'}</p>
+            <p class="font-bold text-base ${st.ok?'text-emerald-400':'text-red-400'}">${st.ok?(st.redoMode?(en?'✓ Correct! (Fixed on redo)':'✓ ត្រឹមត្រូវ! (កែត្រូវឡើងវិញ)'):(en?'✓ Correct!':'✓ ត្រឹមត្រូវ!'))+(st.man?' (អ្នកដាក់ពិន្ទុខ្លួនឯង)':''):'✗ មិនត្រឹមត្រូវ'}</p>
             ${st.fb?`<p class="text-sm text-sky-200 leading-relaxed">${esc(fixTex(st.fb))}</p>`:''}
             ${!st.ok||ty=='short'||ty=='fill'?`<div class="text-sm text-emerald-300"><b>✓ ចម្លើយគំរូ៖</b><div class="md mt-1">${md(String(ans||'').replace(/\n/g,'  \n'))}</div></div>`:''}
             ${q.why?`<div class="text-sm text-slate-200 pt-2 border-t border-slate-700/40"><p class="text-xs font-bold text-sky-300 mb-1">💡 មូលហេតុ និងការពន្យល់៖</p><div class="md leading-relaxed">${md(q.why)}</div></div>`:''}
@@ -2925,9 +2998,11 @@ async function openPracticeHub(directSet=null){
       }
       const catTag={qcm:'QCM',q:'សំណួរ',ex:'លំហាត់',fill:'បំពេញចន្លោះ',match:'ផ្គូផ្គង',tf:'ត្រូវ/ខុស'}[qCatOf(q,qSubK)]||'';
       const subjPill=st.set.isMulti?`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold mr-1.5" style="background:${qSj[4]}22;color:${qSj[4]};border:1px solid ${qSj[4]}44">${esc(en?qSj[2]:qSj[1])}</span>`:'';
+      const redoBanner=st.redoMode?`<div class="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/35 text-xs font-bold text-amber-300 flex items-center justify-between gap-2"><span><i class="fa-solid fa-rotate-right mr-1.5"></i>${en?'Redo Wrong Questions':'ធ្វើឡើងវិញនូវសំណួរដែលខុស'} (${st.redoPos+1}/${st.wrongIdxs.length})</span><span class="opacity-80">${en?'Q':'សំណួរទី '}${qi+1}</span></div>`:'';
       const hintHTML=!showSol&&!st.fillRev&&!st.shRev?hintBoxHTML(q,qSubK,!!st.hOpen,'ga',!!st.hBusy):'';
       box.innerHTML=`<div class="space-y-2">
-        <div class="flex items-center justify-between text-xs text-slate-400"><span class="flex items-center flex-wrap">${subjPill}សំណួរទី ${st.i+1}/${L.length}${catTag?' · '+catTag:''}</span><span>ពិន្ទុ ${st.s}</span></div>
+        ${redoBanner}
+        <div class="flex items-center justify-between text-xs text-slate-400"><span class="flex items-center flex-wrap">${subjPill}សំណួរទី ${qi+1}/${L.length}${catTag?' · '+catTag:''}</span><span>ពិន្ទុ ${st.s}</span></div>
         <div class="gqq">${esc(fmtLineBreaks(fixKhVowels(fixTex(q.q))))}</div>
         ${body}${hintHTML}${fb}
       </div>`;
@@ -2951,7 +3026,7 @@ async function openPracticeHub(directSet=null){
         <div class="glass p-5 text-center space-y-2">
           <span class="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300">${grade}</span>
           <p class="text-5xl font-extrabold text-emerald-400 score-pop"><span data-count="${st.s}">${st.s}</span>/${L.length}</p>
-          <p class="text-sm text-slate-300">${pctScore}% · ✓ ត្រូវ ${st.s} · ✗ ខុស ${wrong.length}</p>
+          <p class="text-sm text-slate-300">${pctScore}% · ✓ ត្រូវ ${st.s} · ✗ ខុស ${wrong.length}${st.redoFixed?` · 🔁 កែត្រូវឡើងវិញ ${st.redoFixed}`:''}</p>
           <p class="text-xs text-emerald-300">${U?'☁️ បានរក្សាទុកពិន្ទុ និងវឌ្ឍនភាពចូលគណនីគ្រប់ឧបករណ៍រួចរាល់ ✓':(en?'💾 Progress saved on this device ✓':'💾 បានរក្សាទុកវឌ្ឍនភាពលើឧបករណ៍នេះរួចរាល់ ✓')}</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
             <button data-ga="pdfres" class="btn text-xs"><i class="fa-solid fa-file-pdf"></i>រក្សាទុកលទ្ធផល + ការពន្យល់ (PDF)</button>
@@ -2975,12 +3050,12 @@ async function openPracticeHub(directSet=null){
         </div>
         ${st.filt=='wrong'&&!wrong.length?'<div class="glass-soft p-5 text-center text-emerald-400 font-bold">🎉 អស្ចារ្យណាស់! អ្នកឆ្លើយត្រូវទាំងអស់ គ្មានកំហុសទេ!</div>':''}
         <div class="space-y-3">${showList.map(({q,i,r})=>{
-          const ok=!!(r&&r.ok),mine=gqMineTxt(q,r),ans=qAns(q);
-          const until=!ok&&r?.unlockAt?r.unlockAt:0,left=until?Math.max(0,until-Date.now()):0;
+          const ok=!!(r&&r.ok),redone=!!(r&&r.redoneOk),mine=gqMineTxt(q,r),ans=qAns(q);
+          const until=!ok&&!redone&&r?.unlockAt?r.unlockAt:0,left=until?Math.max(0,until-Date.now()):0;
           if(left>0)anyLocked=true;
           const qSj=subj(q.k)||sj;
-          return `<div class="glass-soft p-4 space-y-2 border-l-4 ${ok?'border-emerald-500':'border-red-500'}">
-            <div class="flex items-center justify-between text-xs"><span class="font-bold ${ok?'text-emerald-400':'text-red-400'}">${ok?'✓ ត្រឹមត្រូវ':'✗ មិនត្រឹមត្រូវ'} · សំណួរទី ${i+1}${st.set.isMulti?' · '+esc(en?qSj[2]:qSj[1]):''}</span></div>
+          return `<div class="glass-soft p-4 space-y-2 border-l-4 ${ok?'border-emerald-500':redone?'border-amber-400':'border-red-500'}">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold ${ok?'text-emerald-400':redone?'text-amber-300':'text-red-400'}">${ok?'✓ ត្រឹមត្រូវ':redone?'🔁 កែត្រូវពេលធ្វើឡើងវិញ':'✗ មិនត្រឹមត្រូវ'} · សំណួរទី ${i+1}${st.set.isMulti?' · '+esc(en?qSj[2]:qSj[1]):''}</span></div>
             <div class="md text-sm font-semibold">${md(String(q.q||'').replace(/\n/g,'  \n'))}</div>
             <p class="text-xs ${ok?'text-emerald-300':'text-red-300'}"><b>ចម្លើយរបស់អ្នក៖</b> ${esc(fixTex(mine))}</p>
             ${left>0?`<div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-300 font-semibold">🔒 ដំណោះស្រាយ និងចម្លើយត្រឹមត្រូវនឹងបើកក្នុង <b class="font-mono" data-cd-until="${until}">${fmtCd(left)}</b></div>`
@@ -3010,26 +3085,41 @@ async function openPracticeHub(directSet=null){
   };
 
   const recordAns=(ok,mine,fb='',noLock=false)=>{
-    const st=GQS,first=!st.hadWrong,q=st.set.qs[st.i];
+    const st=GQS,first=!st.hadWrong,qi=curQIdx(),q=st.set?.qs?.[qi];if(!q)return;
     st.done=true;st.pk=mine;st.ok=ok;st.fb=fb||'';st.fillRev=false;st.shRev=false;st.aiBusy=false;
+    if(st.redoMode){
+      if(ok){
+        st.unlockAt=0;st.solOpen=true;
+        if(!st.rec[qi]?.redoneOk){st.redoFixed=(st.redoFixed||0)+1;popPlusOne()}
+        st.rec[qi]={...(st.rec[qi]||{}),ok:false,redoneOk:true,redoMine:mine,unlockAt:0};
+        prRecordProgress(q.k||st.set.k,st.set.id,q,true,!!st.set.isMulti,true);
+      }else{
+        FX_COMBO=0;if(typeof SFX!='undefined')SFX.play('bad');try{navigator.vibrate?.([20,28,20])}catch(e){}
+        st.hadWrong=true;
+        const oi=q?._oi??qi;
+        let until=0;
+        if(noLock){
+          st.unlockAt=0;st.solOpen=true;
+        }else{
+          const existing=st.unlockAt||0;
+          until=existing>Date.now()?existing:(Date.now()+SOL_WAIT);
+          st.unlockAt=until;st.solOpen=false;saveLock(oi,until);
+        }
+        st.rec[qi]={...(st.rec[qi]||{}),ok:false,mine,unlockAt:until};
+      }
+      return;
+    }
     prRecordProgress(q.k||st.set.k,st.set.id,q,ok,!!st.set.isMulti);
     if(ok){
       st.unlockAt=0;st.solOpen=true;
-      if(first){st.s++;popPlusOne();st.rec[st.i]={ok:true,mine}}
+      if(first){st.s++;popPlusOne();st.rec[qi]={ok:true,mine}}
     }else{
       FX_COMBO=0;if(typeof SFX!='undefined')SFX.play('bad');try{navigator.vibrate?.([20,28,20])}catch(e){}
       st.hadWrong=true;
-      const oi=q?._oi??st.i;
-      let until=0;
-      if(noLock){
-        st.unlockAt=0;st.solOpen=true;
-      }else{
-        const existing=st.unlockAt||st.locks[oi]||0;
-        until=existing>Date.now()?existing:(Date.now()+SOL_WAIT);
-        st.unlockAt=until;st.solOpen=false;saveLock(oi,until);
-      }
+      st.unlockAt=0;st.solOpen=false;
       if(first){
-        st.rec[st.i]={ok:false,mine,unlockAt:until};
+        st.rec[qi]={ok:false,mine,unlockAt:0};
+        if(qi>=0&&!st.wrongIdxs.includes(qi))st.wrongIdxs.push(qi);
         saveMistakeToAccount(q,mine);
       }
     }
@@ -3071,7 +3161,7 @@ async function openPracticeHub(directSet=null){
 
   o.onclick=async e=>{
     const b=e.target.closest('[data-ga]');if(!b)return;
-    const act=b.dataset.ga,v=b.dataset.gv,st=GQS,q=st.set?.qs?.[st.i];
+    const act=b.dataset.ga,v=b.dataset.gv,st=GQS,q=curQ();
     if(act=='exit'){gqClose();return}
     if(act=='thm'){flipTheme();paint();return}
     if(act=='adm'){openBankManager(st.step=='subj'?st.subK:'',st.cls);return}
@@ -3164,7 +3254,7 @@ async function openPracticeHub(directSet=null){
         const title=(en?'Multi-Subject: ':'តេស្តចម្រុះ៖ ')+lbls;
         st.set={id:'multi_test',k:picks[0],t:title,d:today(),qs:shufQs,isMulti:true};
         st.locks=gqLoadLocks('multi_test');
-        st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetQState();
+        st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetRedoState();resetQState();
         prMultiWrite({id:'multi_test',t:title,items:shufQs.map(qq=>qq.k+':'+(qq._h||qHash(qq))),done:{},ts:Date.now()});
         paint();o.querySelector('#gqv-b')?.scrollTo(0,0);
       }catch(err){
@@ -3195,7 +3285,7 @@ async function openPracticeHub(directSet=null){
       const mixId='mix_'+k+'_'+lessonKeyOf(st.lessonIds);
       st.set={id:mixId,k,t:title,d:today(),qs:shuffleGuestQs(),isMix:true,lessonIds:[...st.lessonIds]};
       st.locks=gqLoadLocks(mixId);
-      st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetQState();
+      st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetRedoState();resetQState();
       paint();o.querySelector('#gqv-b')?.scrollTo(0,0);return;
     }
     if(act=='openf'){
@@ -3220,7 +3310,7 @@ async function openPracticeHub(directSet=null){
       st.baseQs=item.qs.map((qq,idx)=>({...qq,k:item.k,_oi:idx,_h:qHash(qq)}));
       st.set={...item,qs:st.baseQs};
       st.locks=gqLoadLocks(item.id);
-      st.step='intro';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=0;resetQState();
+      st.step='intro';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=0;resetRedoState();resetQState();
       paint();o.querySelector('#gqv-b')?.scrollTo(0,0);return;
     }
     if(act=='resume'&&st.set){
@@ -3231,7 +3321,7 @@ async function openPracticeHub(directSet=null){
       if(!confirm(uiLang()=='en'?'Restart this practice set from Question 1?':'ចាប់ផ្តើមហាត់ឈុតនេះពីសំណួរទី ១ ឡើងវិញឬ?'))return;
       if(st.set.isMulti){
         const shufQs=shufFresh(st.baseQs).map(shufQ);
-        st.set.qs=shufQs;st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetQState();
+        st.set.qs=shufQs;st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetRedoState();resetQState();
         prMultiWrite({id:'multi_test',t:st.set.t,items:shufQs.map(qq=>qq.k+':'+(qq._h||qHash(qq))),done:{},ts:Date.now()});
       }else{
         launchSetSession(st.set,st.baseQs,true);
@@ -3246,7 +3336,7 @@ async function openPracticeHub(directSet=null){
         const h0=o.querySelector('#ga-hbox');if(h0)h0.outerHTML=hintBoxHTML(q,qk,true,'ga',true);
         const got=await aiMakeHint(qk,q);
         st.hBusy=false;
-        if(got&&GQS&&GQS.set?.qs?.[GQS.i]===q){
+        if(got&&GQS&&curQ()===q){
           q.hint=got;
           const orig=st.baseQs?.find(x=>x._oi===q._oi);if(orig)orig.hint=got;
         }
@@ -3269,7 +3359,7 @@ async function openPracticeHub(directSet=null){
         const picked=[];
         for(const c of PR_CATS){const cnt=+cfg[c.id]||0;if(cnt>0&&byCat[c.id].length)picked.push(...pickSmart(byCat[c.id],cnt,seenSet))}
         if(picked.length)st.baseQs=picked.map((qq,idx)=>({...qq,_oi:idx}));
-        st.set.qs=shuffleGuestQs();st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetQState();
+        st.set.qs=shuffleGuestQs();st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetRedoState();resetQState();
       }else if(act=='retry'&&st.set?.isMulti){
         const picks=S.map(s=>s[0]).filter(k=>st.multiSel[k]&&(+st.multiAmt[k]||0)>0);
         if(picks.length){
@@ -3283,7 +3373,7 @@ async function openPracticeHub(directSet=null){
           if(combined.length)st.baseQs=combined.map((qq,idx)=>({...qq,_oi:idx}));
         }
         const shufQs=shuffleGuestQs();
-        st.set.qs=shufQs;st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetQState();
+        st.set.qs=shufQs;st.step='play';st.i=0;st.s=0;st.rec=[];FX_COMBO=0;st.savedScore=false;st.confDone=false;st.t0=Date.now();resetRedoState();resetQState();
         prMultiWrite({id:'multi_test',t:st.set.t,items:shufQs.map(qq=>qq.k+':'+(qq._h||qHash(qq))),done:{},ts:Date.now()});
       }else{
         launchSetSession(st.set,st.baseQs,true);
@@ -3293,18 +3383,18 @@ async function openPracticeHub(directSet=null){
     if(act=='filt'){st.filt=v;paint();return}
     if(act=='tryagain'&&st.done&&!st.ok){if(q?.ty=='match'&&Array.isArray(st.pk))st.mp=[...st.pk];st.done=false;st.pk=null;st.ok=null;paint();return}
     if(act=='showsol'&&st.done){const left=Math.max(0,(st.unlockAt||0)-Date.now());if(left>0)return toast('សូមរង់ចាំ '+fmtCd(left)+' ទៀត ទើបអាចមើលដំណោះស្រាយបាន');st.solOpen=true;paint();return}
-    if(act=='pick'&&!st.done){recordAns(+v==+q.answer,+v);paint();return}
-    if(act=='fill'&&!st.done&&!st.fillRev&&!st.aiBusy){
+    if(act=='pick'&&!st.done&&q){recordAns(+v==+q.answer,+v);paint();return}
+    if(act=='fill'&&!st.done&&!st.fillRev&&!st.aiBusy&&q){
       const val=(o.querySelector('#gqa')?.value||'').trim();if(!val)return toast('សូមវាយចម្លើយសិន');
       st.pk=val;
       if(sameAns(val,[q.ans,...(q.alt||[])])){recordAns(true,val,'',true);paint();return}
-      const qk=subj(q.k)?q.k:st.set.k,i0=st.i;
+      const qk=subj(q.k)?q.k:st.set.k,qi0=curQIdx(),rm0=!!st.redoMode;
       if(hasKey()&&!OFFLINE()){
         st.aiBusy=true;paint();
         let g=null;try{g=await gradeFill(qk,q,val)}catch(e){}
-        if(!GQS||!$('#gqv')||GQS.step!='play'||GQS.i!==i0||GQS.set?.qs?.[i0]!==q)return;
+        if(!GQS||!$('#gqv')||GQS.step!='play'||curQIdx()!==qi0||!!GQS.redoMode!==rm0||curQ()!==q)return;
         st.aiBusy=false;
-        if(g){recordAns(g.ok,val,g.fb,true);paint();return}
+        if(g){recordAns(g.ok,val,g.fb,false);paint();return}
       }
       // Option 2 instant self-check for no-AI / Guest / Offline (0-second wait!)
       st.fillRev=true;paint();return;
@@ -3336,32 +3426,38 @@ async function openPracticeHub(directSet=null){
       }
       const m=st.mp.map(Number);recordAns(m.every((p,idx)=>q.sh[p]==idx),m);paint();return;
     }
-    if(act=='shsub'&&!st.done&&!st.shRev&&!st.aiBusy){
+    if(act=='shsub'&&!st.done&&!st.shRev&&!st.aiBusy&&q){
       const val=(o.querySelector('#gqa')?.value||'').trim();if(!val)return toast('សូមសរសេរចម្លើយរបស់អ្នកសិន');
       st.pk=val;
       if(sameAns(val,[q.ans])){recordAns(true,val,'',true);paint();return}
-      const qk=subj(q.k)?q.k:st.set.k,i0=st.i;
+      const qk=subj(q.k)?q.k:st.set.k,qi0=curQIdx(),rm0=!!st.redoMode;
       if(hasKey()&&!OFFLINE()){
         st.aiBusy=true;paint();
         let g=null;try{g=await gradeShort(qk,q,val)}catch(e){}
-        if(!GQS||!$('#gqv')||GQS.step!='play'||GQS.i!==i0||GQS.set?.qs?.[i0]!==q)return;
+        if(!GQS||!$('#gqv')||GQS.step!='play'||curQIdx()!==qi0||!!GQS.redoMode!==rm0||curQ()!==q)return;
         st.aiBusy=false;
-        if(g){recordAns(g.ok,val,g.fb,true);paint();return}
+        if(g){recordAns(g.ok,val,g.fb,false);paint();return}
       }
       // Option 2 instant self-check for no-AI / Guest / Offline (0-second wait!)
       st.shSub=true;st.shRev=true;paint();return;
     }
-    if(act=='shmk'&&!st.done){
+    if(act=='shmk'&&!st.done&&q){
       const ok=v=='1';
       st.man=ok;
       recordAns(ok,st.pk||'—','',true);
       paint();return;
     }
     if(act=='gqok'&&st.done&&!st.ok&&q&&(q.ty=='fill'||q.ty=='short')){
-      const qk=subj(q.k)?q.k:st.set.k;
+      const qk=subj(q.k)?q.k:st.set.k,qi=curQIdx();
       st.ok=true;st.man=true;st.solOpen=true;st.unlockAt=0;
-      if(!st.rec[st.i]?.ok){st.s++;popPlusOne()}
-      st.rec[st.i]={ok:true,mine:st.pk||'—',unlockAt:0};
+      if(!st.redoMode){
+        if(!st.rec[qi]?.ok){st.s++;popPlusOne()}
+        st.rec[qi]={ok:true,mine:st.pk||'—',unlockAt:0};
+        st.wrongIdxs=st.wrongIdxs.filter(x=>x!==qi);
+      }else{
+        st.redoFixed=(st.redoFixed||0)+1;
+        st.rec[qi]={...(st.rec[qi]||{}),ok:false,redoneOk:true,redoMine:st.pk||'—',unlockAt:0};
+      }
       prRecordProgress(qk,st.set.id,q,true,!!st.set.isMulti,true);
       if(U&&subj(qk)){
         const d=sd(qk);
@@ -3373,8 +3469,24 @@ async function openPracticeHub(directSet=null){
       paint();return;
     }
     if(act=='nx'){
-      st.i++;resetQState();
-      if(st.i>=st.set.qs.length){st.step='done';st.filt=st.rec.some(r=>!(r&&r.ok))?'wrong':'all'}
+      resetQState();
+      if(!st.redoMode){
+        st.i++;
+        if(st.i>=st.set.qs.length){
+          if(st.wrongIdxs.length>0){
+            st.redoMode=true;st.redoPos=0;
+            toast(uiLang()=='en'?`🔁 Redoing ${st.wrongIdxs.length} wrong question(s)`:`🔁 ចេញសំណួរដែលខុស ${st.wrongIdxs.length} ឱ្យអ្នកធ្វើឡើងវិញ!`);
+          }else{
+            st.step='done';st.filt=st.rec.some(r=>!(r&&r.ok))?'wrong':'all';
+          }
+        }
+      }else{
+        st.redoPos++;
+        if(st.redoPos>=st.wrongIdxs.length){
+          st.redoMode=false;
+          st.step='done';st.filt=st.rec.some(r=>!(r&&r.ok))?'wrong':'all';
+        }
+      }
       paint();o.querySelector('#gqv-b')?.scrollTo(0,0);return;
     }
   };
