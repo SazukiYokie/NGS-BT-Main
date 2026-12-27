@@ -966,8 +966,8 @@ html.light dialog#aiform-m::backdrop{background:rgba(15,23,42,.36)}
 dialog#aiform-m .aif-sheet{background:var(--surface-strong);border:1px solid var(--border);border-radius:1.25rem;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 56px -18px rgba(2,6,23,.65)}
 html.light dialog#aiform-m .aif-sheet{background:#ffffff;box-shadow:0 20px 50px -16px rgba(15,23,42,.22)}
 dialog#aiform-m .aif-grab{display:none}
-dialog#aiform-m .aif-hdr{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.85rem 1rem;border-bottom:1px solid var(--border)}
-dialog#aiform-m .aif-ctrl{padding:.65rem 1rem;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:.55rem;background:var(--surface)}
+dialog#aiform-m .aif-hdr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.85rem 1rem;border-bottom:1px solid var(--border)}
+dialog#aiform-m .aif-ctrl{flex:none;padding:.65rem 1rem;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:.55rem;background:var(--surface)}
 dialog#aiform-m .aif-pills{display:flex;align-items:center;gap:.4rem;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
 dialog#aiform-m .aif-pills::-webkit-scrollbar{display:none}
 dialog#aiform-m .aif-pill{flex:none;display:inline-flex;align-items:center;gap:.35rem;padding:.36rem .72rem;border-radius:999px;font-size:.74rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s var(--ease);max-width:13.5rem}
@@ -976,11 +976,12 @@ dialog#aiform-m .aif-pill.on{background:color-mix(in srgb,var(--c,#3b82f6) 18%,t
 html.light dialog#aiform-m .aif-pill{background:#f8fafc;color:#475569}
 html.light dialog#aiform-m .aif-pill.on{background:color-mix(in srgb,var(--c,#3b82f6) 12%,#fff);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);color:#0f172a}
 dialog#aiform-m .aif-pill .aif-pcnt{font-size:.66rem;font-weight:800;padding:.05rem .38rem;border-radius:999px;background:rgba(148,163,184,.18);color:inherit;flex:none}
-dialog#aiform-m .aif-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.85rem 1rem;display:flex;flex-direction:column;gap:.7rem}
+dialog#aiform-m .aif-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.85rem 1rem;display:block}
+dialog#aiform-m .aif-body > * + *{margin-top:.7rem}
 dialog#aiform-m .aif-body .fcard .md .katex-display{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 dialog#aiform-m .aif-act{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .55rem;border-radius:.55rem;font-size:.7rem;font-weight:700;border:1px solid var(--border);background:var(--surface-soft);color:var(--muted);transition:color .14s ease,border-color .14s ease,background-color .14s ease}
 dialog#aiform-m .aif-act:hover{color:var(--text);border-color:color-mix(in srgb,var(--c,#3b82f6) 45%,transparent);background:color-mix(in srgb,var(--c,#3b82f6) 12%,transparent)}
-dialog#aiform-m .aif-ftr{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.65rem 1rem max(.65rem,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
+dialog#aiform-m .aif-ftr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.65rem 1rem max(.65rem,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
 @keyframes aifSlideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:640px){
   dialog#aiform-m{width:100vw;margin:auto 0 0 0}
@@ -3494,17 +3495,17 @@ A.clrnotes=()=>{if(confirm('សម្អាតកំណត់ត្រាទា�
 A.cpnotes=()=>{navigator.clipboard?.writeText(sd(view).notes||'').then(()=>toast('បានចម្លងកំណត់ត្រា ✓'))};
 
 // ---------- FORMULAS ----------
-const fL=k=>{const d=sd(k);if(!d.forms)d.forms=(FORMULAS[k]||[]).map(([t,b])=>({t,b}));return d.forms};
+const fL=k=>{const d=sd(k);if(!d.forms)d.forms=[];return d.forms};
 let FEDIT=null;
 const fMeta=(k,sel)=>{const d=sd(k);return (d.fn||{})[sel]||null};
 const fName=(k,sel)=>{
-  if(!sel)return 'ទូទៅ (រូបមន្តមូលដ្ឋាន)';
+  if(!sel)return isEN()?'No lesson yet':'មិនទាន់មានមេរៀន';
   const m=fMeta(k,sel);if(m&&m.t)return m.t;
   const f=sd(k).files.find(x=>x.id==sel);return f?f.name:'មេរៀន';
 };
-const fItems=(k,sel)=>fL(k).filter(x=>(x.src||'')==sel).map(({t,b})=>({t,b}));
+const fItems=(k,sel)=>sel?fL(k).filter(x=>(x.src||'')==sel).map(({t,b})=>({t,b})):[];
 function form(){
-  const k=view,sel=fsel(k),d=sd(k),m=fMeta(k,sel||'_gen'),list=fL(k).map((x,i)=>[x,i]).filter(([x])=>(x.src||'')==sel);
+  const k=view,sel=fsel(k),d=sd(k),m=sel?fMeta(k,sel):null,list=sel?fL(k).map((x,i)=>[x,i]).filter(([x])=>(x.src||'')==sel):[];
   const title=fName(k,sel);
   $('#pane').innerHTML=`<div class="space-y-3">
     <div class="flex gap-2">
@@ -3519,11 +3520,11 @@ function form(){
         <p class="text-xs text-slate-400">${list.length} ផ្នែក${m?.from?' · ពី '+esc(m.from):''}</p>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        <button data-a="aiForm" class="btn text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i>ទាញពីឯកសារ</button>
-        ${canManageCls(activeCls())?`<button data-a="fap" class="btn btn-sec px-3 text-xs" title="${m?.pub?'បានអនុម័តក្នុងហ្វឹកហាត់ ✓ (ចុចដើម្បីដកចេញ)':'អនុម័តរូបមន្តនេះដាក់ចូលហ្វឹកហាត់ (Admin)'}" aria-label="ហ្វឹកហាត់"><i class="fa-solid fa-circle-check ${m?.pub?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
-        <button data-a="fsh" class="btn btn-sec px-3 text-xs" title="${m?.sh?'បានចែករំលែក ✓ (ចុចដើម្បីឈប់ចែករំលែក)':'ចែករំលែកមេរៀនរូបមន្តនេះឱ្យមិត្ត'}" aria-label="ចែករំលែក"><i class="fa-solid fa-share-nodes ${m?.sh?'text-emerald-400':'text-slate-400'}"></i></button>
-        <button data-a="prf" class="btn btn-sec px-3 text-xs" title="បោះពុម្ព / រក្សាទុកជា PDF" aria-label="PDF"><i class="fa-solid fa-print"></i></button>
-        <button data-a="clrForm" class="btn btn-sec px-3 text-xs" style="color:#f87171" title="សម្អាតរូបមន្តក្នុងមេរៀននេះ" aria-label="លុប"><i class="fa-solid fa-trash"></i></button>
+        <button data-a="aiForm" class="btn text-xs"${sel?'':' disabled'}><i class="fa-solid fa-wand-magic-sparkles"></i>ទាញពីឯកសារ</button>
+        ${sel&&canManageCls(activeCls())?`<button data-a="fap" class="btn btn-sec px-3 text-xs" title="${m?.pub?'បានអនុម័តក្នុងហ្វឹកហាត់ ✓ (ចុចដើម្បីដកចេញ)':'អនុម័តរូបមន្តនេះដាក់ចូលហ្វឹកហាត់ (Admin)'}" aria-label="ហ្វឹកហាត់"><i class="fa-solid fa-circle-check ${m?.pub?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
+        ${sel?`<button data-a="fsh" class="btn btn-sec px-3 text-xs" title="${m?.sh?'បានចែករំលែក ✓ (ចុចដើម្បីឈប់ចែករំលែក)':'ចែករំលែកមេរៀនរូបមន្តនេះឱ្យមិត្ត'}" aria-label="ចែករំលែក"><i class="fa-solid fa-share-nodes ${m?.sh?'text-emerald-400':'text-slate-400'}"></i></button>`:''}
+        ${sel?`<button data-a="prf" class="btn btn-sec px-3 text-xs" title="បោះពុម្ព / រក្សាទុកជា PDF" aria-label="PDF"><i class="fa-solid fa-print"></i></button>`:''}
+        ${sel?`<button data-a="clrForm" class="btn btn-sec px-3 text-xs" style="color:#f87171" title="សម្អាតរូបមន្តក្នុងមេរៀននេះ" aria-label="លុប"><i class="fa-solid fa-trash"></i></button>`:''}
       </div>
     </div>
     <div class="space-y-3">${list.map(([{t,b},i],idx)=>FEDIT===i
@@ -3534,9 +3535,8 @@ function form(){
           <div class="grid grid-cols-2 gap-2"><button data-a="fcancel" class="btn btn-sec text-xs">បោះបង់</button><button data-a="fsave" data-v="${i}" class="btn text-xs"><i class="fa-solid fa-floppy-disk"></i>រក្សាទុក</button></div>
         </div>`
       :`<div class="glass-soft fcard p-4"><div class="fhead"><div class="flex items-start gap-2.5 min-w-0"><span class="fnum">${String(idx+1).replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[d])}</span><h4 class="font-bold text-sm text-blue-300 leading-snug pt-0.5 break-words">${esc(t)}</h4></div><div class="flex gap-2.5 text-xs text-slate-400 shrink-0 pt-0.5"><button data-a="askForm" data-v="${esc(t)}" class="hover:text-white" title="សួរលំហាត់"><i class="fa-solid fa-paper-plane mr-1"></i>សួរលំហាត់</button><button data-a="fedit" data-v="${i}" class="hover:text-sky-300" title="កែរូបមន្ត"><i class="fa-solid fa-pen"></i></button><button data-a="delForm" data-v="${i}" class="hover:text-red-400" title="លុប"><i class="fa-solid fa-xmark"></i></button></div></div><div class="md text-sm leading-relaxed">${md(b)}</div></div>`
-    ).join('')||'<p class="text-sm text-slate-400 py-3">គ្មានរូបមន្តក្នុងមេរៀននេះទេ។ ចុច «ទាញពីឯកសារ» ដើម្បីបង្កើតរូបមន្ត។</p>'}</div>
+    ).join('')||(sel?'<p class="text-sm text-slate-400 py-3">គ្មានរូបមន្តក្នុងមេរៀននេះទេ។ ចុច «ទាញពីឯកសារ» ដើម្បីបង្កើតរូបមន្ត។</p>':'<p class="text-sm text-slate-400 py-3">មិនទាន់មានមេរៀនរូបមន្តទេ។ សូមផ្ទុកឯកសារឡើង ឬចុច <i class="fa-solid fa-folder-plus text-emerald-400"></i> ដើម្បីបង្កើតមេរៀនថ្មី។</p>')}</div>
     ${shBox('f')}
-    ${FORMULAS[k]&&!sel?'<button data-a="rstForm" class="text-xs text-blue-300 hover:underline">ស្តារ​រូបមន្តដើមវិញ</button>':''}
   </div>`;
   $('#fs').onchange=e=>{FMSUB[k]=null;FMLES[k]=null;FMAO=true;A.fsel(e.target.value)};
   if(sel&&d.files.some(f=>f.id==sel)){const _ao=!!FMAO;FMAO=false;renderLessonPicker(k,sel,$('#fm-lp'),FMSUB[k],(s,ls)=>{FMSUB[k]=s;FMLES[k]=ls},_ao)}else FMAO=false;
@@ -3590,13 +3590,19 @@ A.rstForm=()=>{const k=view;sd(k).forms=[...fL(k).filter(x=>x.src),...(FORMULAS[
 A.askForm=topic=>{tab='ai';render();const i=$('#ci');if(i){i.value=`សូមពន្យល់ និងដាក់លំហាត់គំរូ ១ ព្រមទាំងដំណោះស្រាយលម្អិតអំពី៖ ${topic}`;A.send()}};
 const AFR={},AFT={},FSEL={};
 const isFormDoc=f=>rd(f)&&!f.img&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(String(f.name||''));
-const fsel=k=>FSEL[k]!==undefined?FSEL[k]:(sd(k).files.filter(f=>f.n&&isFormDoc(f)).slice(-1)[0]?.id||Object.keys(sd(k).fn||{}).filter(x=>x!='_gen').slice(-1)[0]||'');
+const fsel=k=>{
+  const d=sd(k);
+  const valid=new Set([...d.files.filter(isFormDoc).map(f=>f.id),...Object.keys(d.fn||{}).filter(x=>x!='_gen'),...fL(k).map(x=>x.src||'').filter(Boolean)]);
+  if(FSEL[k]&&valid.has(FSEL[k]))return FSEL[k];
+  return d.files.filter(f=>f.n&&isFormDoc(f)).slice(-1)[0]?.id||d.files.filter(isFormDoc).slice(-1)[0]?.id||Object.keys(d.fn||{}).filter(x=>x!='_gen').slice(-1)[0]||fL(k).find(x=>x.src)?.src||'';
+};
 const fOpts=(k,sel)=>{
   const d=sd(k),seen=new Set(['']),cnt=s=>fL(k).filter(x=>(x.src||'')==s).length;
-  let out=`<option value="" ${sel?'':'selected'}>ទូទៅ (រូបមន្តមូលដ្ឋាន) · ${cnt('')}</option>`;
+  let out='';
   for(const f of d.files.filter(isFormDoc)){seen.add(f.id);out+=`<option value="${f.id}" ${f.id==sel?'selected':''}>📄 ${esc(fName(k,f.id))} · ${cnt(f.id)}</option>`}
   const extra=[...new Set([...Object.keys(d.fn||{}).filter(x=>x!='_gen'),...fL(k).map(x=>x.src||'')])].filter(x=>x&&!seen.has(x));
   for(const id of extra){const m=fMeta(k,id);out+=`<option value="${id}" ${id==sel?'selected':''}>${m?.from?'👥 ':'📚 '}${esc(fName(k,id))} · ${cnt(id)}</option>`}
+  if(!out)out=`<option value="" selected>${isEN()?'No formula lessons yet':'មិនទាន់មានមេរៀនរូបមន្តទេ'}</option>`;
   return out;
 };
 A.fsel=v=>{FSEL[view]=v;FEDIT=null;form()};
@@ -8185,10 +8191,9 @@ A.aiform=()=>{
   const k=view,s=subj(k)||S[0],en=isEN();
   if(!SCI.has(k))return;
   let m=$('#aiform-m');if(m){if(m.open)m.close();m.remove()}
-  const d=sd(k),allForms=fL(k),cntOf=id=>id==='__all__'?allForms.length:allForms.filter(x=>(x.src||'')==id).length;
+  const d=sd(k),allForms=fL(k).filter(x=>!!x.src),cntOf=id=>id==='__all__'?allForms.length:allForms.filter(x=>(x.src||'')==id).length;
   const sheets=[];
   const seen=new Set(['']);
-  sheets.push({id:'',label:en?'Base Formulas':'រូបមន្តមូលដ្ឋាន',ic:'📐',n:cntOf('')});
   for(const f of (d.files||[]).filter(isFormDoc)){
     seen.add(f.id);
     sheets.push({id:f.id,label:fName(k,f.id),ic:'📄',n:cntOf(f.id)});
@@ -8201,7 +8206,7 @@ A.aiform=()=>{
   const nonEmptySheets=sheets.filter(sh=>sh.n>0);
   if(nonEmptySheets.length>1)sheets.unshift({id:'__all__',label:en?'All':'ទាំងអស់',ic:'✨',n:allForms.length});
   let sel=fsel(k);
-  if(cntOf(sel)===0&&nonEmptySheets.length>0){
+  if((!sel||cntOf(sel)===0)&&nonEmptySheets.length>0){
     sel=nonEmptySheets.length>1?'__all__':nonEmptySheets[0].id;
   }
   let q='';
@@ -8222,7 +8227,7 @@ A.aiform=()=>{
       <button type="button" data-fm="close" class="wib !w-8 !h-8 shrink-0" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark text-xs"></i></button>
     </div>
     <div class="aif-ctrl">
-      <div id="aif-pills" class="aif-pills" role="tablist" aria-label="${en?'Formula sheets':'មេរៀនរូបមន្ត'}"></div>
+      <div id="aif-pills" class="aif-pills${sheets.length?'':' hide'}" role="tablist" aria-label="${en?'Formula sheets':'មេរៀនរូបមន្ត'}"></div>
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass text-[11px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input id="aif-q" type="search" class="inp w-full !py-2 !pl-8 !pr-8 !text-xs" placeholder="${en?'Search formulas…':'ស្វែងរករូបមន្ត…'}" autocomplete="off">
@@ -8245,12 +8250,12 @@ A.aiform=()=>{
     box.querySelector('.aif-pill.on')?.scrollIntoView({inline:'nearest',block:'nearest'});
   };
   const paintList=()=>{
-    const base=sel==='__all__'?allForms:allForms.filter(x=>(x.src||'')==sel);
+    const base=sel==='__all__'?allForms:(sel?allForms.filter(x=>(x.src||'')==sel):[]);
     const term=q.trim().toLowerCase();
     const list=term?base.filter(x=>((x.t||'')+' '+(x.b||'')).toLowerCase().includes(term)):base;
     curItems=list;
     const shObj=sheets.find(sh=>sh.id===sel);
-    const sheetName=shObj?shObj.label:(en&&!sel?'Base Formulas':fName(k,sel));
+    const sheetName=shObj?shObj.label:fName(k,sel);
     const cntEl=m.querySelector('#aif-cnt');
     if(cntEl){
       cntEl.textContent=term
