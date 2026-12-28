@@ -9,7 +9,7 @@ window.__FB = {
   deleteDoc, collection, query, orderBy, where, limit
 };
 
-const APP_V = '172';
+const APP_V = '173';
 const MODULES = [
   'js/core.js',
   'js/files-notes.js',

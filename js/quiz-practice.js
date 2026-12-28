@@ -143,7 +143,7 @@ let QTMR=null;
 const stopQTmr=()=>{if(QTMR){clearInterval(QTMR);QTMR=null}};
 function qzvClose(pop){stopQTmr();const o=$('#qzv');if(!o)return;o.remove();if(!pop&&history.state&&history.state.qzv){try{history.back()}catch(e){}}}
 addEventListener('popstate',()=>{if($('#qzv')){if(Q)QPW.delete(Q);qzvClose(true);showQ()}});
-addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#qzv')&&!$('#fv')&&!$('#hed'))A.qzclose()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#qzv')&&!$('#fv')&&!$('#hed')&&!$('#ngs-calc-dlg')?.open)A.qzclose()});
 A.qzopen=()=>{
   if(!Q)return;
   if(!Q.redoMode&&!(Q.wrongIdxs&&Q.wrongIdxs.length)&&Array.isArray(Q.qs)&&Q.qs.length>1&&Q.i<Q.qs.length){
@@ -1327,7 +1327,7 @@ function wsvClose(pop){
   const o=$('#wsv');if(!o)return;clearTimeout(WSV?.t);if(WSV)wsSaveA(WSV);o.remove();WSV=null;
   if(!pop&&history.state&&history.state.wsv){try{history.back()}catch(e){}}
 }
-addEventListener('keydown',e=>{if(e.key=='Escape'&&WSV&&!$('#fv')&&!$('#hed'))wsvClose()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&WSV&&!$('#fv')&&!$('#hed')&&!$('#ngs-calc-dlg')?.open)wsvClose()});
 addEventListener('popstate',()=>{if($('#wsv'))wsvClose(true)});
 A.wsopen=id=>{
   const x=qsFind(id);if(!x||$('#wsv'))return;
@@ -3664,7 +3664,7 @@ async function openPracticeHub(directSet=null){
             <span id="pcalc-ans">${PC.ans?`Ans = ${esc(fmt(PC.ans))}`:''}</span>
             <span id="pcalc-mode" class="font-bold text-amber-400">${PC.deg?'DEG':'RAD'}</span>
           </div>
-          <input id="pcalc-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="pcalc-in" value="${esc(PC.expr)}" placeholder="0" aria-label="${en?'Expression':'កន្សោមគណនា'}">
+          <input id="pcalc-in" type="text" inputmode="none" autocomplete="off" spellcheck="false" class="pcalc-in" value="${esc(PC.expr)}" placeholder="0" aria-label="${en?'Expression':'កន្សោមគណនា'}">
           <div id="pcalc-prev" class="pcalc-prev"></div>
         </div>
         <div class="pcalc-grid">
@@ -3689,7 +3689,7 @@ async function openPracticeHub(directSet=null){
         PC.expr=PC.expr?`1/(${PC.expr})`:'1/(';
         PC.justEq=false;inp.value=PC.expr;paintPrev(d);return;
       }
-      const isOp=/^[+\-×÷^!%]$/.test(k)||k==='^2';
+      const isOp=/^[+\-−×÷^!%]$/.test(k)||k==='^2';
       if(PC.justEq&&!isOp&&k!=='('&&k!==')')PC.expr='';
       PC.justEq=false;
       PC.expr+=k;
@@ -3706,6 +3706,13 @@ async function openPracticeHub(directSet=null){
     if(!d.open)d.showModal();
   };
   A.pcalc=()=>window.openPracCalc();
+  document.addEventListener('click',e=>{
+    const b=e.target&&e.target.closest&&e.target.closest('[data-a="pcalc"]');
+    if(!b)return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.openPracCalc();
+  },true);
   window.__pcalcEval=pcalcEval;
 })();
 
