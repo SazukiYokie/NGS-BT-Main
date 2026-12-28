@@ -132,7 +132,7 @@ function qzvOpen(){
     }
     const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset.v,b);
   };
-  o.innerHTML=`<div class="wtop"><button data-a="qzclose" class="wib" aria-label="បិទ"><i class="fa-solid fa-xmark"></i></button><div class="wt"><b id="qzv-t"></b><span id="qzv-pg" class="text-xs text-slate-400"></span></div></div><div class="wbar"><i id="qzv-bar"></i></div><div id="qzv-b" class="wb"><div class="wi"><div id="qzp"></div></div></div><div id="qw" class="qzf"></div>`;
+  o.innerHTML=`<div class="wtop"><button data-a="qzclose" class="wib" aria-label="បិទ"><i class="fa-solid fa-xmark"></i></button><div class="wt"><b id="qzv-t"></b><span id="qzv-pg" class="text-xs text-slate-400"></span></div><button type="button" data-a="pcalc" class="wib" style="background:#0b62e8;color:#fff;border-color:rgba(255,255,255,.18)" title="ម៉ាស៊ីនគិតលេខ" aria-label="បើកម៉ាស៊ីនគិតលេខ"><i class="fa-solid fa-calculator text-sm"></i></button></div><div class="wbar"><i id="qzv-bar"></i></div><div id="qzv-b" class="wb"><div class="wi"><div id="qzp"></div></div></div><div id="qw" class="qzf"></div>`;
   document.body.appendChild(o);try{if(history.state&&history.state.wsv)history.replaceState({qzv:1},'');else history.pushState({qzv:1},'')}catch(e){}
 }
 const SOL_WAIT=90000; // 1 minute 30 seconds wait to view solution/answer after a wrong answer on redo
@@ -1341,7 +1341,7 @@ A.wsopen=id=>{
   <div id="wsv-b" class="wb"><div class="wi">
     ${W.ord.map((oi,pos)=>wsCard(W,oi,pos)).join('')}
     <div class="glass-soft wfoot text-center"><p class="text-xs text-slate-400">${T('ចម្លើយរបស់អ្នកត្រូវបានរក្សាទុកក្នុងឧបករណ៍នេះដោយស្វ័យប្រវត្តិ','Your answers are saved on this device automatically')}</p><div class="wc"><button data-w="print" data-v="1" class="btn"><i class="fa-solid fa-print"></i>${T('បោះពុម្ព / PDF (មានចម្លើយ)','Print / PDF (with answers)')}</button><button data-w="print" data-v="0" class="btn btn-sec">${T('គ្មានចម្លើយ','No answers')}</button><button data-w="quiz" class="btn btn-sec"><i class="fa-solid fa-play"></i>${T('ហាត់ជាសំណួរ','Practice as quiz')}</button><button data-w="clear" class="btn btn-sec"><i class="fa-solid fa-eraser"></i>${T('លុបចម្លើយ','Clear answers')}</button></div></div>
-  </div></div>`;
+  </div></div>${window.pcalcFabHTML?.()||''}`;
   rm($('#wsv-b'));wsProg();
   if(x.qs.some((_,i)=>{const st=wsSolState(W,i);return st.tried&&st.rem>0}))wsStartTmr();
   o.querySelectorAll('textarea.wa').forEach(t=>{if(t.value){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+4,window.innerHeight*.6)+'px'}});
@@ -2611,7 +2611,7 @@ async function openPracticeHub(directSet=null){
       ${U?`<button data-ga="exit" class="wib" title="${en?'Back to NGS-HUB':'ត្រឡប់ទៅ NGS-HUB'}" aria-label="បិទ"><i class="fa-solid fa-xmark"></i></button>`:`<button data-ga="exit" class="btn btn-sec !min-h-[34px] !py-1 !px-2.5 text-xs whitespace-nowrap" title="${en?'Sign in to full app':'ចូលគណនីពេញលេញ'}"><i class="fa-solid fa-right-to-bracket text-sky-400"></i><span>${en?'Sign in':'ចូលគណនី'}</span></button>`}
     </div>
     ${isPlaying?`<div class="wbar"><i style="width:${pct}%"></i></div>`:''}
-    <div id="gqv-b" class="gwb"><div class="gwi" id="gqv-i"></div></div>`;
+    <div id="gqv-b" class="gwb"><div class="gwi" id="gqv-i"></div></div>${window.pcalcFabHTML?.()||''}`;
     const box=o.querySelector('#gqv-i');
 
     // ---- VIEW 1: HUB (ALL 9 SUBJECTS + MULTI-SUBJECT LAUNCHER + CLOUD RESUME BANNER) ----
@@ -3502,4 +3502,211 @@ async function openPracticeHub(directSet=null){
   await Promise.all([loadHubIdx(false),prCloudSync(true)]);
   if($('#gqv'))paint();
 }
+
+// ---------- FLOATING SCIENTIFIC CALCULATOR (Practice Hub · Subject Quiz · Worksheet) ----------
+// Matches the compact 5×8 layout with DEG/RAD, Ans, trig/inverse trig, log/ln, eˣ, 1/x, x², xʸ, √, x!, %.
+// Uses a safe recursive-descent parser (no eval / new Function).
+(()=>{
+  const ICON_SVG='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="3.2" fill="#fff"/><rect x="6.5" y="5" width="11" height="4.2" rx="1.1" fill="#0b57d0"/><circle cx="8" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="12" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="16" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="8" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="12" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="16" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="8" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="12" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="16" cy="18.6" r="1.25" fill="#f59e0b"/></svg>';
+  const HEADER_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><rect x="3.5" y="2" width="17" height="20" rx="3" fill="#991b1b" stroke="#f87171" stroke-width="1"/><rect x="6.2" y="4.8" width="11.6" height="4" rx="1" fill="#fee2e2"/><circle cx="8" cy="12" r="1.1" fill="#fecaca"/><circle cx="12" cy="12" r="1.1" fill="#fecaca"/><circle cx="16" cy="12" r="1.1" fill="#fecaca"/><circle cx="8" cy="15.2" r="1.1" fill="#fecaca"/><circle cx="12" cy="15.2" r="1.1" fill="#fecaca"/><circle cx="16" cy="15.2" r="1.1" fill="#fecaca"/><circle cx="8" cy="18.4" r="1.1" fill="#fecaca"/><circle cx="12" cy="18.4" r="1.1" fill="#fecaca"/><circle cx="16" cy="18.4" r="1.15" fill="#f59e0b"/></svg>';
+
+  const PC={expr:'',deg:true,ans:0,justEq:false};
+
+  const fact=n=>{
+    if(!Number.isFinite(n)||n<0||Math.floor(n)!==n||n>170)return NaN;
+    let r=1;for(let i=2;i<=n;i++)r*=i;return r;
+  };
+  function pcalcEval(raw,deg,ans){
+    let s=String(raw||'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'');
+    if(!s)return {ok:true,empty:true,val:''};
+    const toks=[];let i=0;
+    while(i<s.length){
+      const ch=s[i];
+      if(/[\d.]/.test(ch)){
+        let num='';while(i<s.length&&/[\d.]/.test(s[i]))num+=s[i++];
+        if(i<s.length&&(s[i]==='E'||(s[i]==='e'&&/[+\-\d]/.test(s[i+1]||'')))){
+          num+='e';i++;
+          if(i<s.length&&(s[i]==='+'||s[i]==='-'))num+=s[i++];
+          while(i<s.length&&/\d/.test(s[i]))num+=s[i++];
+        }
+        const v=Number(num);if(!Number.isFinite(v))return {ok:false};
+        toks.push({t:'num',v});
+      }else if(/[a-zA-Z]/.test(ch)){
+        let id='';while(i<s.length&&/[a-zA-Z]/.test(s[i]))id+=s[i++];
+        id=id.toLowerCase();
+        if(id==='pi')toks.push({t:'num',v:Math.PI});
+        else if(id==='e')toks.push({t:'num',v:Math.E});
+        else if(id==='ans')toks.push({t:'num',v:Number(ans)||0});
+        else toks.push({t:'fn',v:id});
+      }else if('+-*/^()!%'.includes(ch)){
+        toks.push({t:'op',v:ch});i++;
+      }else return {ok:false};
+    }
+    const out=[];
+    for(let j=0;j<toks.length;j++){
+      const cur=toks[j],prev=out[out.length-1];
+      if(prev){
+        const pv=prev.t==='num'||(prev.t==='op'&&(prev.v===')'||prev.v==='!'||prev.v==='%'));
+        const cs=cur.t==='num'||cur.t==='fn'||(cur.t==='op'&&cur.v==='(');
+        if(pv&&cs)out.push({t:'op',v:'*'});
+      }
+      out.push(cur);
+    }
+    let pos=0;const pk=()=>out[pos],nx=()=>out[pos++];
+    const tr=x=>deg?x*Math.PI/180:x,fr=x=>deg?x*180/Math.PI:x;
+    const fnCall=(fn,x)=>{
+      switch(fn){
+        case 'sin':return Math.sin(tr(x));
+        case 'cos':return Math.cos(tr(x));
+        case 'tan':return Math.tan(tr(x));
+        case 'asin':return fr(Math.asin(x));
+        case 'acos':return fr(Math.acos(x));
+        case 'atan':return fr(Math.atan(x));
+        case 'log':return Math.log10(x);
+        case 'ln':return Math.log(x);
+        case 'exp':return Math.exp(x);
+        case 'sqrt':return Math.sqrt(x);
+        default:return NaN;
+      }
+    };
+    function add(){let v=mul();while(pk()?.t==='op'&&(pk().v==='+'||pk().v==='-')){const o=nx().v,r=mul();v=o==='+'?v+r:v-r}return v}
+    function mul(){let v=un();while(pk()?.t==='op'&&(pk().v==='*'||pk().v==='/')){const o=nx().v,r=un();v=o==='*'?v*r:v/r}return v}
+    function un(){if(pk()?.t==='op'&&pk().v==='+'){nx();return un()}if(pk()?.t==='op'&&pk().v==='-'){nx();return -un()}return pw()}
+    function pw(){let v=post();if(pk()?.t==='op'&&pk().v==='^'){nx();const r=un();v=Math.pow(v,r)}return v}
+    function post(){let v=pri();while(pk()?.t==='op'&&(pk().v==='!'||pk().v==='%')){const o=nx().v;v=o==='!'?fact(v):v/100}return v}
+    function pri(){
+      const tk=pk();if(!tk)throw 0;
+      if(tk.t==='num'){nx();return tk.v}
+      if(tk.t==='fn'){const f=nx().v;let a;if(pk()?.t==='op'&&pk().v==='('){nx();a=add();if(pk()?.t==='op'&&pk().v===')')nx()}else a=un();return fnCall(f,a)}
+      if(tk.t==='op'&&tk.v==='('){nx();const v=add();if(pk()?.t==='op'&&pk().v===')')nx();return v}
+      throw 0;
+    }
+    try{
+      const val=add();if(pos<out.length||!Number.isFinite(val))return {ok:false};
+      const clean=Math.abs(val)<1e-12?0:(Math.abs(Math.round(val)-val)<1e-12&&Math.abs(val)<1e15?Math.round(val):val);
+      return {ok:true,val:clean};
+    }catch(e){return {ok:false}}
+  }
+  const fmt=v=>{
+    if(v===''||v==null||!Number.isFinite(v))return '';
+    if(v===0)return '0';
+    const av=Math.abs(v);
+    if(av>=1e10||av<1e-7)return v.toExponential(7).replace(/\.?0+e/,'e');
+    return String(Number(v.toPrecision(12)));
+  };
+
+  const KEYS=[
+    ['deg','DEG','pck-deg'], ['Ans','Ans','pck-fn'], ['π','π','pck-fn'], ['e','e','pck-fn'], ['DEL','⌫','pck-fn'],
+    ['sin(','sin','pck-fn'], ['cos(','cos','pck-fn'], ['tan(','tan','pck-fn'], ['log(','log','pck-fn'], ['ln(','ln','pck-fn'],
+    ['asin(','sin⁻¹','pck-fn'], ['acos(','cos⁻¹','pck-fn'], ['atan(','tan⁻¹','pck-fn'], ['exp(','eˣ','pck-fn'], ['inv','1/x','pck-fn'],
+    ['^2','x²','pck-fn'], ['^','xʸ','pck-fn'], ['sqrt(','√','pck-fn'], ['!','x!','pck-fn'], ['%','%','pck-fn'],
+    ['7','7','pck-num'], ['8','8','pck-num'], ['9','9','pck-num'], ['÷','÷','pck-op'], ['C','C','pck-clr'],
+    ['4','4','pck-num'], ['5','5','pck-num'], ['6','6','pck-num'], ['×','×','pck-op'], ['(','(','pck-fn'],
+    ['1','1','pck-num'], ['2','2','pck-num'], ['3','3','pck-num'], ['−','−','pck-op'], [')',')','pck-fn'],
+    ['0','0','pck-num'], ['.','.','pck-num'], ['+','+','pck-op'], ['=','=','pck-eq']
+  ];
+
+  function ensureDlg(){
+    let d=document.getElementById('ngs-calc-dlg');
+    if(d)return d;
+    d=document.createElement('dialog');
+    d.id='ngs-calc-dlg';
+    d.className='pcalc-dlg';
+    d.setAttribute('closedby','any');
+    d.setAttribute('aria-labelledby','ngs-calc-title');
+    if(!('closedBy' in HTMLDialogElement.prototype)){
+      let out=false;
+      const isOut=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+      d.addEventListener('pointerdown',e=>{out=isOut(e)});
+      d.addEventListener('pointerup',e=>{if(out&&isOut(e))d.close()});
+    }
+    d.addEventListener('close',()=>{d.returnValue=''});
+    document.body.appendChild(d);
+    return d;
+  }
+
+  function paintPrev(d){
+    const pv=d.querySelector('#pcalc-prev'),ml=d.querySelector('#pcalc-ans');
+    if(ml)ml.textContent=PC.ans?`Ans = ${fmt(PC.ans)}`:'';
+    if(!pv)return;
+    if(PC.justEq||!PC.expr){pv.textContent='';return}
+    const r=pcalcEval(PC.expr,PC.deg,PC.ans);
+    pv.textContent=r.ok&&!r.empty?`= ${fmt(r.val)}`:'';
+  }
+
+  function commit(d){
+    const inp=d.querySelector('#pcalc-in'),pv=d.querySelector('#pcalc-prev');
+    const r=pcalcEval(PC.expr,PC.deg,PC.ans);
+    if(!r.ok||r.empty){
+      if(pv&&!r.empty)pv.textContent=uiLang()=='en'?'Error':'កំហុស';
+      return;
+    }
+    PC.ans=r.val;
+    PC.expr=fmt(r.val);
+    PC.justEq=true;
+    if(inp)inp.value=PC.expr;
+    paintPrev(d);
+  }
+
+  function renderDlg(d){
+    const en=uiLang()=='en';
+    d.innerHTML=`
+      <div class="pcalc-hd">
+        <div class="flex items-center gap-2 min-w-0">
+          ${HEADER_SVG}
+          <h1 id="ngs-calc-title" class="font-extrabold text-sm leading-tight truncate">${en?'Calculator':'ម៉ាស៊ីនគិតលេខ'}</h1>
+        </div>
+        <form method="dialog"><button type="submit" class="ib" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark text-sm"></i></button></form>
+      </div>
+      <div class="pcalc-body">
+        <div class="pcalc-disp">
+          <div class="pcalc-meta">
+            <span id="pcalc-ans">${PC.ans?`Ans = ${esc(fmt(PC.ans))}`:''}</span>
+            <span id="pcalc-mode" class="font-bold text-amber-400">${PC.deg?'DEG':'RAD'}</span>
+          </div>
+          <input id="pcalc-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="pcalc-in" value="${esc(PC.expr)}" placeholder="0" aria-label="${en?'Expression':'កន្សោមគណនា'}">
+          <div id="pcalc-prev" class="pcalc-prev"></div>
+        </div>
+        <div class="pcalc-grid">
+          ${KEYS.map(([v,lbl,cls])=>`<button type="button" data-pk="${v}" class="pck ${cls}"${v==='DEL'?` aria-label="${en?'Backspace':'លុបមួយតួ'}"`:''}>${v==='deg'?(PC.deg?'DEG':'RAD'):lbl}</button>`).join('')}
+        </div>
+      </div>`;
+    const inp=d.querySelector('#pcalc-in');
+    inp.oninput=()=>{PC.expr=inp.value;PC.justEq=false;paintPrev(d)};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit(d)}};
+    d.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.pk;
+      if(k==='deg'){
+        PC.deg=!PC.deg;
+        b.textContent=PC.deg?'DEG':'RAD';
+        const ml=d.querySelector('#pcalc-mode');if(ml)ml.textContent=PC.deg?'DEG':'RAD';
+        PC.justEq=false;paintPrev(d);return;
+      }
+      if(k==='C'){PC.expr='';PC.justEq=false;inp.value='';paintPrev(d);return}
+      if(k==='DEL'){PC.expr=PC.expr.slice(0,-1);PC.justEq=false;inp.value=PC.expr;paintPrev(d);return}
+      if(k==='='){commit(d);return}
+      if(k==='inv'){
+        PC.expr=PC.expr?`1/(${PC.expr})`:'1/(';
+        PC.justEq=false;inp.value=PC.expr;paintPrev(d);return;
+      }
+      const isOp=/^[+\-×÷^!%]$/.test(k)||k==='^2';
+      if(PC.justEq&&!isOp&&k!=='('&&k!==')')PC.expr='';
+      PC.justEq=false;
+      PC.expr+=k;
+      inp.value=PC.expr;
+      paintPrev(d);
+    });
+    paintPrev(d);
+  }
+
+  window.pcalcFabHTML=()=>`<button type="button" data-a="pcalc" class="calc-fab" title="${uiLang()=='en'?'Calculator':'ម៉ាស៊ីនគិតលេខ'}" aria-label="${uiLang()=='en'?'Open calculator':'បើកម៉ាស៊ីនគិតលេខ'}">${ICON_SVG}</button>`;
+  window.openPracCalc=()=>{
+    const d=ensureDlg();
+    renderDlg(d);
+    if(!d.open)d.showModal();
+  };
+  A.pcalc=()=>window.openPracCalc();
+  window.__pcalcEval=pcalcEval;
+})();
+
 
