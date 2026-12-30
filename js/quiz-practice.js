@@ -3520,44 +3520,41 @@ async function openPracticeHub(directSet=null){
   };
   try{const h=JSON.parse(localStorage.getItem('ngs-pcalc-hist')||'[]');if(Array.isArray(h))PC.hist=h.slice(0,10)}catch(e){}
 
-  // Science constants grouped by subject: [sym, val, unit, nameEN, nameKM, cat]
+  // Exact constants extracted from the user's Google Drive STUDY folder PDFs (phys1/2/3, chem2/3b, bio5).
+  // Format: [sym, display(×10ⁿ), calcExpr(no 'e'), unit, nameEN, nameKM, cat]
   const CONSTS=[
-    ['g','9.8','m/s²','Earth gravity','ទំនាញផែនដី','phys'],
-    ['c','3e8','m/s','Speed of light','ល្បឿនពន្លឺ','phys'],
-    ['h','7e-34','J·s','Planck constant','ថេរប្លង់','phys'],
-    ['e⁻','2e-19','C','Elementary charge','បន្ទុកអេឡិចត្រុង','phys'],
-    ['mₑ','9e-31','kg','Electron mass','ម៉ាសអេឡិចត្រុង','phys'],
-    ['mₚ','2e-27','kg','Proton mass','ម៉ាសប្រូតុង','phys'],
-    ['mₙ','2e-27','kg','Neutron mass','ម៉ាសណឺត្រុង','phys'],
-    ['k','9e9','N·m²/C²','Coulomb constant','ថេរគូឡុំ','phys'],
-    ['ε₀','9e-12','F/m','Vacuum permittivity','ថេរអគ្គិសនីសុញ្ញាកាស','phys'],
-    ['μ₀','1e-6','H/m','Vacuum permeability','ថេរម៉ាញេទិកសុញ្ញាកាស','phys'],
-    ['G','7e-11','N·m²/kg²','Gravitational const.','ថេរទំនាញសកល','phys'],
-    ['kB','1e-23','J/K','Boltzmann constant','ថេរប៊ុលស្មាន់','phys'],
-    ['σ','6e-8','W/m²K⁴','Stefan-Boltzmann','ថេរស្តេហ្វាន-ប៊ុលស្មាន់','phys'],
-    ['Nₐ','6e23','mol⁻¹','Avogadro number','ចំនួនអាវ៉ូកាដ្រូ','chem'],
-    ['R','8','J/mol·K','Gas constant (SI)','ថេរឧស្ម័ន (SI)','chem'],
-    ["R'",'8e-2','L·atm/mol·K','Gas constant (atm)','ថេរឧស្ម័ន (atm)','chem'],
-    ['Vm','22','L/mol','Molar vol. STP (0°C)','មាឌម៉ូល STP (0°C)','chem'],
-    ['Vn','24','L/mol','Molar vol. NTP (25°C)','មាឌម៉ូល NTP (25°C)','chem'],
-    ['F','96500','C/mol','Faraday constant','ថេរហ្វារ៉ាដេ','chem'],
-    ['Kw','1e-14','','Water ion product','ផលគុណអ៊ីយ៉ុងទឹក','chem'],
-    ['T₀','273','K','0 °C in Kelvin','0 °C ជាកែលវិន','chem'],
-    ['u','2e-27','kg','Atomic mass unit','ខ្នាតម៉ាសអាតូម (u)','chem'],
-    ['M(H₂O)','18','g/mol','Molar mass H₂O','ម៉ាសម៉ូល H₂O','chem'],
-    ['M(CO₂)','44','g/mol','Molar mass CO₂','ម៉ាសម៉ូល CO₂','chem'],
-    ['M(O₂)','32','g/mol','Molar mass O₂','ម៉ាសម៉ូល O₂','chem'],
-    ['l_bp','3','Å/bp','DNA base-pair step','ប្រវែង ១ នុយក្លេអូទីត','bio'],
-    ['l_turn','34','Å/turn','DNA helix turn (10bp)','ប្រវែង ១ ជុំ ADN','bio'],
-    ['M_nucl','300','g/mol','Avg nucleotide mass','ម៉ាសមធ្យម ១ នុយក្លេអូទីត','bio'],
-    ['M_aa','110','g/mol','Avg amino acid mass','ម៉ាសមធ្យមអាស៊ីតអាមីណេ','bio'],
-    ['d_aa','4','Å','Peptide bond length','ប្រវែង ១ អាស៊ីតអាមីណេ','bio'],
-    ['R⊕','6e6','m','Earth radius','កាំផែនដី','earth'],
-    ['M⊕','6e24','kg','Earth mass','ម៉ាសផែនដី','earth'],
-    ['AU','1e11','m','Astronomical unit','ខ្នាតតារាសាស្ត្រ (AU)','earth'],
-    ['ly','9e15','m','Light-year','ឆ្នាំពន្លឺ','earth'],
-    ['atm','101325','Pa','1 standard atm','1 atm ជា Pa','earth'],
-    ['φ','2','','Golden ratio','សមាមាត្រមាស','earth']
+    ['g','9.8','9.8','m/s²','Earth gravity','ទំនាញផែនដី','phys'],
+    ['R','8.31','8.31','J/mol·K','Ideal gas constant','ថេរសកលនៃឧស្ម័ន','phys'],
+    ['kB','1.38 × 10⁻²³','1.38×10^(-23)','J/K','Boltzmann constant','ថេរបុលស្មាន់','phys'],
+    ['Nₐ','6.022 × 10²³','6.022×10^(23)','mol⁻¹','Avogadro number','ចំនួនអាវ៉ូកាដ្រូ','phys'],
+    ['Vmol','22.4','22.4','L/mol','Molar volume (STP)','មាឌម៉ូល (STP)','phys'],
+    ['atm','1.013 × 10⁵','1.013×10^(5)','Pa','1 atm in Pa','1 atm ជា Pa','phys'],
+    ['mmHg','760','760','mmHg','1 atm in mmHg/Torr','1 atm ជា mmHg/Torr','phys'],
+    ['T₀','273','273','K','0 °C in Kelvin','T(K) = t(°C) + 273','phys'],
+    ['c (ទឹក)','4200','4200','J/kg·K','Water specific heat','កម្ដៅម៉ាសទឹក','phys'],
+    ['1 hp','750','750','W','1 horsepower (KH)','1 សេះ (1 ch)','phys'],
+    ['Kw','1 × 10⁻¹⁴','1×10^(-14)','','Water ion product (25°C)','ផលគុណអ៊ីយ៉ុងទឹក (25°C)','chem'],
+    ['pKw','14','14','','pKw at 25°C','pKw នៅ 25°C','chem'],
+    ['Vmol','22.4','22.4','L/mol','Molar volume (STP)','មាឌម៉ូល (STP)','chem'],
+    ['R','8.31','8.31','J/mol·K','Gas constant','ថេរសកលនៃឧស្ម័ន','chem'],
+    ['Nₐ','6.022 × 10²³','6.022×10^(23)','mol⁻¹','Avogadro number','ចំនួនអាវ៉ូកាដ្រូ','chem'],
+    ['M(H₂)','2','2','g/mol','Molar mass H₂','ម៉ាសម៉ូល H₂','chem'],
+    ['M(He)','4','4','g/mol','Molar mass He','ម៉ាសម៉ូល He','chem'],
+    ['M(H₂O)','18','18','g/mol','Molar mass H₂O','ម៉ាសម៉ូល H₂O','chem'],
+    ['M(N₂)','28','28','g/mol','Molar mass N₂','ម៉ាសម៉ូល N₂','chem'],
+    ['M(O₂)','32','32','g/mol','Molar mass O₂','ម៉ាសម៉ូល O₂','chem'],
+    ['M(CO₂)','44','44','g/mol','Molar mass CO₂','ម៉ាសម៉ូល CO₂','chem'],
+    ['M(KOH)','56','56','g/mol','Molar mass KOH','ម៉ាសម៉ូល KOH','chem'],
+    ['M(Al(OH)₃)','78','78','g/mol','Molar mass Al(OH)₃','ម៉ាសម៉ូល Al(OH)₃','chem'],
+    ['M(CaCO₃)','100','100','g/mol','Molar mass CaCO₃','ម៉ាសម៉ូល CaCO₃','chem'],
+    ['M(CuCl₂)','135','135','g/mol','Molar mass CuCl₂','ម៉ាសម៉ូល CuCl₂','chem'],
+    ['M(BaSO₄)','233','233','g/mol','Molar mass BaSO₄','ម៉ាសម៉ូល BaSO₄','chem'],
+    ['M(PbCl₂)','278','278','g/mol','Molar mass PbCl₂','ម៉ាសម៉ូល PbCl₂','chem'],
+    ['l_turn','3.4','3.4','nm','DNA helix turn (10 bp)','ប្រវែង ១ រង្វេល ADN','bio'],
+    ['l_bp','0.34','0.34','nm','DNA base-pair step','ចម្ងាយគូបាស ADN','bio'],
+    ['d_ADN','2','2','nm','DNA diameter','អង្កត់ផ្ចិត ADN','bio'],
+    ['M_nucl','300','300','g/mol','Avg nucleotide mass','ម៉ាសមធ្យម ១ នុយក្លេអូទីត','bio'],
+    ['M_aa','110','110','g/mol','Avg amino acid mass','ម៉ាសមធ្យមអាស៊ីតអាមីណេ','bio']
   ];
 
   // Unit converter categories
@@ -3594,7 +3591,8 @@ async function openPracticeHub(directSet=null){
   };
 
   function pcalcEval(raw,deg,ans,mem=0){
-    let s=String(raw||'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/∛/g,'cbrt').replace(/√/g,'sqrt').replace(/\s+/g,'');
+    const unsup={'⁻':'-','⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9'};
+    let s=String(raw||'').replace(/10\s*([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,p)=>'10^('+p.replace(/./g,c=>unsup[c]||c)+')').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/∛/g,'cbrt').replace(/√/g,'sqrt').replace(/\s+/g,'');
     if(!s)return {ok:true,empty:true,val:''};
     const toks=[];let i=0;
     while(i<s.length){
@@ -3687,32 +3685,44 @@ async function openPracticeHub(directSet=null){
     }catch(e){return {ok:false}}
   }
 
+  const SUP_MAP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+  const toSup=n=>String(n).replace(/[-0-9]/g,c=>SUP_MAP[c]||c);
+  const expToDisp=s=>String(s).replace(/([0-9.]+)e\+?(-?[0-9]+)/i,(_,m,ex)=>`${m.replace(/\.?0+$/,'')} × 10${toSup(ex)}`);
+  const expToExpr=s=>String(s).replace(/([0-9.]+)e\+?(-?[0-9]+)/i,(_,m,ex)=>`${m.replace(/\.?0+$/,'')}×10^(${ex})`);
+
   const fmt=(v,mode=PC.fmtMode)=>{
     if(v===''||v==null||!Number.isFinite(v))return '';
     if(v===0)return '0';
     const av=Math.abs(v);
-    if(mode==='SCI')return v.toExponential(5).replace(/\.?0+e/,'e');
+    if(mode==='SCI')return expToExpr(v.toExponential(5).replace(/\.?0+e/,'e'));
     if(mode==='ENG'){
       const exp3=Math.floor(Math.log10(av)/3)*3;
       const mant=v/Math.pow(10,exp3);
       const ms=Number(mant.toPrecision(6));
-      return exp3===0?String(ms):`${ms}e${exp3}`;
+      return exp3===0?String(ms):`${ms}×10^(${exp3})`;
     }
-    if(av>=1e10||av<1e-7)return v.toExponential(6).replace(/\.?0+e/,'e');
+    if(av>=1e10||av<1e-7)return expToExpr(v.toExponential(6).replace(/\.?0+e/,'e'));
     return String(Number(v.toPrecision(10)));
   };
   const fmtPlain=v=>{
     if(!Number.isFinite(v))return '—';
     if(v===0)return '0';
     const av=Math.abs(v);
-    if(av>=1e8||av<1e-4)return v.toExponential(4).replace(/\.?0+e/,'e');
+    if(av>=1e8||av<1e-4)return expToDisp(v.toExponential(3).replace(/\.?0+e/,'e'));
+    return String(Number(v.toPrecision(6)));
+  };
+  const fmtExpr=v=>{
+    if(!Number.isFinite(v))return '—';
+    if(v===0)return '0';
+    const av=Math.abs(v);
+    if(av>=1e8||av<1e-4)return expToExpr(v.toExponential(4).replace(/\.?0+e/,'e'));
     return String(Number(v.toPrecision(6)));
   };
 
   function getKeys(){
     const s=PC.shift;
     return [
-      ['deg',PC.deg?'DEG':'RAD','pck-deg'], ['Ans','Ans','pck-fn'], [s?'E':'π',s?'×10ˣ':'π',s?'pck-fn alt':'pck-fn'], ['e','e','pck-fn'], ['DEL','⌫','pck-fn'],
+      ['deg',PC.deg?'DEG':'RAD','pck-deg'], ['Ans','Ans','pck-fn'], [s?'×10^(':'π',s?'×10ˣ':'π',s?'pck-fn alt':'pck-fn'], ['e','e','pck-fn'], ['DEL','⌫','pck-fn'],
       [s?'sinh(':'sin(',s?'sinh':'sin',s?'pck-fn alt':'pck-fn'], [s?'cosh(':'cos(',s?'cosh':'cos',s?'pck-fn alt':'pck-fn'], [s?'tanh(':'tan(',s?'tanh':'tan',s?'pck-fn alt':'pck-fn'], [s?'10^(':'log(',s?'10ˣ':'log',s?'pck-fn alt':'pck-fn'], [s?'2^(':'ln(',s?'2ˣ':'ln',s?'pck-fn alt':'pck-fn'],
       [s?'asinh(':'asin(',s?'sinh⁻¹':'sin⁻¹',s?'pck-fn alt':'pck-fn'], [s?'acosh(':'acos(',s?'cosh⁻¹':'cos⁻¹',s?'pck-fn alt':'pck-fn'], [s?'atanh(':'atan(',s?'tanh⁻¹':'tan⁻¹',s?'pck-fn alt':'pck-fn'], ['exp(','eˣ','pck-fn'], [s?'ncr':'inv',s?'nCr':'1/x',s?'pck-fn alt':'pck-fn'],
       [s?'^3':'^2',s?'x³':'x²',s?'pck-fn alt':'pck-fn'], ['^','xʸ','pck-fn'], [s?'cbrt(':'sqrt(',s?'∛':'√',s?'pck-fn alt':'pck-fn'], [s?'abs(':'!',s?'|x|':'x!',s?'pck-fn alt':'pck-fn'], [s?',':'%',s?',':'%',s?'pck-fn alt':'pck-fn'],
@@ -3744,8 +3754,10 @@ async function openPracticeHub(directSet=null){
 
   function calcPH(){
     const raw=String(PC.phVal||'').trim();
-    const v=Number(raw);
-    if(!raw||!Number.isFinite(v))return null;
+    if(!raw)return null;
+    const ev=pcalcEval(raw,true,0,0);
+    const v=ev.ok&&!ev.empty?ev.val:Number(raw);
+    if(!Number.isFinite(v))return null;
     let ph;
     if(PC.phMode==='ph')ph=v;
     else if(PC.phMode==='poh')ph=14-v;
@@ -3849,17 +3861,17 @@ async function openPracticeHub(directSet=null){
   }
 
   function renderConstTab(en){
-    const cats=[['all',en?'All':'ទាំងអស់'],['phys',en?'Physics':'រូបវិទ្យា'],['chem',en?'Chemistry':'គីមី'],['bio',en?'Biology':'ជីវវិទ្យា'],['earth',en?'Earth/Math':'ផែនដី/គណិត']];
-    const list=PC.cCat==='all'?CONSTS:CONSTS.filter(c=>c[5]===PC.cCat);
+    const cats=[['all',en?'All':'ទាំងអស់'],['phys',en?'Physics':'រូបវិទ្យា'],['chem',en?'Chemistry':'គីមី'],['bio',en?'Biology':'ជីវវិទ្យា']];
+    const list=PC.cCat==='all'?CONSTS:CONSTS.filter(c=>c[6]===PC.cCat);
     return `<div class="pcalc-panel">
       <div class="pcalc-pills">${cats.map(([k,l])=>`<button type="button" class="pcalc-pill${PC.cCat===k?' on':''}" data-cc="${k}">${l}</button>`).join('')}</div>
       <div class="pcalc-cgrid">
-        ${list.map(([sym,val,unit,ne,nk])=>`<button type="button" class="pcalc-ccard" data-cv="${val}" data-cl="${esc(`${sym} = ${val}${unit?' '+unit:''}`)}">
-          <div class="pcalc-ccard-top"><span class="pcalc-ccard-sym">${sym}</span><span class="pcalc-ccard-val">${val}</span></div>
+        ${list.map(([sym,disp,expr,unit,ne,nk])=>`<button type="button" class="pcalc-ccard" data-cv="${esc(expr)}" data-cl="${esc(`${sym} = ${disp}${unit?' '+unit:''}`)}">
+          <div class="pcalc-ccard-top"><span class="pcalc-ccard-sym">${sym}</span><span class="pcalc-ccard-val">${disp}</span></div>
           <span class="pcalc-ccard-nm">${en?ne:nk}${unit?` · ${unit}`:''}</span>
         </button>`).join('')}
       </div>
-      <p class="text-[11px] text-slate-400 text-center">${en?'Tap any constant to insert it into the calculator':'ចុចលើថេរណាមួយ ដើម្បីបញ្ចូលទៅក្នុងម៉ាស៊ីនគិតលេខ'}</p>
+      <p class="text-[11px] text-slate-400 text-center">${en?'From your Google Drive STUDY PDFs · tap to insert':'ដកស្រង់ពីឯកសារ Google Drive STUDY · ចុចដើម្បីបញ្ចូល'}</p>
     </div>`;
   }
 
@@ -3870,16 +3882,16 @@ async function openPracticeHub(directSet=null){
     const clsCol=r?(r.kind==='acid'?'text-red-400':r.kind==='base'?'text-sky-400':'text-emerald-400'):'';
     return `<div class="pcalc-panel">
       <div class="pcalc-pills">${modes.map(([k,l])=>`<button type="button" class="pcalc-pill${PC.phMode===k?' on':''}" data-phm="${k}">${l}</button>`).join('')}</div>
-      <input id="pcalc-ph-in" type="text" inputmode="decimal" class="pcalc-inp font-mono" value="${esc(PC.phVal)}" placeholder="${PC.phMode==='ph'||PC.phMode==='poh'?'e.g. 3 or 11.5':'e.g. 1e-3 or 2.5e-5'}">
+      <input id="pcalc-ph-in" type="text" inputmode="decimal" class="pcalc-inp font-mono" value="${esc(PC.phVal)}" placeholder="${PC.phMode==='ph'||PC.phMode==='poh'?'ឧ. 3 ឬ 11.5':'ឧ. 1×10^(-3) ឬ 0.001'}">
       ${r?`<div class="text-center text-xs font-bold ${clsCol}">${clsLbl}</div>
       <div class="pcalc-resgrid">
-        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.ph)}" data-cl="pH = ${fmtPlain(r.ph)}"><small>pH</small><b>${fmtPlain(r.ph)}</b></button>
-        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.poh)}" data-cl="pOH = ${fmtPlain(r.poh)}"><small>pOH</small><b>${fmtPlain(r.poh)}</b></button>
-        <button type="button" class="pcalc-rcard text-left" data-cv="${r.h.toExponential(4)}" data-cl="[H⁺] = ${r.h.toExponential(4)} M"><small>[H⁺] (mol/L)</small><b>${r.h.toExponential(3)}</b></button>
-        <button type="button" class="pcalc-rcard text-left" data-cv="${r.oh.toExponential(4)}" data-cl="[OH⁻] = ${r.oh.toExponential(4)} M"><small>[OH⁻] (mol/L)</small><b>${r.oh.toExponential(3)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${esc(fmtExpr(r.ph))}" data-cl="pH = ${esc(fmtPlain(r.ph))}"><small>pH</small><b>${fmtPlain(r.ph)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${esc(fmtExpr(r.poh))}" data-cl="pOH = ${esc(fmtPlain(r.poh))}"><small>pOH</small><b>${fmtPlain(r.poh)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${esc(fmtExpr(r.h))}" data-cl="[H⁺] = ${esc(fmtPlain(r.h))} M"><small>[H⁺] (mol/L)</small><b>${fmtPlain(r.h)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${esc(fmtExpr(r.oh))}" data-cl="[OH⁻] = ${esc(fmtPlain(r.oh))} M"><small>[OH⁻] (mol/L)</small><b>${fmtPlain(r.oh)}</b></button>
       </div>
       <p class="text-[11px] text-slate-400 text-center">${en?'Tap any value to send it to Calc':'ចុចលើលទ្ធផលណាមួយ ដើម្បីបញ្ជូនទៅ Calc'}</p>`
-      :`<p class="text-xs text-slate-400 text-center py-4">${en?'Enter a valid value (e.g. 3 or 1e-4)':'សូមបញ្ចូលតម្លៃត្រឹមត្រូវ (ឧ. 3 ឬ 1e-4)'}</p>`}
+      :`<p class="text-xs text-slate-400 text-center py-4">${en?'Enter a valid value (e.g. 3 or 1×10^(-4))':'សូមបញ្ចូលតម្លៃត្រឹមត្រូវ (ឧ. 3 ឬ 1×10^(-4))'}</p>`}
     </div>`;
   }
 
@@ -3889,7 +3901,7 @@ async function openPracticeHub(directSet=null){
     if(!uk.includes(PC.uFrom))PC.uFrom=c.def[0];
     if(!uk.includes(PC.uTo))PC.uTo=c.def[1];
     const num=Number(PC.uVal),out=Number.isFinite(num)?convVal(PC.uCat,num,PC.uFrom,PC.uTo):NaN;
-    const outStr=fmtPlain(out);
+    const outStr=fmtPlain(out),outEx=fmtExpr(out);
     return `<div class="pcalc-panel">
       <div class="pcalc-pills">${Object.entries(UCATS).map(([k,v])=>`<button type="button" class="pcalc-pill${PC.uCat===k?' on':''}" data-uc="${k}">${en?v.en:v.km}</button>`).join('')}</div>
       <div class="pcalc-actrow">
@@ -3898,7 +3910,7 @@ async function openPracticeHub(directSet=null){
         <select id="pcalc-ut" class="pcalc-inp flex-1 text-xs">${uk.map(k=>`<option value="${esc(k)}"${PC.uTo===k?' selected':''}>${esc(c.u[k][0])}</option>`).join('')}</select>
       </div>
       <input id="pcalc-uv" type="number" step="any" class="pcalc-inp font-mono text-base" value="${esc(PC.uVal)}" placeholder="0">
-      <button type="button" id="pcalc-uout" class="pcalc-rcard text-center" data-cv="${esc(outStr)}" data-cl="${esc(`${PC.uVal} ${PC.uFrom} = ${outStr} ${PC.uTo}`)}">
+      <button type="button" id="pcalc-uout" class="pcalc-rcard text-center" data-cv="${esc(outEx)}" data-cl="${esc(`${PC.uVal} ${PC.uFrom} = ${outStr} ${PC.uTo}`)}">
         <small>${esc(PC.uFrom)} → ${esc(PC.uTo)} (${en?'tap to use in Calc':'ចុចដើម្បីប្រើក្នុង Calc'})</small>
         <b class="text-base text-sky-400">${esc(outStr)}</b>
       </button>
@@ -4022,7 +4034,7 @@ async function openPracticeHub(directSet=null){
       const updU=()=>{
         const o=d.querySelector('#pcalc-uout');if(!o)return;
         const num=Number(PC.uVal),val=Number.isFinite(num)?convVal(PC.uCat,num,PC.uFrom,PC.uTo):NaN,s=fmtPlain(val);
-        o.dataset.cv=s;o.dataset.cl=`${PC.uVal} ${PC.uFrom} = ${s} ${PC.uTo}`;
+        o.dataset.cv=fmtExpr(val);o.dataset.cl=`${PC.uVal} ${PC.uFrom} = ${s} ${PC.uTo}`;
         const b=o.querySelector('b'),sm=o.querySelector('small');
         if(b)b.textContent=s;if(sm)sm.textContent=`${PC.uFrom} → ${PC.uTo} (${en?'tap to use in Calc':'ចុចដើម្បីប្រើក្នុង Calc'})`;
       };
@@ -4042,7 +4054,8 @@ async function openPracticeHub(directSet=null){
   window.pcalcFabHTML=()=>`<button type="button" data-a="pcalc" class="calc-fab" title="${uiLang()=='en'?'Scientific Calculator':'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}" aria-label="${uiLang()=='en'?'Open calculator':'បើកម៉ាស៊ីនគិតលេខ'}">${ICON_SVG}</button>`;
   window.openPracCalc=ctx=>{
     const sk=ctx||(typeof view=='string'&&['phys','chem','bio','earth','math'].includes(view)?view:'');
-    if(['phys','chem','bio','earth'].includes(sk))PC.cCat=sk;
+    if(['phys','chem','bio'].includes(sk))PC.cCat=sk;
+    else if(['earth','math'].includes(sk))PC.cCat='all';
     const d=ensureDlg();
     renderDlg(d);
     if(!d.open)d.showModal();
