@@ -3503,21 +3503,99 @@ async function openPracticeHub(directSet=null){
   if($('#gqv'))paint();
 }
 
-// ---------- FLOATING SCIENTIFIC CALCULATOR (Practice Hub · Subject Quiz · Worksheet) ----------
-// Matches the compact 5×8 layout with DEG/RAD, Ans, trig/inverse trig, log/ln, eˣ, 1/x, x², xʸ, √, x!, %.
-// Uses a safe recursive-descent parser (no eval / new Function).
+// ---------- SCIENTIFIC CALCULATOR (Math · Physics · Chemistry · Biology · Earth Science) ----------
+// Safe recursive-descent parser (no eval / new Function) with 2nd shift, ×10ˣ, memory, NORM/SCI/ENG,
+// history, science constants, Chemistry pH/pOH, SI unit converter, and Grade 12 Biology DNA/genetics.
 (()=>{
   const ICON_SVG='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="3.2" fill="#fff"/><rect x="6.5" y="5" width="11" height="4.2" rx="1.1" fill="#0b57d0"/><circle cx="8" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="12" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="16" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="8" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="12" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="16" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="8" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="12" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="16" cy="18.6" r="1.25" fill="#f59e0b"/></svg>';
   const HEADER_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><rect x="3.5" y="2" width="17" height="20" rx="3" fill="#991b1b" stroke="#f87171" stroke-width="1"/><rect x="6.2" y="4.8" width="11.6" height="4" rx="1" fill="#fee2e2"/><circle cx="8" cy="12" r="1.1" fill="#fecaca"/><circle cx="12" cy="12" r="1.1" fill="#fecaca"/><circle cx="16" cy="12" r="1.1" fill="#fecaca"/><circle cx="8" cy="15.2" r="1.1" fill="#fecaca"/><circle cx="12" cy="15.2" r="1.1" fill="#fecaca"/><circle cx="16" cy="15.2" r="1.1" fill="#fecaca"/><circle cx="8" cy="18.4" r="1.1" fill="#fecaca"/><circle cx="12" cy="18.4" r="1.1" fill="#fecaca"/><circle cx="16" cy="18.4" r="1.15" fill="#f59e0b"/></svg>';
 
-  const PC={expr:'',deg:true,ans:0,justEq:false};
+  const PC={
+    tab:'calc',expr:'',deg:true,shift:false,fmtMode:'NORM',ans:0,mem:0,justEq:false,
+    showHist:false,hist:[],
+    cCat:'all',
+    phMode:'ph',phVal:'3',
+    uCat:'length',uFrom:'cm',uTo:'m',uVal:'100',
+    dnaMode:'M',dnaTotal:'2400',dnaSub:'pctA',dnaSubVal:'20'
+  };
+  try{const h=JSON.parse(localStorage.getItem('ngs-pcalc-hist')||'[]');if(Array.isArray(h))PC.hist=h.slice(0,10)}catch(e){}
 
+  // Science constants grouped by subject: [sym, val, unit, nameEN, nameKM, cat]
+  const CONSTS=[
+    ['g','9.81','m/s²','Earth gravity (std)','ទំនាញផែនដី (ស្តង់ដារ)','phys'],
+    ['g₀','9.8','m/s²','Earth gravity (exam)','ទំនាញផែនដី (ប្រឡង)','phys'],
+    ['c','2.998e8','m/s','Speed of light','ល្បឿនពន្លឺ','phys'],
+    ['h','6.626e-34','J·s','Planck constant','ថេរប្លង់','phys'],
+    ['e⁻','1.602e-19','C','Elementary charge','បន្ទុកអេឡិចត្រុង','phys'],
+    ['mₑ','9.109e-31','kg','Electron mass','ម៉ាសអេឡិចត្រុង','phys'],
+    ['mₚ','1.673e-27','kg','Proton mass','ម៉ាសប្រូតុង','phys'],
+    ['mₙ','1.675e-27','kg','Neutron mass','ម៉ាសណឺត្រុង','phys'],
+    ['k','8.988e9','N·m²/C²','Coulomb constant','ថេរគូឡុំ','phys'],
+    ['ε₀','8.854e-12','F/m','Vacuum permittivity','ថេរអគ្គិសនីសុញ្ញាកាស','phys'],
+    ['μ₀','1.257e-6','H/m','Vacuum permeability','ថេរម៉ាញេទិកសុញ្ញាកាស','phys'],
+    ['G','6.674e-11','N·m²/kg²','Gravitational const.','ថេរទំនាញសកល','phys'],
+    ['kB','1.381e-23','J/K','Boltzmann constant','ថេរប៊ុលស្មាន់','phys'],
+    ['σ','5.67e-8','W/m²K⁴','Stefan-Boltzmann','ថេរស្តេហ្វាន-ប៊ុលស្មាន់','phys'],
+    ['Nₐ','6.022e23','mol⁻¹','Avogadro number','ចំនួនអាវ៉ូកាដ្រូ','chem'],
+    ['R','8.314','J/mol·K','Gas constant (SI)','ថេរឧស្ម័ន (SI)','chem'],
+    ["R'",'0.0821','L·atm/mol·K','Gas constant (atm)','ថេរឧស្ម័ន (atm)','chem'],
+    ['Vm','22.4','L/mol','Molar vol. STP (0°C)','មាឌម៉ូល STP (0°C)','chem'],
+    ['Vn','24','L/mol','Molar vol. NTP (25°C)','មាឌម៉ូល NTP (25°C)','chem'],
+    ['F','96485','C/mol','Faraday constant','ថេរហ្វារ៉ាដេ','chem'],
+    ['Kw','1e-14','','Water ion product','ផលគុណអ៊ីយ៉ុងទឹក','chem'],
+    ['T₀','273.15','K','0 °C in Kelvin','0 °C ជាកែលវិន','chem'],
+    ['u','1.661e-27','kg','Atomic mass unit','ខ្នាតម៉ាសអាតូម (u)','chem'],
+    ['M(H₂O)','18.015','g/mol','Molar mass H₂O','ម៉ាសម៉ូល H₂O','chem'],
+    ['M(CO₂)','44.01','g/mol','Molar mass CO₂','ម៉ាសម៉ូល CO₂','chem'],
+    ['M(O₂)','31.998','g/mol','Molar mass O₂','ម៉ាសម៉ូល O₂','chem'],
+    ['l_bp','3.4','Å/bp','DNA base-pair step','ប្រវែង ១ នុយក្លេអូទីត','bio'],
+    ['l_turn','34','Å/turn','DNA helix turn (10bp)','ប្រវែង ១ ជុំ ADN','bio'],
+    ['M_nucl','300','g/mol','Avg nucleotide mass','ម៉ាសមធ្យម ១ នុយក្លេអូទីត','bio'],
+    ['M_aa','110','g/mol','Avg amino acid mass','ម៉ាសមធ្យមអាស៊ីតអាមីណេ','bio'],
+    ['d_aa','3.5','Å','Peptide bond length','ប្រវែង ១ អាស៊ីតអាមីណេ','bio'],
+    ['R⊕','6.371e6','m','Earth radius','កាំផែនដី','earth'],
+    ['M⊕','5.972e24','kg','Earth mass','ម៉ាសផែនដី','earth'],
+    ['AU','1.496e11','m','Astronomical unit','ខ្នាតតារាសាស្ត្រ (AU)','earth'],
+    ['ly','9.461e15','m','Light-year','ឆ្នាំពន្លឺ','earth'],
+    ['atm','101325','Pa','1 standard atm','1 atm ជា Pa','earth'],
+    ['φ','1.618034','','Golden ratio','សមាមាត្រមាស','earth']
+  ];
+
+  // Unit converter categories
+  const NA=6.02214076e23;
+  const UCATS={
+    length:{en:'Length',km:'ប្រវែង',def:['cm','m'],u:{nm:['nm',1e-9],'Å':['Å',1e-10],'µm':['µm',1e-6],mm:['mm',1e-3],cm:['cm',1e-2],dm:['dm',0.1],m:['m',1],km:['km',1000]}},
+    mass:{en:'Mass',km:'ម៉ាស',def:['g','kg'],u:{u:['u (amu)',1.6605390666e-27],mg:['mg',1e-6],g:['g',1e-3],kg:['kg',1],t:['t',1000]}},
+    vol:{en:'Volume',km:'មាឌ',def:['mL','L'],u:{'µL':['µL',1e-6],mL:['mL (cm³)',1e-3],L:['L (dm³)',1],'m³':['m³',1000]}},
+    temp:{en:'Temp',km:'សីតុណ្ហភាព',def:['°C','K'],temp:1,u:{'°C':['°C'],K:['K'],'°F':['°F']}},
+    press:{en:'Pressure',km:'សម្ពាធ',def:['atm','kPa'],u:{Pa:['Pa',1],kPa:['kPa',1000],MPa:['MPa',1e6],bar:['bar',1e5],atm:['atm',101325],mmHg:['mmHg',133.3223874]}},
+    energy:{en:'Energy',km:'ថាមពល',def:['eV','J'],u:{J:['J',1],kJ:['kJ',1000],MJ:['MJ',1e6],cal:['cal',4.184],kcal:['kcal',4184],eV:['eV',1.602176634e-19],kWh:['kWh',3.6e6]}},
+    speed:{en:'Speed',km:'ល្បឿន',def:['km/h','m/s'],u:{'cm/s':['cm/s',0.01],'m/s':['m/s',1],'km/h':['km/h',1/3.6]}},
+    chem:{en:'Mol/Gas',km:'ម៉ូល/ឧស្ម័ន',def:['mol','L (STP)'],u:{mol:['mol',1],mmol:['mmol',1e-3],part:['particles (Nₐ)',1/NA],'L (STP)':['L (STP 22.4)',1/22.4],'L (NTP)':['L (NTP 24.0)',1/24]}}
+  };
+  const convVal=(cat,v,f,t)=>{
+    if(!Number.isFinite(v))return NaN;
+    const c=UCATS[cat];if(!c)return NaN;
+    if(c.temp){const k=f==='°C'?v:f==='K'?v-273.15:(v-32)*5/9;return t==='°C'?k:t==='K'?k+273.15:k*9/5+32}
+    return v*c.u[f][1]/c.u[t][1];
+  };
+
+  // Combinatorics & factorial
   const fact=n=>{
     if(!Number.isFinite(n)||n<0||Math.floor(n)!==n||n>170)return NaN;
     let r=1;for(let i=2;i<=n;i++)r*=i;return r;
   };
-  function pcalcEval(raw,deg,ans){
-    let s=String(raw||'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'');
+  const nCr=(n,r)=>{
+    if(!Number.isFinite(n)||!Number.isFinite(r)||r<0||n<0||r>n||Math.floor(n)!==n||Math.floor(r)!==r)return NaN;
+    r=Math.min(r,n-r);let res=1;for(let i=1;i<=r;i++)res=res*(n-r+i)/i;return Math.round(res);
+  };
+  const nPr=(n,r)=>{
+    if(!Number.isFinite(n)||!Number.isFinite(r)||r<0||n<0||r>n||Math.floor(n)!==n||Math.floor(r)!==r)return NaN;
+    let res=1;for(let i=0;i<r;i++)res*=(n-i);return res;
+  };
+
+  function pcalcEval(raw,deg,ans,mem=0){
+    let s=String(raw||'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/∛/g,'cbrt').replace(/√/g,'sqrt').replace(/\s+/g,'');
     if(!s)return {ok:true,empty:true,val:''};
     const toks=[];let i=0;
     while(i<s.length){
@@ -3533,12 +3611,15 @@ async function openPracticeHub(directSet=null){
         toks.push({t:'num',v});
       }else if(/[a-zA-Z]/.test(ch)){
         let id='';while(i<s.length&&/[a-zA-Z]/.test(s[i]))id+=s[i++];
-        id=id.toLowerCase();
-        if(id==='pi')toks.push({t:'num',v:Math.PI});
-        else if(id==='e')toks.push({t:'num',v:Math.E});
-        else if(id==='ans')toks.push({t:'num',v:Number(ans)||0});
-        else toks.push({t:'fn',v:id});
-      }else if('+-*/^()!%'.includes(ch)){
+        const lo=id.toLowerCase();
+        if(lo==='pi')toks.push({t:'num',v:Math.PI});
+        else if(lo==='e')toks.push({t:'num',v:Math.E});
+        else if(lo==='ans')toks.push({t:'num',v:Number(ans)||0});
+        else if(lo==='m'||lo==='mr')toks.push({t:'num',v:Number(mem)||0});
+        else if(id==='C'||lo==='ncr')toks.push({t:'fn',v:'ncr'});
+        else if(id==='P'||lo==='npr')toks.push({t:'fn',v:'npr'});
+        else toks.push({t:'fn',v:lo});
+      }else if('+-*/^()!%,'.includes(ch)){
         toks.push({t:'op',v:ch});i++;
       }else return {ok:false};
     }
@@ -3554,7 +3635,8 @@ async function openPracticeHub(directSet=null){
     }
     let pos=0;const pk=()=>out[pos],nx=()=>out[pos++];
     const tr=x=>deg?x*Math.PI/180:x,fr=x=>deg?x*180/Math.PI:x;
-    const fnCall=(fn,x)=>{
+    const fnCall=(fn,a)=>{
+      const x=a[0];
       switch(fn){
         case 'sin':return Math.sin(tr(x));
         case 'cos':return Math.cos(tr(x));
@@ -3562,10 +3644,20 @@ async function openPracticeHub(directSet=null){
         case 'asin':return fr(Math.asin(x));
         case 'acos':return fr(Math.acos(x));
         case 'atan':return fr(Math.atan(x));
+        case 'sinh':return Math.sinh(x);
+        case 'cosh':return Math.cosh(x);
+        case 'tanh':return Math.tanh(x);
+        case 'asinh':return Math.asinh(x);
+        case 'acosh':return Math.acosh(x);
+        case 'atanh':return Math.atanh(x);
         case 'log':return Math.log10(x);
         case 'ln':return Math.log(x);
         case 'exp':return Math.exp(x);
         case 'sqrt':return Math.sqrt(x);
+        case 'cbrt':return Math.cbrt(x);
+        case 'abs':return Math.abs(x);
+        case 'ncr':return nCr(a[0],a[1]);
+        case 'npr':return nPr(a[0],a[1]);
         default:return NaN;
       }
     };
@@ -3577,34 +3669,60 @@ async function openPracticeHub(directSet=null){
     function pri(){
       const tk=pk();if(!tk)throw 0;
       if(tk.t==='num'){nx();return tk.v}
-      if(tk.t==='fn'){const f=nx().v;let a;if(pk()?.t==='op'&&pk().v==='('){nx();a=add();if(pk()?.t==='op'&&pk().v===')')nx()}else a=un();return fnCall(f,a)}
+      if(tk.t==='fn'){
+        const f=nx().v,args=[];
+        if(pk()?.t==='op'&&pk().v==='('){
+          nx();args.push(add());
+          while(pk()?.t==='op'&&pk().v===','){nx();args.push(add())}
+          if(pk()?.t==='op'&&pk().v===')')nx();
+        }else args.push(un());
+        return fnCall(f,args);
+      }
       if(tk.t==='op'&&tk.v==='('){nx();const v=add();if(pk()?.t==='op'&&pk().v===')')nx();return v}
       throw 0;
     }
     try{
       const val=add();if(pos<out.length||!Number.isFinite(val))return {ok:false};
-      const clean=Math.abs(val)<1e-12?0:(Math.abs(Math.round(val)-val)<1e-12&&Math.abs(val)<1e15?Math.round(val):val);
+      const clean=Math.abs(val)<1e-14?0:(Math.abs(Math.round(val)-val)<1e-12&&Math.abs(val)<1e15?Math.round(val):val);
       return {ok:true,val:clean};
     }catch(e){return {ok:false}}
   }
-  const fmt=v=>{
+
+  const fmt=(v,mode=PC.fmtMode)=>{
     if(v===''||v==null||!Number.isFinite(v))return '';
     if(v===0)return '0';
     const av=Math.abs(v);
-    if(av>=1e10||av<1e-7)return v.toExponential(7).replace(/\.?0+e/,'e');
-    return String(Number(v.toPrecision(12)));
+    if(mode==='SCI')return v.toExponential(5).replace(/\.?0+e/,'e');
+    if(mode==='ENG'){
+      const exp3=Math.floor(Math.log10(av)/3)*3;
+      const mant=v/Math.pow(10,exp3);
+      const ms=Number(mant.toPrecision(6));
+      return exp3===0?String(ms):`${ms}e${exp3}`;
+    }
+    if(av>=1e10||av<1e-7)return v.toExponential(6).replace(/\.?0+e/,'e');
+    return String(Number(v.toPrecision(10)));
+  };
+  const fmtPlain=v=>{
+    if(!Number.isFinite(v))return '—';
+    if(v===0)return '0';
+    const av=Math.abs(v);
+    if(av>=1e8||av<1e-4)return v.toExponential(4).replace(/\.?0+e/,'e');
+    return String(Number(v.toPrecision(6)));
   };
 
-  const KEYS=[
-    ['deg','DEG','pck-deg'], ['Ans','Ans','pck-fn'], ['π','π','pck-fn'], ['e','e','pck-fn'], ['DEL','⌫','pck-fn'],
-    ['sin(','sin','pck-fn'], ['cos(','cos','pck-fn'], ['tan(','tan','pck-fn'], ['log(','log','pck-fn'], ['ln(','ln','pck-fn'],
-    ['asin(','sin⁻¹','pck-fn'], ['acos(','cos⁻¹','pck-fn'], ['atan(','tan⁻¹','pck-fn'], ['exp(','eˣ','pck-fn'], ['inv','1/x','pck-fn'],
-    ['^2','x²','pck-fn'], ['^','xʸ','pck-fn'], ['sqrt(','√','pck-fn'], ['!','x!','pck-fn'], ['%','%','pck-fn'],
-    ['7','7','pck-num'], ['8','8','pck-num'], ['9','9','pck-num'], ['÷','÷','pck-op'], ['C','C','pck-clr'],
-    ['4','4','pck-num'], ['5','5','pck-num'], ['6','6','pck-num'], ['×','×','pck-op'], ['(','(','pck-fn'],
-    ['1','1','pck-num'], ['2','2','pck-num'], ['3','3','pck-num'], ['−','−','pck-op'], [')',')','pck-fn'],
-    ['0','0','pck-num'], ['.','.','pck-num'], ['+','+','pck-op'], ['=','=','pck-eq']
-  ];
+  function getKeys(){
+    const s=PC.shift;
+    return [
+      ['deg',PC.deg?'DEG':'RAD','pck-deg'], ['Ans','Ans','pck-fn'], [s?'E':'π',s?'×10ˣ':'π',s?'pck-fn alt':'pck-fn'], ['e','e','pck-fn'], ['DEL','⌫','pck-fn'],
+      [s?'sinh(':'sin(',s?'sinh':'sin',s?'pck-fn alt':'pck-fn'], [s?'cosh(':'cos(',s?'cosh':'cos',s?'pck-fn alt':'pck-fn'], [s?'tanh(':'tan(',s?'tanh':'tan',s?'pck-fn alt':'pck-fn'], [s?'10^(':'log(',s?'10ˣ':'log',s?'pck-fn alt':'pck-fn'], [s?'2^(':'ln(',s?'2ˣ':'ln',s?'pck-fn alt':'pck-fn'],
+      [s?'asinh(':'asin(',s?'sinh⁻¹':'sin⁻¹',s?'pck-fn alt':'pck-fn'], [s?'acosh(':'acos(',s?'cosh⁻¹':'cos⁻¹',s?'pck-fn alt':'pck-fn'], [s?'atanh(':'atan(',s?'tanh⁻¹':'tan⁻¹',s?'pck-fn alt':'pck-fn'], ['exp(','eˣ','pck-fn'], [s?'ncr':'inv',s?'nCr':'1/x',s?'pck-fn alt':'pck-fn'],
+      [s?'^3':'^2',s?'x³':'x²',s?'pck-fn alt':'pck-fn'], ['^','xʸ','pck-fn'], [s?'cbrt(':'sqrt(',s?'∛':'√',s?'pck-fn alt':'pck-fn'], [s?'abs(':'!',s?'|x|':'x!',s?'pck-fn alt':'pck-fn'], [s?',':'%',s?',':'%',s?'pck-fn alt':'pck-fn'],
+      ['7','7','pck-num'], ['8','8','pck-num'], ['9','9','pck-num'], ['÷','÷','pck-op'], ['C','C','pck-clr'],
+      ['4','4','pck-num'], ['5','5','pck-num'], ['6','6','pck-num'], ['×','×','pck-op'], ['(','(','pck-fn'],
+      ['1','1','pck-num'], ['2','2','pck-num'], ['3','3','pck-num'], ['−','−','pck-op'], [')',')','pck-fn'],
+      ['0','0','pck-num'], ['.','.','pck-num'], ['+','+','pck-op'], ['=','=','pck-eq']
+    ];
+  }
 
   function ensureDlg(){
     let d=document.getElementById('ngs-calc-dlg');
@@ -3625,95 +3743,321 @@ async function openPracticeHub(directSet=null){
     return d;
   }
 
+  function calcPH(){
+    const raw=String(PC.phVal||'').trim();
+    const v=Number(raw);
+    if(!raw||!Number.isFinite(v))return null;
+    let ph;
+    if(PC.phMode==='ph')ph=v;
+    else if(PC.phMode==='poh')ph=14-v;
+    else if(PC.phMode==='h'){if(v<=0)return null;ph=-Math.log10(v)}
+    else{if(v<=0)return null;ph=14+Math.log10(v)}
+    const poh=14-ph,h=Math.pow(10,-ph),oh=Math.pow(10,-poh);
+    const kind=Math.abs(ph-7)<1e-6?'neutral':ph<7?'acid':'base';
+    return {ph,poh,h,oh,kind};
+  }
+
+  function calcDNA(){
+    const tot=Number(PC.dnaTotal),sv=Number(PC.dnaSubVal);
+    if(!Number.isFinite(tot)||tot<=0)return null;
+    const M=PC.dnaMode==='M'?tot:tot*2;
+    const m=M/2,N=M/2;
+    let A=null,G=null;
+    if(Number.isFinite(sv)&&sv>0){
+      if(PC.dnaSub==='pctA'){if(sv>=50)return {err:'%A ≥ 50%'};A=M*sv/100;G=M*(50-sv)/100}
+      else if(PC.dnaSub==='pctG'){if(sv>=50)return {err:'%G ≥ 50%'};G=M*sv/100;A=M*(50-sv)/100}
+      else if(PC.dnaSub==='A'){if(sv>=N)return {err:'A ≥ M/2'};A=sv;G=N-sv}
+      else if(PC.dnaSub==='G'){if(sv>=N)return {err:'G ≥ M/2'};G=sv;A=N-sv}
+    }
+    return {
+      M,m,N,
+      L_A:N*3.4,L_nm:N*0.34,
+      turns:M/20,mass:M*300,aa:Math.max(0,Math.floor(m/3)-1),
+      A,G,pA:A!=null?A/M*100:null,pG:G!=null?G/M*100:null,
+      LH:(A!=null&&G!=null)?(2*A+3*G):null
+    };
+  }
+
   function paintPrev(d){
     const pv=d.querySelector('#pcalc-prev'),ml=d.querySelector('#pcalc-ans');
-    if(ml)ml.textContent=PC.ans?`Ans = ${fmt(PC.ans)}`:'';
+    if(ml)ml.textContent=(PC.mem?`M=${fmt(PC.mem,'NORM')}  `:'')+(PC.ans?`Ans=${fmt(PC.ans)}`:'');
     if(!pv)return;
     if(PC.justEq||!PC.expr){pv.textContent='';return}
-    const r=pcalcEval(PC.expr,PC.deg,PC.ans);
+    const r=pcalcEval(PC.expr,PC.deg,PC.ans,PC.mem);
     pv.textContent=r.ok&&!r.empty?`= ${fmt(r.val)}`:'';
   }
 
   function commit(d){
     const inp=d.querySelector('#pcalc-in'),pv=d.querySelector('#pcalc-prev');
-    const r=pcalcEval(PC.expr,PC.deg,PC.ans);
+    const r=pcalcEval(PC.expr,PC.deg,PC.ans,PC.mem);
     if(!r.ok||r.empty){
       if(pv&&!r.empty)pv.textContent=uiLang()=='en'?'Error':'កំហុស';
       return;
     }
+    const resStr=fmt(r.val);
+    PC.hist=[{e:PC.expr,r:fmt(r.val,'NORM')},...PC.hist.filter(h=>h.e!==PC.expr)].slice(0,10);
+    try{localStorage.setItem('ngs-pcalc-hist',JSON.stringify(PC.hist))}catch(e){}
     PC.ans=r.val;
-    PC.expr=fmt(r.val);
+    PC.expr=resStr;
     PC.justEq=true;
     if(inp)inp.value=PC.expr;
     paintPrev(d);
+    const hb=d.querySelector('#pcalc-hist');
+    if(hb&&PC.showHist)hb.innerHTML=histInner();
+  }
+
+  function histInner(){
+    if(!PC.hist.length)return `<span class="text-[11px] text-slate-400">${uiLang()=='en'?'No history yet':'មិនទាន់មានប្រវត្តិ'}</span>`;
+    return PC.hist.map(h=>`<button type="button" class="pcalc-hi" data-hi="${esc(h.r)}">${esc(h.e)} = <b>${esc(h.r)}</b></button>`).join('');
+  }
+
+  function insertToExpr(val,label){
+    if(PC.justEq)PC.expr='';
+    PC.justEq=false;
+    PC.expr+=val;
+    PC.tab='calc';
+    if(label&&typeof toast=='function')toast(label);
+    const d=ensureDlg();
+    renderDlg(d);
+  }
+
+  function renderCalcTab(en){
+    return `
+      <div class="pcalc-disp">
+        <div class="pcalc-meta">
+          <span id="pcalc-ans" class="truncate">${(PC.mem?`M=${esc(fmt(PC.mem,'NORM'))}  `:'')+(PC.ans?`Ans=${esc(fmt(PC.ans))}`:'')}</span>
+          <div class="pcalc-badges shrink-0">
+            <button type="button" id="pcalc-copy" class="pcalc-mini-btn" title="${en?'Copy':'ចម្លង'}" aria-label="${en?'Copy result':'ចម្លងលទ្ធផល'}"><i class="fa-solid fa-copy"></i></button>
+            <button type="button" id="pcalc-fmt" class="pcalc-mini-btn${PC.fmtMode!=='NORM'?' on':''}" title="${en?'Number format: NORM / SCI / ENG':'ទម្រង់លេខ៖ NORM / SCI / ENG'}">${PC.fmtMode}</button>
+            <span id="pcalc-mode" class="font-bold text-amber-400">${PC.deg?'DEG':'RAD'}</span>
+          </div>
+        </div>
+        <input id="pcalc-in" type="text" inputmode="none" autocomplete="off" spellcheck="false" class="pcalc-in" value="${esc(PC.expr)}" placeholder="0" aria-label="${en?'Expression':'កន្សោមគណនា'}">
+        <div id="pcalc-prev" class="pcalc-prev"></div>
+      </div>
+      <div class="pcalc-util">
+        <button type="button" data-pu="shift" class="pck-u${PC.shift?' on':''}">2nd</button>
+        <button type="button" data-pu="mp" class="pck-u">M+</button>
+        <button type="button" data-pu="mm" class="pck-u">M−</button>
+        <button type="button" data-pu="mr" class="pck-u">MR</button>
+        <button type="button" data-pu="mc" class="pck-u">MC</button>
+        <button type="button" data-pu="hist" class="pck-u${PC.showHist?' on':''}" aria-label="${en?'History':'ប្រវត្តិ'}"><i class="fa-solid fa-clock-rotate-left"></i></button>
+      </div>
+      ${PC.showHist?`<div id="pcalc-hist" class="pcalc-hist">${histInner()}</div>`:''}
+      <div class="pcalc-grid">
+        ${getKeys().map(([v,lbl,cls])=>`<button type="button" data-pk="${v}" class="pck ${cls}"${v==='DEL'?` aria-label="${en?'Backspace':'លុបមួយតួ'}"`:''}>${lbl}</button>`).join('')}
+      </div>`;
+  }
+
+  function renderConstTab(en){
+    const cats=[['all',en?'All':'ទាំងអស់'],['phys',en?'Physics':'រូបវិទ្យា'],['chem',en?'Chemistry':'គីមី'],['bio',en?'Biology':'ជីវវិទ្យា'],['earth',en?'Earth/Math':'ផែនដី/គណិត']];
+    const list=PC.cCat==='all'?CONSTS:CONSTS.filter(c=>c[5]===PC.cCat);
+    return `<div class="pcalc-panel">
+      <div class="pcalc-pills">${cats.map(([k,l])=>`<button type="button" class="pcalc-pill${PC.cCat===k?' on':''}" data-cc="${k}">${l}</button>`).join('')}</div>
+      <div class="pcalc-cgrid">
+        ${list.map(([sym,val,unit,ne,nk])=>`<button type="button" class="pcalc-ccard" data-cv="${val}" data-cl="${esc(`${sym} = ${val}${unit?' '+unit:''}`)}">
+          <div class="pcalc-ccard-top"><span class="pcalc-ccard-sym">${sym}</span><span class="pcalc-ccard-val">${val}</span></div>
+          <span class="pcalc-ccard-nm">${en?ne:nk}${unit?` · ${unit}`:''}</span>
+        </button>`).join('')}
+      </div>
+      <p class="text-[11px] text-slate-400 text-center">${en?'Tap any constant to insert it into the calculator':'ចុចលើថេរណាមួយ ដើម្បីបញ្ចូលទៅក្នុងម៉ាស៊ីនគិតលេខ'}</p>
+    </div>`;
+  }
+
+  function renderPHTab(en){
+    const r=calcPH();
+    const modes=[['ph','pH'],['poh','pOH'],['h','[H⁺]'],['oh','[OH⁻]']];
+    const clsLbl=r?(r.kind==='acid'?(en?'Acidic (25°C)':'អាស៊ីត (25°C)'):r.kind==='base'?(en?'Basic (25°C)':'បាស (25°C)'):(en?'Neutral (25°C)':'ណឺត (25°C)')):'';
+    const clsCol=r?(r.kind==='acid'?'text-red-400':r.kind==='base'?'text-sky-400':'text-emerald-400'):'';
+    return `<div class="pcalc-panel">
+      <div class="pcalc-pills">${modes.map(([k,l])=>`<button type="button" class="pcalc-pill${PC.phMode===k?' on':''}" data-phm="${k}">${l}</button>`).join('')}</div>
+      <input id="pcalc-ph-in" type="text" inputmode="decimal" class="pcalc-inp font-mono" value="${esc(PC.phVal)}" placeholder="${PC.phMode==='ph'||PC.phMode==='poh'?'e.g. 3 or 11.5':'e.g. 1e-3 or 2.5e-5'}">
+      ${r?`<div class="text-center text-xs font-bold ${clsCol}">${clsLbl}</div>
+      <div class="pcalc-resgrid">
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.ph)}" data-cl="pH = ${fmtPlain(r.ph)}"><small>pH</small><b>${fmtPlain(r.ph)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.poh)}" data-cl="pOH = ${fmtPlain(r.poh)}"><small>pOH</small><b>${fmtPlain(r.poh)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${r.h.toExponential(4)}" data-cl="[H⁺] = ${r.h.toExponential(4)} M"><small>[H⁺] (mol/L)</small><b>${r.h.toExponential(3)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${r.oh.toExponential(4)}" data-cl="[OH⁻] = ${r.oh.toExponential(4)} M"><small>[OH⁻] (mol/L)</small><b>${r.oh.toExponential(3)}</b></button>
+      </div>
+      <p class="text-[11px] text-slate-400 text-center">${en?'Tap any value to send it to Calc':'ចុចលើលទ្ធផលណាមួយ ដើម្បីបញ្ជូនទៅ Calc'}</p>`
+      :`<p class="text-xs text-slate-400 text-center py-4">${en?'Enter a valid value (e.g. 3 or 1e-4)':'សូមបញ្ចូលតម្លៃត្រឹមត្រូវ (ឧ. 3 ឬ 1e-4)'}</p>`}
+    </div>`;
+  }
+
+  function renderUnitTab(en){
+    const c=UCATS[PC.uCat]||UCATS.length;
+    const uk=Object.keys(c.u);
+    if(!uk.includes(PC.uFrom))PC.uFrom=c.def[0];
+    if(!uk.includes(PC.uTo))PC.uTo=c.def[1];
+    const num=Number(PC.uVal),out=Number.isFinite(num)?convVal(PC.uCat,num,PC.uFrom,PC.uTo):NaN;
+    const outStr=fmtPlain(out);
+    return `<div class="pcalc-panel">
+      <div class="pcalc-pills">${Object.entries(UCATS).map(([k,v])=>`<button type="button" class="pcalc-pill${PC.uCat===k?' on':''}" data-uc="${k}">${en?v.en:v.km}</button>`).join('')}</div>
+      <div class="pcalc-actrow">
+        <select id="pcalc-uf" class="pcalc-inp flex-1 text-xs">${uk.map(k=>`<option value="${esc(k)}"${PC.uFrom===k?' selected':''}>${esc(c.u[k][0])}</option>`).join('')}</select>
+        <button type="button" id="pcalc-uswap" class="ib shrink-0" aria-label="${en?'Swap':'ប្តូរ'}"><i class="fa-solid fa-right-left text-xs"></i></button>
+        <select id="pcalc-ut" class="pcalc-inp flex-1 text-xs">${uk.map(k=>`<option value="${esc(k)}"${PC.uTo===k?' selected':''}>${esc(c.u[k][0])}</option>`).join('')}</select>
+      </div>
+      <input id="pcalc-uv" type="number" step="any" class="pcalc-inp font-mono text-base" value="${esc(PC.uVal)}" placeholder="0">
+      <button type="button" id="pcalc-uout" class="pcalc-rcard text-center" data-cv="${esc(outStr)}" data-cl="${esc(`${PC.uVal} ${PC.uFrom} = ${outStr} ${PC.uTo}`)}">
+        <small>${esc(PC.uFrom)} → ${esc(PC.uTo)} (${en?'tap to use in Calc':'ចុចដើម្បីប្រើក្នុង Calc'})</small>
+        <b class="text-base text-sky-400">${esc(outStr)}</b>
+      </button>
+    </div>`;
+  }
+
+  function renderDNATab(en){
+    const r=calcDNA();
+    return `<div class="pcalc-panel">
+      <div class="pcalc-actrow">
+        <select id="pcalc-dm" class="pcalc-inp w-auto text-xs">
+          <option value="M"${PC.dnaMode==='M'?' selected':''}>M (ADN)</option>
+          <option value="m"${PC.dnaMode==='m'?' selected':''}>m (ARNm)</option>
+        </select>
+        <input id="pcalc-dt" type="number" step="any" class="pcalc-inp font-mono flex-1" value="${esc(PC.dnaTotal)}" placeholder="${en?'Total':'ចំនួនសរុប'}">
+      </div>
+      <div class="pcalc-actrow">
+        <select id="pcalc-ds" class="pcalc-inp w-auto text-xs">
+          <option value="pctA"${PC.dnaSub==='pctA'?' selected':''}>%A = %T</option>
+          <option value="pctG"${PC.dnaSub==='pctG'?' selected':''}>%G = %C</option>
+          <option value="A"${PC.dnaSub==='A'?' selected':''}>A = T</option>
+          <option value="G"${PC.dnaSub==='G'?' selected':''}>G = C</option>
+        </select>
+        <input id="pcalc-dv" type="number" step="any" class="pcalc-inp font-mono flex-1" value="${esc(PC.dnaSubVal)}" placeholder="${en?'Optional':'ស្រេចចិត្ត'}">
+      </div>
+      ${r?.err?`<p class="text-xs text-red-400 text-center py-2">⚠ ${esc(r.err)}</p>`:r?`<div class="pcalc-resgrid">
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.M)}" data-cl="M = ${fmtPlain(r.M)}"><small>M (ADN)</small><b>${fmtPlain(r.M)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.m)}" data-cl="m = ${fmtPlain(r.m)}"><small>m (ARNm = M/2)</small><b>${fmtPlain(r.m)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.L_A)}" data-cl="L = ${fmtPlain(r.L_A)} Å"><small>L (Å / nm)</small><b>${fmtPlain(r.L_A)} Å (${fmtPlain(r.L_nm)} nm)</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.turns)}" data-cl="C = ${fmtPlain(r.turns)}"><small>${en?'Turns (C)':'ជុំ (C = M/20)'}</small><b>${fmtPlain(r.turns)}</b></button>
+        ${r.A!=null?`<button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.A)}" data-cl="A = T = ${fmtPlain(r.A)}"><small>A = T (${fmtPlain(r.pA)}%)</small><b>${fmtPlain(r.A)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.G)}" data-cl="G = C = ${fmtPlain(r.G)}"><small>G = C (${fmtPlain(r.pG)}%)</small><b>${fmtPlain(r.G)}</b></button>
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.LH)}" data-cl="LH = ${fmtPlain(r.LH)}"><small>LH = 2A + 3G</small><b>${fmtPlain(r.LH)}</b></button>`:''}
+        <button type="button" class="pcalc-rcard text-left" data-cv="${fmtPlain(r.aa)}" data-cl="AA = ${fmtPlain(r.aa)}"><small>${en?'Amino acids':'អាស៊ីតអាមីណេ (m/3−1)'}</small><b>${fmtPlain(r.aa)}</b></button>
+      </div>`:''}
+    </div>`;
   }
 
   function renderDlg(d){
     const en=uiLang()=='en';
+    const tabs=[
+      ['calc',en?'Calc':'គណនា'],
+      ['const',en?'Const':'ថេរវិទ្យាសាស្ត្រ'],
+      ['ph','pH'],
+      ['unit',en?'Units':'ខ្នាត'],
+      ['dna','ADN']
+    ];
+    let body='';
+    if(PC.tab==='calc')body=renderCalcTab(en);
+    else if(PC.tab==='const')body=renderConstTab(en);
+    else if(PC.tab==='ph')body=renderPHTab(en);
+    else if(PC.tab==='unit')body=renderUnitTab(en);
+    else if(PC.tab==='dna')body=renderDNATab(en);
+
     d.innerHTML=`
       <div class="pcalc-hd">
         <div class="flex items-center gap-2 min-w-0">
           ${HEADER_SVG}
-          <h1 id="ngs-calc-title" class="font-extrabold text-sm leading-tight truncate">${en?'Calculator':'ម៉ាស៊ីនគិតលេខ'}</h1>
+          <h1 id="ngs-calc-title" class="font-extrabold text-sm leading-tight truncate">${en?'Scientific Calculator':'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}</h1>
         </div>
         <form method="dialog"><button type="submit" class="ib" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark text-sm"></i></button></form>
       </div>
-      <div class="pcalc-body">
-        <div class="pcalc-disp">
-          <div class="pcalc-meta">
-            <span id="pcalc-ans">${PC.ans?`Ans = ${esc(fmt(PC.ans))}`:''}</span>
-            <span id="pcalc-mode" class="font-bold text-amber-400">${PC.deg?'DEG':'RAD'}</span>
-          </div>
-          <input id="pcalc-in" type="text" inputmode="none" autocomplete="off" spellcheck="false" class="pcalc-in" value="${esc(PC.expr)}" placeholder="0" aria-label="${en?'Expression':'កន្សោមគណនា'}">
-          <div id="pcalc-prev" class="pcalc-prev"></div>
-        </div>
-        <div class="pcalc-grid">
-          ${KEYS.map(([v,lbl,cls])=>`<button type="button" data-pk="${v}" class="pck ${cls}"${v==='DEL'?` aria-label="${en?'Backspace':'លុបមួយតួ'}"`:''}>${v==='deg'?(PC.deg?'DEG':'RAD'):lbl}</button>`).join('')}
-        </div>
-      </div>`;
-    const inp=d.querySelector('#pcalc-in');
-    inp.oninput=()=>{PC.expr=inp.value;PC.justEq=false;paintPrev(d)};
-    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit(d)}};
-    d.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{
-      const k=b.dataset.pk;
-      if(k==='deg'){
-        PC.deg=!PC.deg;
-        b.textContent=PC.deg?'DEG':'RAD';
-        const ml=d.querySelector('#pcalc-mode');if(ml)ml.textContent=PC.deg?'DEG':'RAD';
-        PC.justEq=false;paintPrev(d);return;
-      }
-      if(k==='C'){PC.expr='';PC.justEq=false;inp.value='';paintPrev(d);return}
-      if(k==='DEL'){PC.expr=PC.expr.slice(0,-1);PC.justEq=false;inp.value=PC.expr;paintPrev(d);return}
-      if(k==='='){commit(d);return}
-      if(k==='inv'){
-        PC.expr=PC.expr?`1/(${PC.expr})`:'1/(';
-        PC.justEq=false;inp.value=PC.expr;paintPrev(d);return;
-      }
-      const isOp=/^[+\-−×÷^!%]$/.test(k)||k==='^2';
-      if(PC.justEq&&!isOp&&k!=='('&&k!==')')PC.expr='';
-      PC.justEq=false;
-      PC.expr+=k;
-      inp.value=PC.expr;
+      <div class="pcalc-tabs" role="tablist">
+        ${tabs.map(([k,l])=>`<button type="button" role="tab" aria-selected="${PC.tab===k}" class="pcalc-tab${PC.tab===k?' on':''}" data-ptab="${k}">${l}</button>`).join('')}
+      </div>
+      <div class="pcalc-body">${body}</div>`;
+
+    d.querySelectorAll('[data-ptab]').forEach(b=>b.onclick=()=>{PC.tab=b.dataset.ptab;renderDlg(d)});
+    d.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{if(b.dataset.cv&&b.dataset.cv!=='—')insertToExpr(b.dataset.cv,b.dataset.cl)});
+
+    if(PC.tab==='calc'){
+      const inp=d.querySelector('#pcalc-in');
+      inp.oninput=()=>{PC.expr=inp.value;PC.justEq=false;paintPrev(d)};
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit(d)}};
+      const cp=d.querySelector('#pcalc-copy');
+      if(cp)cp.onclick=()=>{const t=inp.value||String(PC.ans||'');if(t)navigator.clipboard?.writeText(t).then(()=>toast(en?'Copied ✓':'បានចម្លង ✓')).catch(()=>{})};
+      const fm=d.querySelector('#pcalc-fmt');
+      if(fm)fm.onclick=()=>{
+        const order=['NORM','SCI','ENG'];
+        PC.fmtMode=order[(order.indexOf(PC.fmtMode)+1)%3];
+        if(PC.justEq&&PC.ans)PC.expr=fmt(PC.ans);
+        renderDlg(d);
+      };
+      d.querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>{
+        const u=b.dataset.pu;
+        if(u==='shift'){PC.shift=!PC.shift;renderDlg(d);return}
+        if(u==='hist'){PC.showHist=!PC.showHist;renderDlg(d);return}
+        if(u==='mc'){PC.mem=0;toast(en?'Memory cleared':'បានសម្អាតអង្គចងចាំ');paintPrev(d);return}
+        if(u==='mr'){if(PC.justEq)PC.expr='';PC.justEq=false;PC.expr+='M';inp.value=PC.expr;paintPrev(d);return}
+        if(u==='mp'||u==='mm'){
+          const r=PC.expr?pcalcEval(PC.expr,PC.deg,PC.ans,PC.mem):{ok:true,val:PC.ans};
+          if(r.ok&&Number.isFinite(r.val)){PC.mem+=u==='mp'?r.val:-r.val;toast(`M = ${fmt(PC.mem,'NORM')}`);paintPrev(d)}
+        }
+      });
+      d.querySelectorAll('[data-hi]').forEach(b=>b.onclick=()=>{PC.expr=b.dataset.hi;PC.justEq=false;inp.value=PC.expr;paintPrev(d)});
+      d.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{
+        const k=b.dataset.pk;
+        if(k==='deg'){PC.deg=!PC.deg;b.textContent=PC.deg?'DEG':'RAD';const ml=d.querySelector('#pcalc-mode');if(ml)ml.textContent=PC.deg?'DEG':'RAD';PC.justEq=false;paintPrev(d);return}
+        if(k==='C'){PC.expr='';PC.justEq=false;inp.value='';paintPrev(d);return}
+        if(k==='DEL'){PC.expr=PC.expr.slice(0,-1);PC.justEq=false;inp.value=PC.expr;paintPrev(d);return}
+        if(k==='='){commit(d);return}
+        if(k==='inv'){PC.expr=PC.expr?`1/(${PC.expr})`:'1/(';PC.justEq=false;inp.value=PC.expr;paintPrev(d);return}
+        if(k==='ncr'){PC.expr=PC.expr?`C(${PC.expr},`:'C(';PC.justEq=false;inp.value=PC.expr;paintPrev(d);return}
+        const isOp=/^[+\-−×÷^!%,E]$/.test(k)||k==='^2'||k==='^3';
+        if(PC.justEq&&!isOp&&k!=='('&&k!==')')PC.expr='';
+        PC.justEq=false;
+        PC.expr+=k;
+        inp.value=PC.expr;
+        paintPrev(d);
+      });
       paintPrev(d);
-    });
-    paintPrev(d);
+    }else if(PC.tab==='const'){
+      d.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{PC.cCat=b.dataset.cc;renderDlg(d)});
+    }else if(PC.tab==='ph'){
+      d.querySelectorAll('[data-phm]').forEach(b=>b.onclick=()=>{PC.phMode=b.dataset.phm;renderDlg(d)});
+      const pi=d.querySelector('#pcalc-ph-in');
+      if(pi){pi.oninput=()=>{PC.phVal=pi.value;const pos=pi.selectionStart;renderDlg(d);const ni=d.querySelector('#pcalc-ph-in');if(ni){ni.focus();try{ni.setSelectionRange(pos,pos)}catch(e){}}}}
+    }else if(PC.tab==='unit'){
+      d.querySelectorAll('[data-uc]').forEach(b=>b.onclick=()=>{PC.uCat=b.dataset.uc;PC.uFrom=UCATS[PC.uCat].def[0];PC.uTo=UCATS[PC.uCat].def[1];renderDlg(d)});
+      const uf=d.querySelector('#pcalc-uf'),ut=d.querySelector('#pcalc-ut'),uv=d.querySelector('#pcalc-uv'),sw=d.querySelector('#pcalc-uswap');
+      const updU=()=>{
+        const o=d.querySelector('#pcalc-uout');if(!o)return;
+        const num=Number(PC.uVal),val=Number.isFinite(num)?convVal(PC.uCat,num,PC.uFrom,PC.uTo):NaN,s=fmtPlain(val);
+        o.dataset.cv=s;o.dataset.cl=`${PC.uVal} ${PC.uFrom} = ${s} ${PC.uTo}`;
+        const b=o.querySelector('b'),sm=o.querySelector('small');
+        if(b)b.textContent=s;if(sm)sm.textContent=`${PC.uFrom} → ${PC.uTo} (${en?'tap to use in Calc':'ចុចដើម្បីប្រើក្នុង Calc'})`;
+      };
+      if(uf)uf.onchange=()=>{PC.uFrom=uf.value;updU()};
+      if(ut)ut.onchange=()=>{PC.uTo=ut.value;updU()};
+      if(uv)uv.oninput=()=>{PC.uVal=uv.value;updU()};
+      if(sw)sw.onclick=()=>{const t=PC.uFrom;PC.uFrom=PC.uTo;PC.uTo=t;renderDlg(d)};
+    }else if(PC.tab==='dna'){
+      const dm=d.querySelector('#pcalc-dm'),dt=d.querySelector('#pcalc-dt'),ds=d.querySelector('#pcalc-ds'),dv=d.querySelector('#pcalc-dv');
+      if(dm)dm.onchange=()=>{PC.dnaMode=dm.value;renderDlg(d)};
+      if(ds)ds.onchange=()=>{PC.dnaSub=ds.value;renderDlg(d)};
+      if(dt)dt.oninput=()=>{PC.dnaTotal=dt.value;const pos=dt.selectionStart;renderDlg(d);const n=d.querySelector('#pcalc-dt');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
+      if(dv)dv.oninput=()=>{PC.dnaSubVal=dv.value;const pos=dv.selectionStart;renderDlg(d);const n=d.querySelector('#pcalc-dv');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
+    }
   }
 
-  window.pcalcFabHTML=()=>`<button type="button" data-a="pcalc" class="calc-fab" title="${uiLang()=='en'?'Calculator':'ម៉ាស៊ីនគិតលេខ'}" aria-label="${uiLang()=='en'?'Open calculator':'បើកម៉ាស៊ីនគិតលេខ'}">${ICON_SVG}</button>`;
-  window.openPracCalc=()=>{
+  window.pcalcFabHTML=()=>`<button type="button" data-a="pcalc" class="calc-fab" title="${uiLang()=='en'?'Scientific Calculator':'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}" aria-label="${uiLang()=='en'?'Open calculator':'បើកម៉ាស៊ីនគិតលេខ'}">${ICON_SVG}</button>`;
+  window.openPracCalc=ctx=>{
+    const sk=ctx||(typeof view=='string'&&['phys','chem','bio','earth','math'].includes(view)?view:'');
+    if(['phys','chem','bio','earth'].includes(sk))PC.cCat=sk;
     const d=ensureDlg();
     renderDlg(d);
     if(!d.open)d.showModal();
   };
-  A.pcalc=()=>window.openPracCalc();
+  A.pcalc=v=>window.openPracCalc(v);
   document.addEventListener('click',e=>{
     const b=e.target&&e.target.closest&&e.target.closest('[data-a="pcalc"]');
     if(!b)return;
     e.preventDefault();
     e.stopPropagation();
-    window.openPracCalc();
+    window.openPracCalc(b.dataset.v);
   },true);
   window.__pcalcEval=pcalcEval;
+  window.__pcalcMeta={CONSTS,convVal,calcPH,calcDNA};
 })();
 
 
