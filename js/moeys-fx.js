@@ -611,7 +611,7 @@ document.addEventListener('pointerdown',e=>{
 },{passive:true});
 
 // 2. Specular Pointer Spotlight Sheen on Glass Cards (desktop hover, rAF-throttled)
-let _spotRaf=0,_spotE=null;
+let _spotRaf=0,_spotE=null,_spotCard=null;
 document.addEventListener('pointermove',e=>{
   if(REDUCED_MOTION()||e.pointerType=='touch')return;
   _spotE=e;
@@ -623,7 +623,7 @@ document.addEventListener('pointermove',e=>{
     const card=ev.target?.closest?.('.glass');
     if(!card)return;
     const r=card.getBoundingClientRect();
-    card.classList.add('spot');
+    if(card!==_spotCard){_spotCard=card;card.classList.add('spot')}
     card.style.setProperty('--mx',(ev.clientX-r.left)+'px');
     card.style.setProperty('--my',(ev.clientY-r.top)+'px');
   });

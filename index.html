@@ -41,16 +41,16 @@ tailwind.config={
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<link rel="stylesheet" href="styles.css?v=179">
-<link rel="preload" as="script" href="js/core.js?v=179">
-<link rel="preload" as="script" href="js/files-notes.js?v=179">
-<link rel="preload" as="script" href="js/ai-engine.js?v=179">
-<link rel="preload" as="script" href="js/math-studio.js?v=179">
-<link rel="preload" as="script" href="js/tutor-study.js?v=179">
-<link rel="preload" as="script" href="js/sci-calc.js?v=179">
-<link rel="preload" as="script" href="js/quiz-practice.js?v=179">
-<link rel="preload" as="script" href="js/moeys-fx.js?v=179">
-<link rel="preload" as="script" href="js/study-music.js?v=179">
+<link rel="stylesheet" href="styles.css?v=180">
+<link rel="preload" as="script" href="js/core.js?v=180">
+<link rel="preload" as="script" href="js/files-notes.js?v=180">
+<link rel="preload" as="script" href="js/ai-engine.js?v=180">
+<link rel="preload" as="script" href="js/math-studio.js?v=180">
+<link rel="preload" as="script" href="js/tutor-study.js?v=180">
+<link rel="preload" as="script" href="js/sci-calc.js?v=180">
+<link rel="preload" as="script" href="js/quiz-practice.js?v=180">
+<link rel="preload" as="script" href="js/moeys-fx.js?v=180">
+<link rel="preload" as="script" href="js/study-music.js?v=180">
 </head>
 <body class="font-sans selection:bg-blue-500/30">
 <div class="orb" style="width:480px;height:480px;color:#3b82f6;top:-160px;left:-140px"></div>
@@ -86,7 +86,7 @@ tailwind.config={
         <div class="text-sm leading-none whitespace-nowrap">NGS-HUB</div>
         <span class="block text-[10px] font-normal text-slate-400 mt-1 truncate">ថ្នាក់រៀន</span>
       </div>
-      <div class="ml-auto flex items-center gap-1 shrink-0"><button id="mus-hdr" type="button" class="thm sfx-btn mus-hdr-btn no-print" style="width:2rem;height:2rem" data-a="musicMiniToggle" aria-label="តន្ត្រីសិក្សា" title="តន្ត្រីសិក្សា"><i class="fa-solid fa-music text-xs"></i><span class="mus-dot" aria-hidden="true"></span></button><button id="sfx" class="thm sfx-btn" style="width:2rem;height:2rem" aria-label="សំឡេងបែបផែន" title="សំឡេងបែបផែន (បើក / បិទ)"><i data-sfxicon class="fa-solid fa-volume-high text-xs"></i></button><button id="lng" class="thm text-[11px] font-bold px-1.5" style="width:auto;height:2rem" aria-label="ភាសា" title="ភាសា">KH</button><button id="thm" class="thm" style="width:2rem;height:2rem" aria-label="ប្តូរពន្លឺ / ងងឹត" title="ពន្លឺ / ងងឹត"><i data-themeicon class="fa-solid fa-sun text-xs"></i></button></div>
+      <div class="ml-auto flex items-center gap-1 shrink-0"><button id="mus-hdr" type="button" class="thm sfx-btn mus-hdr-btn no-print" style="width:2rem;height:2rem" data-a="musicMiniToggle" aria-label="តន្ត្រីសិក្សា" title="តន្ត្រីសិក្សា"><i class="fa-solid fa-music text-xs"></i><span class="mus-dot" aria-hidden="true"></span></button><button id="lng" class="thm text-[11px] font-bold px-1.5" style="width:auto;height:2rem" aria-label="ភាសា" title="ភាសា">KH</button><button id="thm" class="thm" style="width:2rem;height:2rem" aria-label="ប្តូរពន្លឺ / ងងឹត" title="ពន្លឺ / ងងឹត"><i data-themeicon class="fa-solid fa-sun text-xs"></i></button></div>
     </div>
     <nav id="nav" class="p-2.5 space-y-1 overflow-y-auto flex-1 noscroll"></nav>
     <button id="prof" class="mx-2.5 mt-2 p-2.5 rounded-xl flex items-center gap-2.5 text-left hover:bg-slate-800/70 transition"></button>
@@ -102,7 +102,6 @@ tailwind.config={
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button id="mus-hdr2" type="button" class="thm sfx-btn mus-hdr-btn no-print" style="width:2rem;height:2rem" data-a="musicMiniToggle" aria-label="តន្ត្រីសិក្សា" title="តន្ត្រីសិក្សា"><i class="fa-solid fa-music text-xs"></i><span class="mus-dot" aria-hidden="true"></span></button>
-        <button id="sfx2" class="thm sfx-btn" style="width:2rem;height:2rem" aria-label="សំឡេងបែបផែន" title="សំឡេងបែបផែន"><i data-sfxicon class="fa-solid fa-volume-high text-xs"></i></button>
         <button id="lng2" class="thm text-[11px] font-bold px-2" style="height:2rem;width:auto" aria-label="ភាសា">KH</button>
         <button id="thm2" class="thm" style="width:2rem;height:2rem" aria-label="ប្តូរពន្លឺ / ងងឹត"><i data-themeicon class="fa-solid fa-sun text-sm"></i></button>
         <button id="mprof" class="flex items-center justify-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-full shrink-0" aria-label="ប្រវត្តិរូប" title="ប្រវត្តិរូប">
@@ -127,6 +126,6 @@ tailwind.config={
 <div id="toast" class="hide fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 glass rounded-full px-4 py-2 text-sm font-medium shadow-xl" style="z-index:95"></div>
 <div id="jobdock" aria-live="polite"></div>
 
-<script type="module" src="js/boot.js?v=179"></script>
+<script type="module" src="js/boot.js?v=180"></script>
 </body>
 </html>

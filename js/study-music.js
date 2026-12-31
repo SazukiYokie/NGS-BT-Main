@@ -909,12 +909,21 @@
     return !!(el && !el.classList.contains('hide'));
   }
 
+  let lastCompact = null;
+  let lastOverlay = null;
   function syncCompactMode() {
     if (typeof document === 'undefined' || !document.body) return;
     const isAiFs = document.body.classList.contains('ai-fs');
     const hasOverlay = isVisibleOverlay('gqv') || isVisibleOverlay('qzv') || isVisibleOverlay('wsv');
-    document.body.classList.toggle('mus-compact', isAiFs || hasOverlay);
-    document.body.classList.toggle('mus-overlay', hasOverlay);
+    const compact = isAiFs || hasOverlay;
+    if (compact !== lastCompact) {
+      lastCompact = compact;
+      document.body.classList.toggle('mus-compact', compact);
+    }
+    if (hasOverlay !== lastOverlay) {
+      lastOverlay = hasOverlay;
+      document.body.classList.toggle('mus-overlay', hasOverlay);
+    }
   }
 
   function ensurePersistentEls() {
@@ -1213,9 +1222,6 @@
             <input id="mus-title" type="text" maxlength="120" class="inp sm:col-span-3 text-xs" placeholder="${en ? 'Title (optional)' : 'ចំណងជើង (មិនបង្ខំ)'}">
             <button type="button" data-a="musicAddLink" class="btn sm:col-span-2 text-xs justify-center"><i class="fa-solid fa-plus"></i><span>${en ? 'Save' : 'រក្សាទុក'}</span></button>
           </div>
-          <p class="mus-note"><i class="fa-solid fa-circle-info mr-1.5 text-sky-400"></i>${en
-            ? 'Spotify plays full tracks when signed into Spotify in your browser (otherwise 30s preview); Spotify & YouTube require internet.'
-            : 'Spotify ចាក់បានពេញបទពេលបានចូលគណនី Spotify ក្នុងកម្មវិធីរុករក (បើមិនដូច្នោះទេ ចាក់បានតែ ៣០ វិនាទី) ហើយ Spotify និង YouTube ត្រូវការអ៊ីនធឺណិត។'}</p>
         </div>
         ${state.links.length ? `
           <div class="space-y-2">
@@ -1238,11 +1244,7 @@
                   </div>
                 </div>`;
             }).join('')}
-          </div>`
-          : `<div class="glass-soft p-6 text-center text-xs text-slate-400 space-y-2">
-              <div class="text-2xl opacity-60"><i class="fa-solid fa-compact-disc"></i></div>
-              <p>${en ? 'No saved links yet — paste a Spotify or YouTube link above to listen while studying.' : 'មិនទាន់មានតំណដែលបានរក្សាទុកទេ — បិទភ្ជាប់តំណ Spotify ឬ YouTube ខាងលើដើម្បីស្ដាប់ពេលសិក្សា។'}</p>
-            </div>`}
+          </div>` : ''}
       </div>`;
 
     main.innerHTML = `
@@ -1257,7 +1259,6 @@
               <p class="text-xs text-slate-400 truncate">${en ? 'Focus sounds and music for deep study' : 'សំឡេងផ្ចង់អារម្មណ៍ និងតន្ត្រីសម្រាប់ការសិក្សា'}</p>
             </div>
           </div>
-          <span class="mus-tm-pill ${remTxt ? '' : 'hide'}" data-mus-timer>${safeEsc(remTxt)}</span>
         </div>
 
         <div class="glass mus-hero p-4 sm:p-5 space-y-4">
@@ -1284,20 +1285,6 @@
             <span class="text-xs text-slate-400 font-semibold shrink-0"><i class="fa-solid fa-sliders mr-1.5 text-pink-400"></i>${en ? 'Master Volume' : 'កម្រិតសំឡេងរួម'}</span>
             <input id="mus-master-vol" type="range" class="mus-range flex-1" min="0" max="100" value="${masterPct}" aria-label="${en ? 'Master Volume' : 'កម្រិតសំឡេងរួម'}">
             <span id="mus-master-pct" class="mus-vol-pct tabular-nums">${masterPct}%</span>
-          </div>
-
-          <div class="mus-timer-bar">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-bold text-slate-300"><i class="fa-solid fa-moon text-indigo-400 mr-1.5"></i>${en ? 'Sleep Timer' : 'កម្មវិធីកំណត់ម៉ោងផ្អាក'}</span>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                ${PRESET_MINS.map(m => `<button type="button" data-a="musicTimerPreset" data-v="${m}" class="mus-tchip ${rt.timerEnd && state.timerPreset === m ? 'on' : ''}">${en ? `${m}m` : `${m} នាទី`}</button>`).join('')}
-                <div class="mus-tcustom">
-                  <input id="mus-tm-in" type="number" min="1" max="240" value="${state.timerPreset}" class="mus-tinp" aria-label="${en ? 'Custom minutes' : 'នាទីកំណត់ផ្ទាល់ខ្លួន'}">
-                  <button type="button" data-a="musicTimerSet" class="mus-tchip set">${en ? 'Set' : 'កំណត់'}</button>
-                </div>
-                ${rt.timerEnd ? `<button type="button" data-a="musicTimerClear" class="mus-tchip clr"><i class="fa-solid fa-xmark"></i><span>${en ? 'Clear' : 'លុប'}</span></button>` : ''}
-              </div>
-            </div>
           </div>
         </div>
 
