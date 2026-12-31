@@ -1795,7 +1795,7 @@ function trE(t){
   return r===undefined?t:lead+r+trail;
 }
 const ENSCOPE='#app,#auth,#fv,#aiv,#mde,#lp-m,#mk-m,#src-m,#moeys-m,#khe-m,#qzv,#wsv,#gqv,#bm-m,#qr-m,#toast,#jobdock,#rules-m,#share-m,#wsb-m,#qzm-m,#lkm-m,#vz-m,#aiform-m,#aiterms-m,#aith-m';
-const ENSKIP_SEL='.md,.noen,.qq,.gqq,.qo,.gqo,.katex,.katex-display,.rpl-ink,.mus-vol-pct,.pcalc-num,.pcalc-in,.pcalc-prev,#toast,svg,script,style,canvas,code,pre';
+const ENSKIP_SEL='.md,.noen,.qq,.gqq,.qo,.gqo,.katex,.katex-display,.rpl-ink,.pcalc-num,.pcalc-in,.pcalc-prev,#toast,svg,script,style,canvas,code,pre';
 const enSkip=el=>!el||!!el.closest(ENSKIP_SEL);
 function enApply(root){
   if(!isEN()||!root||root.nodeType!=1||enSkip(root))return;

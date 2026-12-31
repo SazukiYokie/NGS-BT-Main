@@ -190,7 +190,6 @@ function nav(){
     ['allhw',_en?'Homework':'កិច្ចការ','fa-list-check','#fb923c'],
     ['vault',_en?'Files':'ឯកសារ','fa-folder-open','#facc15'],
     ['practice',_en?'Practice':'ហ្វឹកហាត់','fa-graduation-cap','#818cf8'],
-    ['music',_en?'Music':'តន្ត្រី','fa-music','#ec4899'],
     ['report',_en?'Report':'របាយការណ៍','fa-chart-simple','#f472b6'],
     ['friends',_en?'Class':'ថ្នាក់រៀន','fa-users','#34d399']
   ];
@@ -792,7 +791,6 @@ function render(){
   hshChk();
   const isAiFs=!!subj(view)&&tab=='ai';
   document.body.classList.toggle('ai-fs',isAiFs);
-  if(window.MUSIC&&typeof window.MUSIC.syncUI==='function')window.MUSIC.syncUI();
   if(view=='dash')return dash();
   if(view=='profile')return profile();
   if(view=='report')return report();
@@ -801,7 +799,6 @@ function render(){
   if(view=='sched')return sched();
   if(view=='srch')return srch();
   if(view=='friends')return friends();
-  if(view=='music')return typeof musicView==='function'?musicView():'';
   const s=subj(view),EN=isEN();$('#ttl').textContent=EN?s[2]:s[1];
   if(tab=='ai')return ai();
   const d=sd(s[0]);

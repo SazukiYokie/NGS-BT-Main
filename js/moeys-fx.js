@@ -596,7 +596,7 @@ document.addEventListener('pointerdown',e=>{
   LAST_PT={x:e.clientX,y:e.clientY};
   const el=e.target.closest('.btn,.tab,.qo,.gqo,.rchip,.seg,.chip,button.glass,.sc,#nav button,#bnav button');
   if(!el||el.disabled||el.classList.contains('sc-ro'))return;
-  if(!el.matches('.qo,.gqo,#sfx,#sfx2,#mus-hdr,#mus-hdr2,#thm,#thm2,#nav button,#bnav button,[data-a="flip"],[data-a="cyes"],[data-a="cno"]'))SFX.play('tap');
+  if(!el.matches('.qo,.gqo,#sfx,#sfx2,#thm,#thm2,#nav button,#bnav button,[data-a="flip"],[data-a="cyes"],[data-a="cno"]'))SFX.play('tap');
   if(REDUCED_MOTION())return;
   const r=el.getBoundingClientRect(),sz=Math.max(r.width,r.height);
   if(sz<=0)return;
