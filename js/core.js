@@ -190,6 +190,7 @@ function nav(){
     ['allhw',_en?'Homework':'កិច្ចការ','fa-list-check','#fb923c'],
     ['vault',_en?'Files':'ឯកសារ','fa-folder-open','#facc15'],
     ['practice',_en?'Practice':'ហ្វឹកហាត់','fa-graduation-cap','#818cf8'],
+    ['music',_en?'Music':'តន្ត្រី','fa-music','#ec4899'],
     ['report',_en?'Report':'របាយការណ៍','fa-chart-simple','#f472b6'],
     ['friends',_en?'Class':'ថ្នាក់រៀន','fa-users','#34d399']
   ];
@@ -791,6 +792,7 @@ function render(){
   hshChk();
   const isAiFs=!!subj(view)&&tab=='ai';
   document.body.classList.toggle('ai-fs',isAiFs);
+  if(window.MUSIC&&typeof window.MUSIC.syncUI==='function')window.MUSIC.syncUI();
   if(view=='dash')return dash();
   if(view=='profile')return profile();
   if(view=='report')return report();
@@ -799,6 +801,7 @@ function render(){
   if(view=='sched')return sched();
   if(view=='srch')return srch();
   if(view=='friends')return friends();
+  if(view=='music')return typeof musicView==='function'?musicView():'';
   const s=subj(view),EN=isEN();$('#ttl').textContent=EN?s[2]:s[1];
   if(tab=='ai')return ai();
   const d=sd(s[0]);
@@ -808,7 +811,7 @@ function render(){
         <div class="w-11 h-11 rounded-2xl flex items-center justify-center shadow shrink-0" style="background:${s[4]}28;color:${s[4]};border:1px solid ${s[4]}55"><i class="fa-solid ${s[3]} text-lg"></i></div>
         <div class="min-w-0"><h2 class="font-extrabold text-xl leading-tight truncate">${EN?s[2]:s[1]}</h2><p class="text-xs text-slate-400 truncate">${EN?(s[1]+' · Grade 12 · ⏱ '+Math.round(d.log?.[today()]||0)+' min today'):`${s[2]} · ថ្នាក់រៀន · ⏱ ${Math.round(d.log?.[today()]||0)} នាទីថ្ងៃនេះ`}</p></div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">${(SCI.has(s[0])||s[0]=='earth')?`<button type="button" data-a="pcalc" data-v="${s[0]}" class="wib" style="background:#0b62e8;color:#fff;border-color:rgba(255,255,255,.18)" title="${EN?'Scientific Calculator':'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}" aria-label="${EN?'Open scientific calculator':'បើកម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}"><i class="fa-solid fa-calculator text-xs"></i></button>`:''}<button data-t="ai" class="chip shrink-0 flex items-center gap-1.5 font-bold" style="color:${s[4]};border-color:color-mix(in srgb,${s[4]} 36%,transparent);background:color-mix(in srgb,${s[4]} 12%,transparent)"><i class="fa-solid fa-wand-magic-sparkles"></i>${EN?'Ask AI tutor':'សួរគ្រូ AI'}</button></div>
+      <div class="flex items-center gap-1.5 shrink-0">${SCI.has(s[0])?`<button type="button" data-a="pcalc" data-v="${s[0]}" class="wib" style="background:#0b62e8;color:#fff;border-color:rgba(255,255,255,.18)" title="${EN?'Scientific Calculator':'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}" aria-label="${EN?'Open scientific calculator':'បើកម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}"><i class="fa-solid fa-calculator text-xs"></i></button>`:''}<button data-t="ai" class="chip shrink-0 flex items-center gap-1.5 font-bold" style="color:${s[4]};border-color:color-mix(in srgb,${s[4]} 36%,transparent);background:color-mix(in srgb,${s[4]} 12%,transparent)"><i class="fa-solid fa-wand-magic-sparkles"></i>${EN?'Ask AI tutor':'សួរគ្រូ AI'}</button></div>
     </div>
     <div class="tabs" role="tablist">${(()=>{if(tab=='cards'&&view=='math')tab='graph';else if(tab=='graph'&&view!='math')tab='cards';if((tab=='form'&&!SCI.has(view))||(tab=='terms'&&SCI.has(view)))tab='files';return T.filter(t=>t[0]=='ai'?false:t[0]=='form'?SCI.has(view):t[0]=='terms'?!SCI.has(view):t[0]=='graph'?view=='math':t[0]=='cards'?view!='math':true)})().map(([k,kh,en,i])=>`<button data-t="${k}" role="tab" aria-selected="${tab==k?'true':'false'}" class="tab ${tab==k?'on':''}"><i class="fa-solid ${i}"></i><span class="block leading-tight mt-0.5">${k=='terms'?ktm(view).n:EN?en:kh}</span></button>`).join('')}</div>
     <div id="pane" class="glass p-4 md:p-5"></div>

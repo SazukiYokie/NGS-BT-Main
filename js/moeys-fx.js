@@ -285,11 +285,11 @@ Write Part ${i+1} of ${N}: "${p.t}" worth EXACTLY ${p.pts} points. Requirement: 
 Q: <complete official exam problem strictly from the uploaded lesson with clear sub-parts each on its own line starting with ${pl}>
 PTS: ${p.pts}
 LINES: <6 to 10>
-HINT: <1 concise starting clue without revealing the answer>
+HINT: <direct solving clue for THIS problem — exact formula/law || first step to start, WITHOUT revealing the answer; NEVER say check/review the lesson; plain Unicode math ONLY, ZERO LaTeX>
 RUBRIC: <concise MoEYS marking scheme summing strictly to ${p.pts} pts — put each sub-part on its own line in format: ក. (X ពិន្ទុ)៖ ជំហាន១ (២) · ជំហាន២ (៣)>
 ANS: <complete step-by-step official model solution matching the rubric>
 WHY: <one short sentence explaining the key lesson concept tested>
-Replace each <…> with real content. `+(k=='eng'?'Write in clear English.':'Write 100% pure Khmer (NO English words in brackets; only standard math/chem symbols and SI units).')+' '+(sci?MATHF+' ':'')+LQ(k);
+Replace each <…> with real content. `+(k=='eng'?'Write in clear English.':'Write 100% pure Khmer (NO English words in brackets; only standard math/chem symbols and SI units).')+' '+(sci?MATHF+' ':'')+'HINT RULE: In HINT: lines ONLY, NEVER use LaTeX ($, $$, \\frac, \\sqrt, \\mathrm, \\times) — write plain Unicode math only (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, Δ, π; for Physics pressure use 1 atm = 10⁵ Pa), use || for a clean 2-line break when helpful, and NEVER tell the student to check back or review the lesson. '+LQ(k);
       const promptUser=`Generate Official MoEYS BacII Part ${i+1}/${N}: "${p.t}" (${p.pts} points)${top?` focusing on: ${top}`:''}.\nSTRICTLY USE ONLY THIS UPLOADED LESSON MATERIAL (do not add any un-uploaded chapters):\n"""${cx.slice(0,8200)}"""`;
       const r=await ask([{role:'system',content:promptSys},{role:'user',content:promptUser}],false,false,t=>parseWs(t,k).length>0,job.sig,{effort:'high',deep:1,mt:4800});
       if(job.cancelled)break;
@@ -596,7 +596,7 @@ document.addEventListener('pointerdown',e=>{
   LAST_PT={x:e.clientX,y:e.clientY};
   const el=e.target.closest('.btn,.tab,.qo,.gqo,.rchip,.seg,.chip,button.glass,.sc,#nav button,#bnav button');
   if(!el||el.disabled||el.classList.contains('sc-ro'))return;
-  if(!el.matches('.qo,.gqo,#sfx,#sfx2,#thm,#thm2,#nav button,#bnav button,[data-a="flip"],[data-a="cyes"],[data-a="cno"]'))SFX.play('tap');
+  if(!el.matches('.qo,.gqo,#sfx,#sfx2,#mus-hdr,#mus-hdr2,#thm,#thm2,#nav button,#bnav button,[data-a="flip"],[data-a="cyes"],[data-a="cno"]'))SFX.play('tap');
   if(REDUCED_MOTION())return;
   const r=el.getBoundingClientRect(),sz=Math.max(r.width,r.height);
   if(sz<=0)return;

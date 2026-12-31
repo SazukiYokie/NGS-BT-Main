@@ -1,6 +1,6 @@
-// ---------- SCIENTIFIC & STEM CALCULATOR (v177) ----------
-// Grade 12 Cambodian MoEYS Curriculum (Math · Physics · Chemistry · Biology · Earth & Space)
-// Zero eval / new Function · Textbook ×10ⁿ notation everywhere · Offline-ready · Pure API in window.NGSCalc
+// ---------- SCIENTIFIC & STEM CALCULATOR (v179) ----------
+// Grade 12 Cambodian MoEYS Curriculum (Math · Physics · Chemistry · Biology)
+// Zero eval / new Function · Zero native <select> · 1 atm = 10⁵ Pa · Textbook ×10ⁿ everywhere · Pure API in window.NGSCalc
 (()=>{
   const ROOT = typeof window !== 'undefined' ? window : globalThis;
   const HAS_DOM = typeof document !== 'undefined';
@@ -96,14 +96,16 @@
   const fmtDisp = (v, mode = 'NORM') => mode === 'SCI' ? fmtSciText(v, 6, 'SCI') : mode === 'ENG' ? fmtSciText(v, 6, 'ENG') : fmtSciText(v, 10, 'NORM');
   const fmtExpr = (v, sig = 6) => fmtSciText(v, sig, 'expr');
 
-  // Safe HTML formatter for crisp scientific notation (escapes first, renders real <sup> with tight spacing)
+  // Safe HTML formatter for crisp scientific notation (escapes first, renders real <sup> and clean <br> line breaks)
   const sciHTML = raw => {
     const safe = hEsc(String(raw ?? ''));
     const unsup = s => s.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => UNSUP_MAP[c] ?? c).replace(/-/g, '−');
     return safe
       .replace(/(-?\d+(?:\.\d+)?)\s*×\s*10\^\(([+-]?\d+)\)/g, (_, m, e) => `<span class="pcalc-num">${m.replace(/-/g, '−')}×10<sup>${e.replace(/^\+/, '').replace(/-/g, '−')}</sup></span>`)
       .replace(/(-?\d+(?:\.\d+)?)\s*×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, m, e) => `<span class="pcalc-num">${m.replace(/-/g, '−')}×10<sup>${unsup(e)}</sup></span>`)
-      .replace(/(^|[\s(=])10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, p, e) => `${p}<span class="pcalc-num">10<sup>${unsup(e)}</sup></span>`);
+      .replace(/(^|[\s(=])10\^\(([+-]?\d+)\)/g, (_, p, e) => `${p}<span class="pcalc-num">10<sup>${e.replace(/^\+/, '').replace(/-/g, '−')}</sup></span>`)
+      .replace(/(^|[\s(=])10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, p, e) => `${p}<span class="pcalc-num">10<sup>${unsup(e)}</sup></span>`)
+      .replace(/\n/g, '<br>');
   };
 
   // ---- Combinatorics & Factorial ----
@@ -293,7 +295,8 @@
     ['k_B', '1.38 × 10⁻²³', '1.38×10^(-23)', 'J/K', 'Boltzmann constant', 'ថេរបុលស្មាន់', 'phys'],
     ['N_A', '6.022 × 10²³', '6.022×10^(23)', 'mol⁻¹', 'Avogadro constant', 'ចំនួនអាវ៉ូកាដ្រូ', 'phys'],
     ['V_mol', '22.4', '22.4', 'L/mol', 'Molar volume (STP)', 'មាឌម៉ូល (STP)', 'phys'],
-    ['1 atm', '1.013 × 10⁵', '1.013×10^(5)', 'Pa', '1 atm in Pa', '1 atm ជា Pa', 'phys'],
+    ['1 atm', '10⁵', '10^(5)', 'Pa', '1 atm in Pa', '1 atm ជា Pa', 'phys'],
+    ['c', '3 × 10⁸', '3×10^(8)', 'm/s', 'Speed of light', 'ល្បឿនពន្លឺ', 'phys'],
     ['1 atm', '760', '760', 'mmHg', '1 atm in mmHg / Torr', '1 atm ជា mmHg/Torr', 'phys'],
     ['T₀', '273', '273', 'K', '0 °C in K (T = t + 273)', 'T(K) = t(°C) + 273', 'phys'],
     ['c_water', '4200', '4200', 'J/(kg·K)', 'Specific heat of water', 'កម្ដៅម៉ាសទឹក', 'phys'],
@@ -331,18 +334,7 @@
     ['m_DNA (2n)', '7.3 × 10⁻¹²', '7.3×10^(-12)', 'g', 'Human somatic DNA mass', 'ម៉ាស ADN កោសិកាលូតលាស់', 'bio'],
     ['m_DNA (n)', '3.65 × 10⁻¹²', '3.65×10^(-12)', 'g', 'Human gamete DNA mass', 'ម៉ាស ADN កាម៉ែត', 'bio'],
     ['M_nucl*', '300', '300', 'g/mol', 'Avg nucleotide mass (est.)', 'ម៉ាសមធ្យម ១ នុយក្លេអូទីត*', 'bio'],
-    ['M_aa*', '110', '110', 'g/mol', 'Avg amino acid mass (est.)', 'ម៉ាសមធ្យមអាស៊ីតអាមីណេ*', 'bio'],
-    // Earth / Astronomy (#10)
-    ['G', '6.67 × 10⁻¹¹', '6.67×10^(-11)', 'N·m²/kg²', 'Newton gravitation const', 'ថេរទំនាញសកល', 'earth'],
-    ['c', '3 × 10⁸', '3×10^(8)', 'm/s', 'Speed of light', 'ល្បឿនពន្លឺ', 'earth'],
-    ['1 AU', '1.5 × 10⁸', '1.5×10^(8)', 'km', 'Astronomical Unit (150×10⁶ km)', 'ខ្នាតតារាសាស្ត្រ (AU)', 'earth'],
-    ['1 AU', '8.3', '8.3', 'light-min', 'Earth–Sun light-time', 'ចម្ងាយពន្លឺ 1 AU', 'earth'],
-    ['1 light-min', '1.8 × 10⁷', '1.8×10^(7)', 'km', '1 light-minute (18×10⁶ km)', '១ នាទីពន្លឺ', 'earth'],
-    ['M_Earth', '5.97 × 10²⁴', '5.97×10^(24)', 'kg', 'Mass of Earth', 'ម៉ាសផែនដី', 'earth'],
-    ['R_Earth', '6.37 × 10⁶', '6.37×10^(6)', 'm', 'Radius of Earth', 'កាំផែនដី', 'earth'],
-    ['g_Earth', '9.81', '9.81', 'm/s²', 'Earth surface gravity', 'ទំនាញផ្ទៃផែនដី', 'earth'],
-    ['ε_Earth', '23.5', '23.5', '°', 'Earth axial tilt (23°27′)', 'លំអៀងអ័ក្សផែនដី', 'earth'],
-    ['φ_PP', '11.5', '11.5', '° N', 'Phnom Penh latitude', 'រយៈទទឹងភ្នំពេញ', 'earth']
+    ['M_aa*', '110', '110', 'g/mol', 'Avg amino acid mass (est.)', 'ម៉ាសមធ្យមអាស៊ីតអាមីណេ*', 'bio']
   ];
 
   // ---- EXACT DRIVE ATOMIC MASSES (Ch.2 table + nonmetals from #8) ----
@@ -404,53 +396,16 @@
     GGU: 'Gly', GGC: 'Gly', GGA: 'Gly', GGG: 'Gly'
   };
 
-  // ---- Earth Ch.1 & Ch.2 Reference Tables (#6 & #10) ----
-  const MOHS_SCALE = [
-    [1, 'Talc', 'ថក', 'Scratched easily by fingernail', 'ក្រចកកោសបានងាយ'],
-    [2, 'Gypsum', 'ម្នាងសិលា', 'Scratched by fingernail', 'ក្រចកកោសបាន'],
-    [3, 'Calcite', 'កាល់ស៊ីត', 'Scratched by copper coin', 'កាក់ទង់ដែងកោសបាន'],
-    [4, 'Fluorite', 'ភ្លុយអរីត', 'Scratched easily by steel knife', 'កាំបិតដែកកោសបានងាយ'],
-    [5, 'Apatite', 'អាប៉ាទិត', 'Scratched by steel knife (hard)', 'កាំបិតដែកកោសបាន (ប្រឹង)'],
-    [6, 'Feldspar', 'ផែលស្ប៉ាត', 'Scratches glass', 'កោសកញ្ចក់បាន'],
-    [7, 'Quartz', 'ក្វាត', 'Scratches steel & glass easily', 'កោសដែក និងកញ្ចក់បានងាយ'],
-    [8, 'Topaz', 'ពេជ្រពណ៌លឿង', 'Scratches quartz', 'កោសក្វាតបាន'],
-    [9, 'Corundum', 'កូរានដិម', 'Scratches topaz', 'កោសតូប៉ាសបាន'],
-    [10, 'Diamond', 'ពេជ្រ', 'Scratches all other minerals', 'កោសរ៉ែទាំងអស់បាន']
-  ];
-  const META_INDEX = [
-    ['Garnet', 'ហ្គាណែត', '700°C – 1,200°C', '25 – 60 km'],
-    ['Chlorite', 'ក្លរីត', '400°C', '4 – 32 km']
-  ];
-  const SOIL_SIZES = [
-    ['Sand', 'ដីខ្សាច់', '0.05 – 2.0 mm', 'Coarse / គ្រើម'],
-    ['Silt', 'ដីល្បាប់', '0.002 – 0.05 mm', 'Medium / ម៉ត់ល្មម'],
-    ['Clay', 'ដីឥដ្ឋ', '< 0.002 mm', 'Fine, sticky / ម៉ត់ ស្អិត']
-  ];
-  const SOLAR_SYSTEM = [
-    ['Moon', 'ព្រះច័ន្ទ', '—', '27d 8h', '27d 8h', '3,476', '3.34', '−170 to 134', '17%'],
-    ['Mercury', 'ពុធ', '3.2 min', '58d 16h', '88d', '4,879', '5.43', '−173 to 427', '38%'],
-    ['Venus', 'សុក្រ', '6.0 min', '243d (retro)', '224d 17h', '12,104', '5.24', '464', '91%'],
-    ['Earth', 'ផែនដី', '8.3 min', '23h 56m', '365d 6h', '12,756', '5.52', '−13 to 37', '100%'],
-    ['Mars', 'អង្គារ', '12.7 min', '24h 37m', '1y 322d', '6,794', '3.93', '−123 to 37', '38%'],
-    ['Jupiter', 'ព្រហស្បតិ៍', '43.3 min', '9h 56m', '11y 313d', '142,984', '1.33', '−153', '236%'],
-    ['Saturn', 'សៅរ៍', '1.3 hr', '10h 39m', '29y 155d', '120,536', '0.69', '−185', '92%'],
-    ['Uranus', 'អ៊ុយរ៉ានុស', '2.7 hr', '17h 14m (retro)', '83y 274d', '51,118', '1.27', '−214', '89%'],
-    ['Neptune*', 'ណិបទូន*', '4.2 hr', '16h 7m', '163y 265d', '49,528', '1.64', '−225', '112%'],
-    ['Pluto', 'ព្លុយតូ (dwarf)', '5.5 hr', '6d 9h (retro)', '248y', '2,390', '2.05', '−236', '6%']
-  ];
-
-  // ---- EXACT DRIVE UNIT CONVERTERS (T=t+273, 1 cal=4.2 J, 1 hp=750 W, 1 atm=1.013×10⁵ Pa=760 mmHg) ----
+  // ---- EXACT DRIVE UNIT CONVERTERS (T=t+273, 1 cal=4.2 J, 1 hp=750 W, 1 atm=10⁵ Pa=760 mmHg) ----
   const NA_STD = 6.022e23;
   const R_STD = 8.31;
   const KB_STD = 1.38e-23;
-  const G_STD = 6.67e-11;
-  const C_LIGHT = 3e8;
 
   const UCATS = {
     temp: { en: 'Temp', km: 'សីតុណ្ហភាព', def: ['°C', 'K'], temp: 1, u: { '°C': ['°C'], K: ['K (t+273)'], '°F': ['°F (ext.)'] } },
     press: {
       en: 'Pressure', km: 'សម្ពាធ', def: ['atm', 'Pa'],
-      u: { Pa: ['Pa', 1], kPa: ['kPa', 1e3], MPa: ['MPa', 1e6], bar: ['bar', 1e5], atm: ['atm', 101300], cmHg: ['cmHg', 101300 / 76], mmHg: ['mmHg / Torr', 101300 / 760] }
+      u: { Pa: ['Pa', 1], e5pa: ['10⁵ Pa', 1e5], kPa: ['kPa', 1e3], MPa: ['MPa', 1e6], bar: ['bar', 1e5], atm: ['atm', 1e5], cmHg: ['cmHg', 1e5 / 76], mmHg: ['mmHg / Torr', 1e5 / 760] }
     },
     energy: {
       en: 'Energy', km: 'ថាមពល', def: ['cal', 'J'],
@@ -466,7 +421,7 @@
     },
     length: {
       en: 'Length', km: 'ប្រវែង', def: ['nm', 'm'],
-      u: { nm: ['nm', 1e-9], 'Å': ['Å', 1e-10], 'µm': ['µm', 1e-6], mm: ['mm', 1e-3], cm: ['cm', 1e-2], dm: ['dm', 0.1], m: ['m', 1], km: ['km', 1e3], 'light-min': ['light-min (18×10⁶ km)', 1.8e10], AU: ['AU (150×10⁶ km)', 1.5e11] }
+      u: { nm: ['nm', 1e-9], 'Å': ['Å', 1e-10], 'µm': ['µm', 1e-6], mm: ['mm', 1e-3], cm: ['cm', 1e-2], dm: ['dm', 0.1], m: ['m', 1], km: ['km', 1e3] }
     },
     mass: { en: 'Mass', km: 'ម៉ាស', def: ['g', 'kg'], u: { mg: ['mg', 1e-6], g: ['g', 1e-3], kg: ['kg', 1], t: ['t', 1e3] } },
     speed: { en: 'Speed', km: 'ល្បឿន', def: ['km/h', 'm/s'], u: { 'cm/s': ['cm/s', 0.01], 'm/s': ['m/s', 1], 'km/h': ['km/h', 1 / 3.6] } },
@@ -550,7 +505,7 @@
     return { T_K: TK, Kav, Ktotal, v_rms, m0, Cv, Cp, gamma, speedStats };
   }
 
-  function solveThermoProcess({ process, mono = true, n = 1, T1 = 300, T2 = 300, P1 = 101300, P2 = 101300, V1 = 0.002, V2 = 0.004 }) {
+  function solveThermoProcess({ process, mono = true, n = 1, T1 = 300, T2 = 300, P1 = 1e5, P2 = 1e5, V1 = 0.002, V2 = 0.004 }) {
     const Cv = (mono ? 1.5 : 2.5) * R_STD;
     const gamma = (mono ? 5 / 3 : 7 / 5);
     let W = 0, dU = 0, Q = 0, Pavg = null;
@@ -1154,46 +1109,16 @@
     };
   }
 
-  // ---- PURE EARTH & ASTRONOMY SOLVERS (#10 & #6) ----
-  function calcSolarAltitude(latDeg, subsolarDeg) {
-    if (!Number.isFinite(latDeg) || !Number.isFinite(subsolarDeg)) return null;
-    const dPhi = Math.abs(latDeg - subsolarDeg);
-    return { dPhi, h: 90 - dPhi };
-  }
-  const calcInferiorDist = A_deg => (Number.isFinite(A_deg) ? Math.sin(A_deg * Math.PI / 180) : NaN);
-  function calcKepler(solve, val) {
-    if (!(val > 0)) return null;
-    if (solve === 'P') { const a = val; return { a, P: Math.sqrt(a * a * a) }; }
-    const P = val; return { P, a: Math.cbrt(P * P) };
-  }
-  function calcGravity({ m1 = 5.97e24, m2 = 1, D = 6.37e6 }) {
-    if (!(D > 0 && m1 >= 0 && m2 >= 0)) return null;
-    const g = (G_STD * m1) / (D * D);
-    const F = (G_STD * m1 * m2) / (D * D);
-    return { F, g };
-  }
-  const calcMassEnergy = m_kg => (Number.isFinite(m_kg) && m_kg >= 0 ? m_kg * C_LIGHT * C_LIGHT : NaN);
-  function convAstroDist(val, from = 'light-min') {
-    if (!Number.isFinite(val)) return null;
-    // Exact PDF conventions (#10): 1 AU = 8.3 light-min = 150×10⁶ km; 1 light-min = 18×10⁶ km
-    let au, lm, km;
-    if (from === 'light-min') { lm = val; au = val / 8.3; km = val * 18e6; }
-    else if (from === 'AU') { au = val; lm = val * 8.3; km = val * 150e6; }
-    else { km = val; lm = val / 18e6; au = val / 150e6; }
-    return { lm, au, km };
-  }
-
   // ---- Expose Pure API for Node Verification & Cross-Module Reuse ----
   const NGSCalc = {
     fmtSciText, fmtCalc, fmtPlain, fmtDisp, fmtExpr, sciHTML, toSup, parseNum, pcalcEval, compileFn,
     fact, nCr, nPr, convVal,
     CONSTS, UCATS, ATOMIC_MASS, REDOX_COUPLES, KW_PRESETS, GAS_PRESETS, CODON_TABLE, AA_KM,
-    MOHS_SCALE, META_INDEX, SOIL_SIZES, SOLAR_SYSTEM, ICE_PATTERNS,
+    ICE_PATTERNS,
     solveIdealGas, solveCombinedGas, solveKinetic, solveThermoProcess, solveHeatEngine, solveSeriesEngine, solveDieselCycle,
     getIndicatorInfo, calcPHAdv, calcDilution, calcMixSame, calcTitrationMix, parseFormula, calcICF, calcRedox, transformK, solveICE,
     fmtCpx, calcComplex, powI, solveQuad, calcLimit, calcIVT, calcDeriv, calcVec3, calcPointPlaneDist, calcSphere, calcLinePlaneIntersect,
-    calcDNAAdv, translateSeq,
-    calcSolarAltitude, calcInferiorDist, calcKepler, calcGravity, calcMassEnergy, convAstroDist
+    calcDNAAdv, translateSeq
   };
   ROOT.NGSCalc = NGSCalc;
   if (typeof module !== 'undefined' && module.exports) module.exports = NGSCalc;
@@ -1205,8 +1130,7 @@
   // Stop here when loaded headless in Node.js (no DOM)
   if (!HAS_DOM) return;
 
-
-  // ---- UI STATE & DIALOG (v178 Minimalist Redesign) ----
+  // ---- UI STATE & DIALOG (v179 Ultimate Redesign — Zero Native <select>, Zero Earth, 1 atm = 10⁵ Pa) ----
   const ICON_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="3.2" fill="#fff"/><rect x="6.5" y="5" width="11" height="4.2" rx="1.1" fill="#0b57d0"/><circle cx="8" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="12" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="16" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="8" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="12" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="16" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="8" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="12" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="16" cy="18.6" r="1.25" fill="#f59e0b"/></svg>';
   const HEADER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><rect x="3.5" y="2" width="17" height="20" rx="3" fill="#0b57d0" stroke="#60a5fa" stroke-width="1"/><rect x="6.2" y="4.8" width="11.6" height="4" rx="1" fill="#dbeafe"/><circle cx="8" cy="12" r="1.1" fill="#dbeafe"/><circle cx="12" cy="12" r="1.1" fill="#dbeafe"/><circle cx="16" cy="12" r="1.1" fill="#dbeafe"/><circle cx="8" cy="15.2" r="1.1" fill="#dbeafe"/><circle cx="12" cy="15.2" r="1.1" fill="#dbeafe"/><circle cx="16" cy="15.2" r="1.1" fill="#dbeafe"/><circle cx="8" cy="18.4" r="1.1" fill="#dbeafe"/><circle cx="12" cy="18.4" r="1.1" fill="#dbeafe"/><circle cx="16" cy="18.4" r="1.15" fill="#f59e0b"/></svg>';
 
@@ -1221,54 +1145,48 @@
     ['phys', 'Phys', 'រូប'],
     ['chem', 'Chem', 'គីមី'],
     ['math', 'Math', 'គណិត'],
-    ['bio', 'Bio', 'ជីវ'],
-    ['earth', 'Earth', 'ផែនដី']
+    ['bio', 'Bio', 'ជីវ']
   ];
 
+  const SUBJ_ICON = { phys: 'fa-atom', chem: 'fa-flask', math: 'fa-square-root-variable', bio: 'fa-dna' };
+
+  // [key, titleEN, titleKM, formulaBadge]
   const TOOLS = {
     phys: [
-      ['ideal', 'PV = nRT (Ideal Gas)', 'PV = nRT (ឧស្ម័នបរិសុទ្ធ)'],
-      ['combined', 'P₁V₁/T₁ = P₂V₂/T₂', 'ច្បាប់ឧស្ម័នរួម'],
-      ['kinetic', 'Kinetic Theory (v_rms, K_av)', 'ទ្រឹស្តីស៊ីនេទិច (v_rms, K_av)'],
-      ['firstlaw', '1st Law (ΔU = Q − W)', 'ច្បាប់ទី១ (ΔU = Q − W)'],
-      ['heat', 'Heat (Q = mcΔT)', 'កម្ដៅ (Q = mcΔT)'],
-      ['power', 'Power (hp ↔ W)', 'អានុភាព (hp ↔ W)'],
-      ['engine', 'Heat Engine (Carnot / Real)', 'ម៉ាស៊ីនកម្ដៅ (កាណូ / ជាក់ស្តែង)'],
-      ['series', 'Series 2-Stage Engine', 'ម៉ាស៊ីន ២ ដំណាក់តគ្នា'],
-      ['diesel', 'Diesel Cycle', 'វដ្តឌីហ្សែល']
+      ['ideal', 'Ideal Gas Law', 'ឧស្ម័នបរិសុទ្ធ', 'PV = nRT'],
+      ['combined', 'Combined Gas Law', 'ច្បាប់ឧស្ម័នរួម', 'P₁V₁/T₁ = P₂V₂/T₂'],
+      ['kinetic', 'Kinetic Theory', 'ទ្រឹស្តីស៊ីនេទិច', 'v_rms · K_av'],
+      ['firstlaw', '1st Law of Thermo', 'ច្បាប់ទី១ ទែម៉ូ', 'ΔU = Q − W'],
+      ['heat', 'Heat Transfer', 'បរិមាណកម្ដៅ', 'Q = mcΔT'],
+      ['power', 'Power (hp ↔ W)', 'អានុភាព', 'P = W/t'],
+      ['engine', 'Heat Engine', 'ម៉ាស៊ីនកម្ដៅ', 'Carnot · Real'],
+      ['series', 'Series 2-Stage Engine', 'ម៉ាស៊ីន ២ ដំណាក់តគ្នា', '(T₁−T₃)/T₁'],
+      ['diesel', 'Diesel Cycle', 'វដ្តឌីហ្សែល', 'e_Diesel']
     ],
     chem: [
-      ['ph', 'pH / pOH / Kw(T)', 'pH / pOH / Kw(T)'],
-      ['dil', 'Dilution (CᵢVᵢ = C_fV_f)', 'ពង្រាវ (CᵢVᵢ = C_fV_f)'],
-      ['mixsame', 'Same-type Mix (A+A / B+B)', 'លាយប្រភេទដូចគ្នា (A+A / B+B)'],
-      ['titrate', 'Titration (k_A C_A V_A = k_B C_B V_B)', 'អត្រាកម្ម (សមមូល)'],
-      ['abmix', 'Acid + Base Mix (pH & V_add)', 'ល្បាយ A + B (pH & V_add)'],
-      ['rate', 'Rate & Stoich', 'ល្បឿនប្រតិកម្ម'],
-      ['molar', 'Molar Mass Calculator', 'គណនាម៉ាសម៉ូល'],
-      ['icf', 'Precipitation ICF', 'កករ ICF / រ៉េអាក់ទ័រកំណត់'],
-      ['redox', 'Redox γ-rule & E°_cell', 'រេដុក វិធាន γ & E°_cell'],
-      ['eq', 'Equilibrium K & ICE', 'លំនឹង K & តារាង ICE']
+      ['ph', 'pH / pOH / Kw(T)', 'pH / pOH / Kw(T)', 'pH + pOH = pKw'],
+      ['dil', 'Dilution', 'ការពង្រាវ', 'CᵢVᵢ = C_fV_f'],
+      ['mixsame', 'Same-type Mix', 'លាយប្រភេទដូចគ្នា', 'A+A · B+B'],
+      ['titrate', 'Titration Equivalence', 'អត្រាកម្មសមមូល', 'k_AC_AV_A = k_BC_BV_B'],
+      ['abmix', 'Acid + Base Mix', 'ល្បាយ A + B', 'pH & V_add'],
+      ['rate', 'Rate & Stoich', 'ល្បឿនប្រតិកម្ម', 'Vm = ±Δ[X]/Δt'],
+      ['molar', 'Molar Mass', 'ម៉ាសម៉ូល', 'M (g/mol)'],
+      ['icf', 'Precipitation ICF', 'កករ ICF', 'Limiting reagent'],
+      ['redox', 'Redox γ-rule', 'រេដុក វិធាន γ', 'E°_cell'],
+      ['eq', 'Equilibrium K & ICE', 'លំនឹង K & ICE', 'K · ICE']
     ],
     math: [
-      ['cpx', 'Complex (z₁, z₂)', 'កុំផ្លិច (z₁, z₂)'],
-      ['quad', 'iⁿ & Quadratic (ax²+bx+c=0)', 'iⁿ & សមីការដឺក្រេទី២'],
-      ['lim', 'Limit', 'លីមីត'],
-      ['ivt', 'Continuity & IVT Root', 'ភាពជាប់ & ទ្រឹស្តីបទ IVT'],
-      ['deriv', 'Derivative & Tangent', 'ដេរីវេ & បន្ទាត់ប៉ះ'],
-      ['vec', '3D Vectors', 'វ៉ិចទ័រ 3D'],
-      ['geom', 'Line / Plane / Sphere', 'បន្ទាត់ / ប្លង់ / ស្វ៊ែរ']
+      ['cpx', 'Complex Numbers', 'ចំនួនកុំផ្លិច', 'z₁, z₂ · De Moivre'],
+      ['quad', 'iⁿ & Quadratic', 'iⁿ & ដឺក្រេទី២', 'ax²+bx+c = 0'],
+      ['lim', 'Limits', 'លីមីត', 'lim f(x)'],
+      ['ivt', 'Continuity & IVT', 'ភាពជាប់ & IVT', 'f(x) = k'],
+      ['deriv', 'Derivative & Tangent', 'ដេរីវេ & បន្ទាត់ប៉ះ', "f'(x₀) · (T)"],
+      ['vec', '3D Vectors', 'វ៉ិចទ័រ 3D', 'u·v · u×v'],
+      ['geom', 'Line / Plane / Sphere', 'បន្ទាត់ / ប្លង់ / ស្វ៊ែរ', '3D Geometry']
     ],
     bio: [
-      ['dna', 'DNA / Replication', 'ADN / ស្វ័យតម្លើងទ្វេ'],
-      ['codon', 'Codon Translator (64)', 'បកប្រែកូដុង (64)']
-    ],
-    earth: [
-      ['solar', 'Solar Altitude (h = 90° − Δφ)', 'កម្ពស់ព្រះអាទិត្យថ្ងៃត្រង់'],
-      ['kepler', 'Kepler 3rd Law (P² = a³)', 'ច្បាប់កេប្លែទី៣ (P² = a³)'],
-      ['infer', 'Planet Distance (r = sin A)', 'ចម្ងាយភព (r = sin A)'],
-      ['grav', 'Gravity & E = mc²', 'ទំនាញសកល & E = mc²'],
-      ['astro', 'Light-min ↔ AU ↔ km', 'នាទីពន្លឺ ↔ AU ↔ km'],
-      ['ref', 'Reference Tables (Mohs / Planets)', 'តារាងយោង (Mohs / ភព)']
+      ['dna', 'DNA / Replication', 'ADN / ស្វ័យតម្លើងទ្វេ', 'N · L · H'],
+      ['codon', 'Codon Translator', 'បកប្រែកូដុង', '64 codons']
     ]
   };
 
@@ -1276,12 +1194,12 @@
     tab: 'calc', expr: '', deg: true, shift: false, fmtMode: 'NORM', ans: 0, mem: 0, justEq: false,
     showHist: false, hist: [],
     subj: 'phys',
-    tool: { phys: 'ideal', chem: 'ph', math: 'cpx', bio: 'dna', earth: 'solar' },
-    // Physics
-    igSolve: 'V', igP: '1', igPU: 'atm', igV: '32.8', igVU: 'L', igN: '1', igT: '127', igTU: '°C', igM: '28',
+    tool: { phys: 'ideal', chem: 'ph', math: 'cpx', bio: 'dna' },
+    // Physics (1 atm = 10⁵ Pa)
+    igSolve: 'V', igP: '1', igPU: 'atm', igV: '33.24', igVU: 'L', igN: '1', igT: '127', igTU: '°C', igM: '28',
     cgSolve: 'V2', cgP1: '1', cgP1U: 'atm', cgV1: '500', cgV1U: 'm³', cgT1: '27', cgT1U: '°C', cgP2: '0.5', cgP2U: 'atm', cgV2: '900', cgV2U: 'm³', cgT2: '-3', cgT2U: '°C',
     kinT: '27', kinTU: '°C', kinGas: 'N2', kinN: '0.5', kinList: '500,600,700,800,900',
-    thProc: 'isobaric', thMono: true, thN: '0.5', thT1: '300', thT2: '300', thP1: '1.013×10^(5)', thP2: '1.013×10^(5)', thV1: '0.002', thV2: '0.004',
+    thProc: 'isobaric', thMono: true, thN: '0.5', thT1: '300', thT2: '300', thP1: '1', thP2: '1', thPU: 'e5pa', thV1: '0.002', thV2: '0.004',
     flQ: '500', flQU: 'cal', flW: '-420', flWU: 'J',
     calM: '1', calC: '4200', calDT: '6', powW: '6000', powT: '1',
     heMode: 'carnot', heTh: '500', heTc: '400', heQh: '1000', heQc: '800', heW: '1250', heE: '0.24', heTargetE: '0.60', heRealF: '1', heEM: '1', heL: '4.4×10^(7)', heTime: '1', heDTc: '6',
@@ -1299,26 +1217,25 @@
     rdC1: 'MnO4_Mn2', rdC2: 'I2_I', rdCat: 'none',
     eqK: '4.0', eqScale: '1', eqRev: false,
     icePat: '1_1_2', iceK: '54', iceA0: '0.5', iceB0: '0.5', iceC0: '0', iceD0: '0',
-    // Math
+    // Math (separate clean defaults for Limit, IVT, and Derivative!)
     cxA: '1', cxB: '√3', cxC: '1', cxD: '-1', cxN: '3', cxRot: '60', cxPowI: '2020', qA: '1', qB: '-3', qC: '5',
     limExpr: '(2x^2+x-3)/(x^3-2x^2+2x-1)', limX0: '1',
-    ivtA: '0', ivtB: '5', ivtK: '11',
+    ivtExpr: 'x^2+x-1', ivtA: '0', ivtB: '5', ivtK: '11',
     derExpr: 'x^3-x^2+2', derX0: '1', derSA: '-3', derSB: '3',
     vAx: '1', vAy: '-2', vAz: '1', vBx: '3', vBy: '1', vBz: '-2', vCx: '0', vCy: '1', vCz: '2',
     plP: '3,3,2', plEq: '2,-3,6,5', sphEq: '-2,4,-6,10', lpP0: '2,4,5', lpD: '1,2,2', lpPl: '1,3,4,-19',
     // Biology
     dnaMode: 'M', dnaTotal: '2400', dnaSub: 'pctA', dnaSubVal: '20', dnaK: '2',
     seqType: 'dna35', seqIn: 'TAC GCT TTC ATT',
-    // Earth & Space
-    solLat: '11.5', solSub: '0', infA: '46', kepSolve: 'P', kepVal: '5.2',
-    grM1: '5.97×10^(24)', grM2: '1', grD: '6.37×10^(6)', mcM: '1',
-    asVal: '43.3', asUnit: 'light-min',
-    mohsA: '7', mohsB: '6',
     // Const & Units
     cCat: 'all', cSearch: '',
-    uCat: 'temp', uFrom: '°C', uTo: 'K', uVal: '27'
+    uCat: 'press', uFrom: 'atm', uTo: 'Pa', uVal: '1'
   };
   try { const h = JSON.parse(localStorage.getItem('ngs-pcalc-hist') || '[]'); if (Array.isArray(h)) PC.hist = h.slice(0, 12); } catch (e) {}
+
+  // Transient custom picker drawer state (ZERO native <select>!)
+  let activePicker = null;
+  let pickerReturnFocusId = null;
 
   function getKeys() {
     const s = PC.shift;
@@ -1348,25 +1265,131 @@
       d.addEventListener('pointerdown', e => { out = isOut(e); });
       d.addEventListener('pointerup', e => { if (out && isOut(e)) d.close(); });
     }
-    d.addEventListener('close', () => { d.returnValue = ''; });
+    // Intercept Escape when custom in-sheet picker is open so ONLY the picker closes!
+    d.addEventListener('cancel', e => {
+      if (activePicker) {
+        e.preventDefault();
+        closePicker(d);
+      }
+    });
+    d.addEventListener('close', () => { activePicker = null; d.returnValue = ''; });
     document.body.appendChild(d);
     return d;
   }
 
-  // ---- Minimalist Flat UI Helpers (ZERO box soup, crisp HTML <sup>, 100% XSS-safe) ----
+  // Registry of picker configs for the current render pass
+  let pickerMap = {};
+  const registerPicker = (id, cfg) => { pickerMap[id] = cfg; return id; };
+
+  function closePicker(d, refocus = true) {
+    activePicker = null;
+    const layer = d.querySelector('#pcalc-pick-layer');
+    if (layer) layer.remove();
+    d.querySelectorAll('[data-pick-id][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if (refocus && pickerReturnFocusId) {
+      d.querySelector(`[data-pick-id="${pickerReturnFocusId}"]`)?.focus();
+    }
+    pickerReturnFocusId = null;
+  }
+
+  function openPicker(d, id) {
+    const cfg = pickerMap[id]; if (!cfg) return;
+    activePicker = cfg;
+    pickerReturnFocusId = id;
+    d.querySelectorAll('[data-pick-id]').forEach(b => b.setAttribute('aria-expanded', b.dataset.pickId === id ? 'true' : 'false'));
+    const old = d.querySelector('#pcalc-pick-layer'); if (old) old.remove();
+    const layer = document.createElement('div');
+    layer.id = 'pcalc-pick-layer';
+    layer.className = 'pcalc-pick-layer';
+    layer.setAttribute('role', 'presentation');
+    layer.innerHTML = `
+      <div class="pcalc-pick-pop" role="listbox" aria-label="${hEsc(cfg.title)}">
+        <div class="pcalc-pick-hd">
+          <h2>${hEsc(cfg.title)}</h2>
+          <button type="button" class="ib" id="pcalc-pick-close" aria-label="${isEn() ? 'Close' : 'បិទ'}"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>
+        <div class="pcalc-pick-list">
+          ${cfg.items.map(([v, t, badge]) => {
+            const on = String(cfg.val) === String(v);
+            return `<button type="button" role="option" aria-selected="${on}" class="pcalc-pick-opt${on ? ' on' : ''}" data-pv="${hEsc(v)}">
+              <div class="pcalc-pick-opt-l"><span class="pcalc-pick-opt-t">${hEsc(t)}</span></div>
+              <div class="pcalc-pick-opt-r">
+                ${badge ? `<span class="pcalc-pick-badge">${sciHTML(badge)}</span>` : ''}
+                <span class="pcalc-pick-chk">${on ? '<i class="fa-solid fa-check"></i>' : ''}</span>
+              </div>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+    d.appendChild(layer);
+
+    const opts = [...layer.querySelectorAll('.pcalc-pick-opt')];
+    const selOpt = opts.find(o => o.classList.contains('on')) || opts[0];
+    if (selOpt) { selOpt.focus(); try { selOpt.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+
+    layer.addEventListener('click', e => {
+      if (e.target === layer) { closePicker(d); return; }
+      if (e.target.closest('#pcalc-pick-close')) { closePicker(d); return; }
+      const ob = e.target.closest('.pcalc-pick-opt');
+      if (ob) {
+        const val = ob.dataset.pv;
+        activePicker = null;
+        cfg.onSelect(val);
+        renderDlg(d);
+        d.querySelector(`[data-pick-id="${id}"]`)?.focus();
+      }
+    });
+    layer.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePicker(d); return; }
+      const idx = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[(idx + 1) % opts.length]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[(idx - 1 + opts.length) % opts.length]?.focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); opts[0]?.focus(); }
+      else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1]?.focus(); }
+    });
+  }
+
+  // ---- Minimalist Flat UI Helpers (ZERO native <select>, ZERO box soup, 100% XSS-safe) ----
   const fld = (label, key, val, opts = {}) =>
     `<label class="pcalc-fld"><span>${hEsc(label)}</span><input type="${opts.type || 'text'}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} class="pcalc-inp font-mono" data-k="${key}" value="${hEsc(val)}" placeholder="${hEsc(opts.ph || '')}"></label>`;
-  const sel = (label, key, val, items) =>
-    `<label class="pcalc-fld">${label ? `<span>${hEsc(label)}</span>` : ''}<select class="pcalc-inp" data-k="${key}">${items.map(([v, t]) => `<option value="${hEsc(v)}"${String(val) === String(v) ? ' selected' : ''}>${hEsc(t)}</option>`).join('')}</select></label>`;
+
+  const seg = (label, key, val, items) =>
+    `<div class="pcalc-fld">${label ? `<span>${hEsc(label)}</span>` : ''}<div class="pcalc-seg" role="group">${items.map(([v, t]) =>
+      `<button type="button" class="pcalc-seg-btn${String(val) === String(v) ? ' on' : ''}" data-segk="${key}" data-segv="${hEsc(v)}">${hEsc(t)}</button>`
+    ).join('')}</div></div>`;
+
+  const pickBtn = (id, label, val, items, opts = {}) => {
+    const found = items.find(it => String(it[0]) === String(val)) || items[0];
+    registerPicker(id, {
+      title: opts.title || label || (isEn() ? 'Select' : 'ជ្រើសរើស'),
+      val,
+      items,
+      onSelect: opts.onSelect || (v => { PC[opts.key] = v; })
+    });
+    const compact = !!opts.compact;
+    const body = `<button type="button" class="pcalc-pick-btn${compact ? ' compact' : ''}${opts.cls ? ' ' + opts.cls : ''}" data-pick-id="${id}" aria-haspopup="listbox" aria-expanded="false">
+      <div class="pcalc-pick-main">
+        ${opts.icon ? `<span class="pcalc-pick-ic"><i class="fa-solid ${opts.icon}" aria-hidden="true"></i></span>` : ''}
+        <div class="pcalc-pick-txt">
+          <span class="pcalc-pick-lbl">${sciHTML(found[1])}</span>
+          ${!compact && found[2] ? `<span class="pcalc-pick-sub">${sciHTML(found[2])}</span>` : ''}
+        </div>
+      </div>
+      <i class="fa-solid fa-chevron-down pcalc-pick-chev" aria-hidden="true"></i>
+    </button>`;
+    return label ? `<div class="pcalc-fld"><span>${hEsc(label)}</span>${body}</div>` : body;
+  };
+
   const combo = (label, vKey, vVal, uKey, uVal, uItems) =>
-    `<div class="pcalc-combo">${fld(label, vKey, vVal)}${sel('', uKey, uVal, uItems)}</div>`;
+    `<div class="pcalc-combo">${fld(label, vKey, vVal)}<div class="pcalc-fld">${pickBtn(`u_${uKey}`, '', uVal, uItems, { compact: true, key: uKey, title: label ? `${label} unit` : 'Unit' })}</div></div>`;
+
   const pills = (attr, cur, items, cls = '') =>
     `<div class="pcalc-pills ${cls}">${items.map(([k, l]) => `<button type="button" class="pcalc-pill${cur === k ? ' on' : ''}" data-${attr}="${hEsc(k)}">${hEsc(l)}</button>`).join('')}</div>`;
 
   const heroHTML = (lbl, val, exprVal = '', sub = '') => {
     const ok = exprVal !== '' && exprVal != null && exprVal !== '—';
-    return `<button type="button" class="pcalc-hero" ${ok ? `data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${val}`)}"` : 'disabled'}>
-      <span class="pcalc-hero-lbl">${hEsc(lbl)}</span>
+    return `<button type="button" class="pcalc-hero" ${ok ? `data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${String(val).replace(/\n/g, ', ')}`)}"` : 'disabled'}>
+      <span class="pcalc-hero-lbl">${sciHTML(lbl)}</span>
       <span class="pcalc-hero-val">${sciHTML(String(val))}</span>
       ${sub ? `<span class="pcalc-hero-sub">${sciHTML(String(sub))}</span>` : ''}
       ${ok ? `<span class="pcalc-hero-hint"><i class="fa-solid fa-arrow-turn-up fa-rotate-90" aria-hidden="true"></i></span>` : ''}
@@ -1378,9 +1401,9 @@
     if (!valid.length) return '';
     return `<div class="pcalc-kvlist">${valid.map(([lbl, val, exprVal]) => {
       const ok = exprVal !== '' && exprVal != null && exprVal !== '—';
-      const inner = `<span class="pcalc-kv-l">${hEsc(lbl)}</span><span class="pcalc-kv-v">${sciHTML(String(val))}</span>`;
+      const inner = `<span class="pcalc-kv-l">${sciHTML(lbl)}</span><span class="pcalc-kv-v">${sciHTML(String(val))}</span>`;
       return ok
-        ? `<button type="button" class="pcalc-kv" data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${val}`)}">${inner}</button>`
+        ? `<button type="button" class="pcalc-kv" data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${String(val).replace(/\n/g, ', ')}`)}">${inner}</button>`
         : `<div class="pcalc-kv">${inner}</div>`;
     }).join('')}</div>`;
   };
@@ -1434,29 +1457,31 @@
       </div>`;
   }
 
-  // ---- TAB 2: SOLVE (1 subject bar + 1 tool dropdown + 1 focused tool) ----
+  // ---- TAB 2: SOLVE (4 Subjects · Custom Glass Tool Picker · ZERO native <select>) ----
   function renderPhysTool(tool, en) {
-    const pUnits = [['atm', 'atm'], ['Pa', 'Pa'], ['kPa', 'kPa'], ['mmHg', 'mmHg'], ['cmHg', 'cmHg']];
+    const pUnits = [['atm', 'atm', '10⁵ Pa'], ['e5pa', '10⁵ Pa', '1 atm'], ['Pa', 'Pa'], ['kPa', 'kPa'], ['mmHg', 'mmHg', '760 = 1 atm'], ['cmHg', 'cmHg', '76 = 1 atm']];
     const vUnits = [['L', 'L'], ['m³', 'm³'], ['mL', 'mL']];
     const tUnits = [['°C', '°C'], ['K', 'K']];
+    const pLabel = u => u === 'e5pa' ? '10⁵ Pa' : u;
     if (tool === 'ideal') {
       const ig = solveIdealGas({ solve: PC.igSolve, P: parseNum(PC.igP), pU: PC.igPU, V: parseNum(PC.igV), vU: PC.igVU, n: parseNum(PC.igN), T: parseNum(PC.igT), tU: PC.igTU, M: parseNum(PC.igM, 0) });
-      const hLbl = PC.igSolve === 'P' ? `P (${PC.igPU})` : PC.igSolve === 'V' ? `V (${PC.igVU})` : PC.igSolve === 'n' ? 'n (mol)' : `T (${PC.igTU})`;
+      const hLbl = PC.igSolve === 'P' ? `P (${pLabel(PC.igPU)})` : PC.igSolve === 'V' ? `V (${PC.igVU})` : PC.igSolve === 'n' ? 'n (mol)' : `T (${PC.igTU})`;
       const hVal = ig ? (PC.igSolve === 'P' ? ig.P_out : PC.igSolve === 'V' ? ig.V_out : PC.igSolve === 'n' ? ig.n : (PC.igTU === '°C' ? ig.T_C : ig.T_K)) : NaN;
       return `
         <div class="pcalc-inputs">
-          <div class="pcalc-row2">${sel(en ? 'Solve for' : 'រកតម្លៃ', 'igSolve', PC.igSolve, [['P', 'P (Pressure)'], ['V', 'V (Volume)'], ['n', 'n (moles)'], ['T', 'T (Temp)']])}${fld('M (g/mol)', 'igM', PC.igM, { ph: '28' })}</div>
+          ${seg(en ? 'Solve for' : 'រកតម្លៃ', 'igSolve', PC.igSolve, [['P', 'P'], ['V', 'V'], ['n', 'n'], ['T', 'T']])}
           <div class="pcalc-row2">
-            ${PC.igSolve !== 'P' ? combo('P', 'igP', PC.igP, 'igPU', PC.igPU, pUnits) : sel('P unit', 'igPU', PC.igPU, pUnits)}
-            ${PC.igSolve !== 'V' ? combo('V', 'igV', PC.igV, 'igVU', PC.igVU, vUnits) : sel('V unit', 'igVU', PC.igVU, vUnits)}
+            ${PC.igSolve !== 'P' ? combo('P', 'igP', PC.igP, 'igPU', PC.igPU, pUnits) : pickBtn('u_igPU', 'P unit', PC.igPU, pUnits, { compact: true, key: 'igPU', title: en ? 'Pressure unit' : 'ខ្នាតសម្ពាធ' })}
+            ${PC.igSolve !== 'V' ? combo('V', 'igV', PC.igV, 'igVU', PC.igVU, vUnits) : seg('V unit', 'igVU', PC.igVU, vUnits)}
             ${PC.igSolve !== 'n' ? fld('n (mol)', 'igN', PC.igN) : ''}
-            ${PC.igSolve !== 'T' ? combo('T', 'igT', PC.igT, 'igTU', PC.igTU, tUnits) : sel('T unit', 'igTU', PC.igTU, tUnits)}
+            ${PC.igSolve !== 'T' ? combo('T', 'igT', PC.igT, 'igTU', PC.igTU, tUnits) : seg('T unit', 'igTU', PC.igTU, tUnits)}
+            ${fld('M (g/mol)', 'igM', PC.igM, { ph: '28' })}
           </div>
         </div>
-        ${ig ? heroHTML(hLbl, fmtPlain(hVal, 5), fmtExpr(hVal), 'R = 8.31 · T = t + 273') +
+        ${ig ? heroHTML(hLbl, `${fmtPlain(hVal, 5)}${PC.igSolve === 'P' ? ' ' + pLabel(PC.igPU) : PC.igSolve === 'V' ? ' ' + PC.igVU : ''}`, fmtExpr(hVal), 'R = 8.31 · 1 atm = 10⁵ Pa · T = t + 273') +
           kvHTML([
-            ['P', `${fmtPlain(ig.P_out, 5)} ${ig.pU}`, fmtExpr(ig.P_out)],
-            ['V', `${fmtPlain(ig.V_L, 5)} L`, fmtExpr(ig.V_L)],
+            ['P (Pa)', `${fmtPlain(ig.P_Pa, 5)} Pa`, fmtExpr(ig.P_Pa)],
+            ['V (L)', `${fmtPlain(ig.V_L, 5)} L`, fmtExpr(ig.V_L)],
             ['T', `${fmtPlain(ig.T_K, 5)} K (${fmtPlain(ig.T_C, 4)} °C)`, fmtExpr(ig.T_K)]
           ]) +
           moreHTML(en, [
@@ -1468,20 +1493,20 @@
     }
     if (tool === 'combined') {
       const cg = solveCombinedGas({ solve: PC.cgSolve, P1: parseNum(PC.cgP1), p1U: PC.cgP1U, V1: parseNum(PC.cgV1), v1U: PC.cgV1U, T1: parseNum(PC.cgT1), t1U: PC.cgT1U, P2: parseNum(PC.cgP2), p2U: PC.cgP2U, V2: parseNum(PC.cgV2), v2U: PC.cgV2U, T2: parseNum(PC.cgT2), t2U: PC.cgT2U });
-      const lbl = PC.cgSolve === 'V2' ? `V₂ (${PC.cgV2U})` : PC.cgSolve === 'P2' ? `P₂ (${PC.cgP2U})` : `T₂ (${PC.cgT2U})`;
+      const lbl = PC.cgSolve === 'V2' ? `V₂ (${PC.cgV2U})` : PC.cgSolve === 'P2' ? `P₂ (${pLabel(PC.cgP2U)})` : `T₂ (${PC.cgT2U})`;
       return `
         <div class="pcalc-inputs">
-          ${sel(en ? 'Solve for' : 'រកតម្លៃ', 'cgSolve', PC.cgSolve, [['V2', 'V₂'], ['P2', 'P₂'], ['T2', 'T₂']])}
+          ${seg(en ? 'Solve for' : 'រកតម្លៃ', 'cgSolve', PC.cgSolve, [['V2', 'V₂'], ['P2', 'P₂'], ['T2', 'T₂']])}
           <div class="pcalc-row2">
             ${combo('P₁', 'cgP1', PC.cgP1, 'cgP1U', PC.cgP1U, pUnits)}
-            ${PC.cgSolve !== 'P2' ? combo('P₂', 'cgP2', PC.cgP2, 'cgP2U', PC.cgP2U, pUnits) : sel('P₂ unit', 'cgP2U', PC.cgP2U, pUnits)}
+            ${PC.cgSolve !== 'P2' ? combo('P₂', 'cgP2', PC.cgP2, 'cgP2U', PC.cgP2U, pUnits) : pickBtn('u_cgP2U', 'P₂ unit', PC.cgP2U, pUnits, { compact: true, key: 'cgP2U', title: en ? 'Pressure unit' : 'ខ្នាតសម្ពាធ' })}
             ${combo('V₁', 'cgV1', PC.cgV1, 'cgV1U', PC.cgV1U, vUnits)}
-            ${PC.cgSolve !== 'V2' ? combo('V₂', 'cgV2', PC.cgV2, 'cgV2U', PC.cgV2U, vUnits) : sel('V₂ unit', 'cgV2U', PC.cgV2U, vUnits)}
+            ${PC.cgSolve !== 'V2' ? combo('V₂', 'cgV2', PC.cgV2, 'cgV2U', PC.cgV2U, vUnits) : seg('V₂ unit', 'cgV2U', PC.cgV2U, vUnits)}
             ${combo('T₁', 'cgT1', PC.cgT1, 'cgT1U', PC.cgT1U, tUnits)}
-            ${PC.cgSolve !== 'T2' ? combo('T₂', 'cgT2', PC.cgT2, 'cgT2U', PC.cgT2U, tUnits) : sel('T₂ unit', 'cgT2U', PC.cgT2U, tUnits)}
+            ${PC.cgSolve !== 'T2' ? combo('T₂', 'cgT2', PC.cgT2, 'cgT2U', PC.cgT2U, tUnits) : seg('T₂ unit', 'cgT2U', PC.cgT2U, tUnits)}
           </div>
         </div>
-        ${cg ? heroHTML(lbl, `${fmtPlain(cg.val, 5)} ${cg.unit}`, fmtExpr(cg.val)) +
+        ${cg ? heroHTML(lbl, `${fmtPlain(cg.val, 5)} ${pLabel(cg.unit)}`, fmtExpr(cg.val)) +
           kvHTML([
             ['T₁ (K)', `${fmtPlain(cg.T1_K, 5)} K`, fmtExpr(cg.T1_K)],
             ['T₂ (K)', `${fmtPlain(cg.T2_K, 5)} K`, fmtExpr(cg.T2_K)]
@@ -1493,14 +1518,17 @@
       const kin = solveKinetic({ T: parseNum(PC.kinT), tU: PC.kinTU, M_g: gp.M, mono: gp.mono, n: parseNum(PC.kinN, 1), speeds: spArr });
       return `
         <div class="pcalc-inputs">
-          <div class="pcalc-row2">${sel(en ? 'Gas' : 'ឧស្ម័ន', 'kinGas', PC.kinGas, GAS_PRESETS.map(g => [g.id, g.label]))}${combo('T', 'kinT', PC.kinT, 'kinTU', PC.kinTU, tUnits)}</div>
+          <div class="pcalc-row2">
+            ${pickBtn('kinGas', en ? 'Gas' : 'ឧស្ម័ន', PC.kinGas, GAS_PRESETS.map(g => [g.id, g.label, g.mono ? 'Mono' : 'Diatomic']), { compact: true, key: 'kinGas', title: en ? 'Select gas' : 'ជ្រើសឧស្ម័ន' })}
+            ${combo('T', 'kinT', PC.kinT, 'kinTU', PC.kinTU, tUnits)}
+          </div>
           <div class="pcalc-row2">${fld('n (mol)', 'kinN', PC.kinN)}${fld(en ? 'Speeds vᵢ (m/s)' : 'ល្បឿន vᵢ (m/s)', 'kinList', PC.kinList)}</div>
         </div>
         ${kin ? heroHTML('v_rms (m/s)', `${fmtPlain(kin.v_rms, 5)} m/s`, fmtExpr(kin.v_rms), `T = ${fmtPlain(kin.T_K, 5)} K · M = ${gp.M} g/mol`) +
           kvHTML([
             ['K_av', `${fmtPlain(kin.Kav, 4)} J`, fmtExpr(kin.Kav)],
             ['K_total', `${fmtPlain(kin.Ktotal, 5)} J`, fmtExpr(kin.Ktotal)],
-            kin.speedStats ? ['v_av / v_rms (list)', `${fmtPlain(kin.speedStats.v_av, 4)} / ${fmtPlain(kin.speedStats.v_rms, 5)} m/s`, fmtExpr(kin.speedStats.v_rms)] : null
+            kin.speedStats ? ['v_av / v_rms (list)', `${fmtPlain(kin.speedStats.v_av, 4)}\n${fmtPlain(kin.speedStats.v_rms, 5)} m/s`, fmtExpr(kin.speedStats.v_rms)] : null
           ]) +
           moreHTML(en, [
             ['C_v', `${fmtPlain(kin.Cv, 4)} J/(mol·K)`, fmtExpr(kin.Cv)],
@@ -1510,23 +1538,24 @@
           ]) : errHTML(en ? 'Enter T > 0' : 'បញ្ចូល T > 0')}`;
     }
     if (tool === 'firstlaw') {
-      const tp = solveThermoProcess({ process: PC.thProc, mono: PC.thMono, n: parseNum(PC.thN), T1: parseNum(PC.thT1), T2: parseNum(PC.thT2), P1: parseNum(PC.thP1), P2: parseNum(PC.thP2), V1: parseNum(PC.thV1), V2: parseNum(PC.thV2) });
+      const p1Pa = toPa(parseNum(PC.thP1), PC.thPU), p2Pa = toPa(parseNum(PC.thP2), PC.thPU);
+      const tp = solveThermoProcess({ process: PC.thProc, mono: PC.thMono, n: parseNum(PC.thN), T1: parseNum(PC.thT1), T2: parseNum(PC.thT2), P1: p1Pa, P2: p2Pa, V1: parseNum(PC.thV1), V2: parseNum(PC.thV2) });
       const dUJ = convVal('energy', parseNum(PC.flQ), PC.flQU, 'J') - convVal('energy', parseNum(PC.flW), PC.flWU, 'J');
+      const procs = [['isobaric', 'Isobaric', 'P = const'], ['linear', 'Linear P', 'Trapezoid'], ['isothermal', 'Isothermal', 'T = const'], ['isochoric', 'Isochoric', 'V = const'], ['adiabatic', 'Adiabatic', 'Q = 0']];
+      const eUnits = [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']];
       return `
         <div class="pcalc-inputs">
-          <div class="pcalc-row2">
-            ${sel(en ? 'Process' : 'លំនាំ', 'thProc', PC.thProc, [['isobaric', 'Isobaric (P=const)'], ['linear', 'Linear P (Trapezoid)'], ['isothermal', 'Isothermal (T=const)'], ['isochoric', 'Isochoric (V=const)'], ['adiabatic', 'Adiabatic (Q=0)']])}
-            ${sel(en ? 'Gas' : 'ប្រភេទ', 'thMono', PC.thMono ? '1' : '0', [['1', 'Mono (3R/2)'], ['0', 'Diatomic (5R/2)']])}
-          </div>
+          ${pickBtn('thProc', en ? 'Process' : 'លំនាំ', PC.thProc, procs, { compact: true, key: 'thProc', title: en ? 'Thermo process' : 'លំនាំទែម៉ូ' })}
+          ${seg(en ? 'Gas type' : 'ប្រភេទឧស្ម័ន', 'thMono', PC.thMono ? '1' : '0', [['1', 'Mono (3R/2)'], ['0', 'Di (5R/2)']])}
           <div class="pcalc-row2">
             ${['isothermal', 'isochoric', 'adiabatic'].includes(PC.thProc) ? fld('n (mol)', 'thN', PC.thN) + fld('T₁ (K)', 'thT1', PC.thT1) : ''}
             ${['isochoric', 'adiabatic'].includes(PC.thProc) ? fld('T₂ (K)', 'thT2', PC.thT2) : ''}
-            ${['isobaric', 'linear'].includes(PC.thProc) ? fld('P₁ (Pa)', 'thP1', PC.thP1) : ''}
-            ${PC.thProc === 'linear' ? fld('P₂ (Pa)', 'thP2', PC.thP2) : ''}
+            ${['isobaric', 'linear'].includes(PC.thProc) ? combo('P₁', 'thP1', PC.thP1, 'thPU', PC.thPU, pUnits) : ''}
+            ${PC.thProc === 'linear' ? combo('P₂', 'thP2', PC.thP2, 'thPU', PC.thPU, pUnits) : ''}
             ${['isobaric', 'linear', 'isothermal'].includes(PC.thProc) ? fld('V₁ (m³)', 'thV1', PC.thV1) + fld('V₂ (m³)', 'thV2', PC.thV2) : ''}
           </div>
         </div>
-        ${tp ? heroHTML('ΔU = Q − W', `${fmtPlain(tp.dU, 5)} J`, fmtExpr(tp.dU)) +
+        ${tp ? heroHTML('ΔU = Q − W', `${fmtPlain(tp.dU, 5)} J`, fmtExpr(tp.dU), '1 atm = 10⁵ Pa') +
           kvHTML([
             ['Work W', `${fmtPlain(tp.W, 5)} J`, fmtExpr(tp.W)],
             ['Heat Q', `${fmtPlain(tp.Q, 5)} J`, fmtExpr(tp.Q)],
@@ -1535,7 +1564,7 @@
         ${moreHTML(en, [
           ['Quick ΔU (J)', `${fmtPlain(dUJ, 5)} J`, fmtExpr(dUJ)],
           ['Quick ΔU (cal)', `${fmtPlain(dUJ / 4.2, 5)} cal`, fmtExpr(dUJ / 4.2)]
-        ], `<div class="pcalc-row2 mt-2">${combo('Q', 'flQ', PC.flQ, 'flQU', PC.flQU, [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']])}${combo('W', 'flW', PC.flW, 'flWU', PC.flWU, [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']])}</div>`)}`;
+        ], `<div class="pcalc-row2 mt-2">${combo('Q', 'flQ', PC.flQ, 'flQU', PC.flQU, eUnits)}${combo('W', 'flW', PC.flW, 'flWU', PC.flWU, eUnits)}</div>`)}`;
     }
     if (tool === 'heat') {
       const Qcal = parseNum(PC.calM) * parseNum(PC.calC) * parseNum(PC.calDT);
@@ -1571,7 +1600,7 @@
       });
       return `
         <div class="pcalc-inputs">
-          ${sel(en ? 'Mode' : 'របៀប', 'heMode', PC.heMode, [['carnot', 'Carnot (T_h, T_c, Q_h)'], ['real', 'Real (W, e / Q_h, Q_c)'], ['raiseTh', "Raise T_h → target e_c'"]])}
+          ${seg(en ? 'Mode' : 'របៀប', 'heMode', PC.heMode, [['carnot', 'Carnot'], ['real', 'Real'], ['raiseTh', "Raise T_h"]])}
           <div class="pcalc-row2">
             ${PC.heMode !== 'real' ? fld('T_h (K)', 'heTh', PC.heTh) + fld('T_c (K)', 'heTc', PC.heTc) : ''}
             ${PC.heMode === 'raiseTh' ? fld("Target e_c' (0–1)", 'heTargetE', PC.heTargetE) : fld('Q_h (J)', 'heQh', PC.heQh) + fld('W (J)', 'heW', PC.heW)}
@@ -1584,8 +1613,9 @@
           : he ? heroHTML(en ? 'Efficiency' : 'ទិន្នផល', `${fmtPlain(he.er * 100, 4)}%`, fmtExpr(he.er), `Carnot max: ${fmtPlain(he.ec * 100, 4)}%`) +
             kvHTML([
               ['Work W', `${fmtPlain(he.W, 5)} J`, fmtExpr(he.W)],
-              ['Q_h / Q_c', `${fmtPlain(he.Qh, 4)} / ${fmtPlain(he.Qc, 4)} J`, fmtExpr(he.Qh)],
-              Number.isFinite(he.Pu_hp) ? ['P_u', `${fmtPlain(he.Pu, 4)} W (${fmtPlain(he.Pu_hp, 4)} hp)`, fmtExpr(he.Pu_hp)] : null
+              ['Q_h', `${fmtPlain(he.Qh, 4)} J`, fmtExpr(he.Qh)],
+              ['Q_c', `${fmtPlain(he.Qc, 4)} J`, fmtExpr(he.Qc)],
+              Number.isFinite(he.Pu_hp) ? ['P_u', `${fmtPlain(he.Pu, 4)} W\n${fmtPlain(he.Pu_hp, 4)} hp`, fmtExpr(he.Pu_hp)] : null
             ]) +
             moreHTML(en, [
               Number.isFinite(he.m_cool_rate) ? ['Cooling m/Δt', `${fmtPlain(he.m_cool_rate, 4)} kg/s`, fmtExpr(he.m_cool_rate)] : null,
@@ -1606,7 +1636,6 @@
             Number.isFinite(se.e2) ? ['e₂', `${fmtPlain(se.e2 * 100, 4)}%`, fmtExpr(se.e2)] : null
           ]) : errHTML(en ? 'Requires T₁ > T₃ ≥ 0' : 'ត្រូវការ T₁ > T₃ ≥ 0')}`;
     }
-    // diesel
     const di = solveDieselCycle({ gamma: parseNum(PC.dGam, 1.4), TA: parseNum(PC.dTA), TB: parseNum(PC.dTB), TC: parseNum(PC.dTC), TD: parseNum(PC.dTD) });
     return `
       <div class="pcalc-inputs">
@@ -1622,15 +1651,16 @@
       const r = calcPHAdv({ mode: PC.phMode, val: parseNum(PC.phVal), kw, k: Number(PC.phK) || 1, pHWeak: parseNum(PC.phWeakP) });
       const ind = r ? getIndicatorInfo(r.ph, en) : null;
       const clsTxt = r ? (r.kind === 'acid' ? (en ? 'Acidic' : 'អាស៊ីត') : r.kind === 'base' ? (en ? 'Basic' : 'បាស') : (en ? 'Neutral' : 'ណឺត')) : '';
+      const phModes = [['ph', 'pH'], ['poh', 'pOH'], ['h', '[H₃O⁺]'], ['oh', '[OH⁻]'], ['strongA', 'Strong Acid'], ['strongB', 'Strong Base'], ['weakA', 'Weak Acid'], ['weakB', 'Weak Base']];
       return `
         <div class="pcalc-inputs">
           ${pills('kwk', PC.phKwKey, [...KW_PRESETS.map(p => [p.key, p.label]), ['custom', en ? 'Custom' : 'ផ្ទាល់']])}
           ${PC.phKwKey === 'custom' ? fld('Kw', 'phKwCustom', PC.phKwCustom, { ph: '1×10^(-14)' }) : ''}
           <div class="pcalc-row2">
-            ${sel(en ? 'Input' : 'បញ្ចូល', 'phMode', PC.phMode, [['ph', 'pH'], ['poh', 'pOH'], ['h', '[H₃O⁺]'], ['oh', '[OH⁻]'], ['strongA', 'Strong Acid'], ['strongB', 'Strong Base'], ['weakA', 'Weak Acid'], ['weakB', 'Weak Base']])}
+            ${pickBtn('phMode', en ? 'Input type' : 'ប្រភេទបញ្ចូល', PC.phMode, phModes, { compact: true, key: 'phMode', title: en ? 'Input mode' : 'របៀបបញ្ចូល' })}
             ${fld(PC.phMode === 'ph' ? 'pH' : PC.phMode === 'poh' ? 'pOH' : PC.phMode === 'h' ? '[H₃O⁺] (M)' : PC.phMode === 'oh' ? '[OH⁻] (M)' : 'C (M)', 'phVal', PC.phVal)}
           </div>
-          ${['strongA', 'strongB'].includes(PC.phMode) ? sel('k (H⁺/OH⁻)', 'phK', PC.phK, [['1', '1 (mono)'], ['2', '2 (di: H₂SO₄ / Ba(OH)₂)']]) : ''}
+          ${['strongA', 'strongB'].includes(PC.phMode) ? seg('k (H⁺ / OH⁻)', 'phK', PC.phK, [['1', '1 (mono)'], ['2', '2 (di)']]) : ''}
           ${['weakA', 'weakB'].includes(PC.phMode) ? fld('pH', 'phWeakP', PC.phWeakP) : ''}
         </div>
         ${r ? heroHTML(`${clsTxt} · pKw = ${fmtPlain(r.pKw, 4)}`, `pH = ${fmtPlain(r.ph, 4)}`, fmtExpr(r.ph), `Neutral = ${fmtPlain(r.pHNeu, 3)}`) +
@@ -1652,8 +1682,8 @@
       const dil = calcDilution({ Ci: parseNum(PC.dilCi), Vi: parseNum(PC.dilVi), Vf: parseNum(PC.dilVf), type: PC.dilType, kw });
       return `
         <div class="pcalc-inputs">
-          <div class="pcalc-row2">${sel('Type', 'dilType', PC.dilType, [['acid', 'Acid'], ['base', 'Base']])}${fld('Cᵢ (M)', 'dilCi', PC.dilCi)}</div>
-          <div class="pcalc-row2">${fld('Vᵢ (mL)', 'dilVi', PC.dilVi)}${fld('V_f (mL)', 'dilVf', PC.dilVf)}</div>
+          ${seg(en ? 'Solution' : 'ប្រភេទ', 'dilType', PC.dilType, [['acid', 'Acid'], ['base', 'Base']])}
+          <div class="pcalc-row2">${fld('Cᵢ (M)', 'dilCi', PC.dilCi)}${fld('Vᵢ (mL)', 'dilVi', PC.dilVi)}${fld('V_f (mL)', 'dilVf', PC.dilVf)}</div>
         </div>
         ${dil ? heroHTML('C_f (final)', `${fmtPlain(dil.Cf, 4)} M`, fmtExpr(dil.Cf), `×${fmtPlain(dil.x, 4)} dilution`) +
           kvHTML([
@@ -1665,8 +1695,8 @@
       const mx = calcMixSame({ type: PC.mixType, C1: parseNum(PC.mixC1), V1: parseNum(PC.mixV1), k1: Number(PC.mixK1) || 1, C2: parseNum(PC.mixC2), V2: parseNum(PC.mixV2), k2: Number(PC.mixK2) || 1, kw });
       return `
         <div class="pcalc-inputs">
-          ${sel('Type', 'mixType', PC.mixType, [['acid', 'Acid + Acid'], ['base', 'Base + Base']])}
-          <div class="pcalc-row2">${fld('C₁ (M)', 'mixC1', PC.mixC1)}${fld('V₁ (mL)', 'mixV1', PC.mixV1)}${fld('C₂ (M)', 'mixC2', PC.mixC2)}${fld('V₂ (mL)', 'mixV2', PC.mixV2)}${sel('k₁', 'mixK1', PC.mixK1, [['1', '1 (mono)'], ['2', '2 (di)']])}${sel('k₂', 'mixK2', PC.mixK2, [['1', '1 (mono)'], ['2', '2 (di)']])}</div>
+          ${seg('Type', 'mixType', PC.mixType, [['acid', 'Acid + Acid'], ['base', 'Base + Base']])}
+          <div class="pcalc-row2">${fld('C₁ (M)', 'mixC1', PC.mixC1)}${fld('V₁ (mL)', 'mixV1', PC.mixV1)}${fld('C₂ (M)', 'mixC2', PC.mixC2)}${fld('V₂ (mL)', 'mixV2', PC.mixV2)}${seg('k₁', 'mixK1', PC.mixK1, [['1', '1'], ['2', '2']])}${seg('k₂', 'mixK2', PC.mixK2, [['1', '1'], ['2', '2']])}</div>
         </div>
         ${mx ? heroHTML('pH', fmtPlain(mx.ph, 4), fmtExpr(mx.ph)) +
           kvHTML([
@@ -1684,10 +1714,10 @@
       else if (PC.titSolve === 'VB' && kB * CB > 0) { val = (kA * CA * VA) / (kB * CB); unit = 'mL'; }
       return `
         <div class="pcalc-inputs">
-          ${sel(en ? 'Solve for' : 'រកតម្លៃ', 'titSolve', PC.titSolve, [['CA', 'C_A (M)'], ['CB', 'C_B (M)'], ['VA', 'V_A (mL)'], ['VB', 'V_B (mL)']])}
+          ${seg(en ? 'Solve for' : 'រកតម្លៃ', 'titSolve', PC.titSolve, [['CA', 'C_A'], ['CB', 'C_B'], ['VA', 'V_A'], ['VB', 'V_B']])}
           <div class="pcalc-row2">
-            ${sel('k_A', 'titKA', PC.titKA, [['1', '1 (mono)'], ['2', '2 (di)']])}
-            ${sel('k_B', 'titKB', PC.titKB, [['1', '1 (mono)'], ['2', '2 (di)']])}
+            ${seg('k_A', 'titKA', PC.titKA, [['1', '1'], ['2', '2']])}
+            ${seg('k_B', 'titKB', PC.titKB, [['1', '1'], ['2', '2']])}
             ${PC.titSolve !== 'CA' ? fld('C_A (M)', 'titCA', PC.titCA) : ''}
             ${PC.titSolve !== 'VA' ? fld('V_A (mL)', 'titVA', PC.titVA) : ''}
             ${PC.titSolve !== 'CB' ? fld('C_B (M)', 'titCB', PC.titCB) : ''}
@@ -1702,14 +1732,14 @@
       return `
         <div class="pcalc-inputs">
           <div class="pcalc-row2">
-            ${sel('k_A', 'abKA', PC.abKA, [['1', '1'], ['2', '2']])}${sel('k_B', 'abKB', PC.abKB, [['1', '1'], ['2', '2']])}
+            ${seg('k_A', 'abKA', PC.abKA, [['1', '1'], ['2', '2']])}${seg('k_B', 'abKB', PC.abKB, [['1', '1'], ['2', '2']])}
             ${fld('C_A (M)', 'abCA', PC.abCA)}${fld('V_A (mL)', 'abVA', PC.abVA)}${fld('C_B (M)', 'abCB', PC.abCB)}${fld('V_B (mL)', 'abVB', PC.abVB)}
           </div>
         </div>
         ${tt ? heroHTML(stateLbl, `pH = ${fmtPlain(tt.ph, 4)}`, fmtExpr(tt.ph), `V_total = ${fmtPlain(tt.Vtot, 4)} mL`) +
           kvHTML([
             tt.remConc > 0 ? [tt.state === 'acid' ? '[H₃O⁺] rem' : '[OH⁻] rem', `${fmtPlain(tt.remConc, 4)} M`, fmtExpr(tt.remConc)] : null,
-            tt.addKind !== 'none' ? [`V_${tt.addKind},add (to neutralize)`, `${fmtPlain(tt.V_add, 4)} mL`, fmtExpr(tt.V_add)] : null,
+            tt.addKind !== 'none' ? [`V_${tt.addKind},add (neutralize)`, `${fmtPlain(tt.V_add, 4)} mL`, fmtExpr(tt.V_add)] : null,
             ['pOH', fmtPlain(tt.poh, 4), fmtExpr(tt.poh)]
           ]) : ''}`;
     }
@@ -1720,7 +1750,7 @@
       const vB = parseNum(PC.stA) > 0 ? parseNum(PC.stVA) * (parseNum(PC.stB) / parseNum(PC.stA)) : NaN;
       return `
         <div class="pcalc-inputs">
-          <div class="pcalc-row2">${sel('Species', 'rtKind', PC.rtKind, [['prod', '+ Product'], ['reac', '− Reactant']])}${sel('Time unit', 'rtUnit', PC.rtUnit, [['s', 's'], ['min', 'min'], ['h', 'h']])}${fld('t₁', 'rtT1', PC.rtT1)}${fld('[X]₁ (M)', 'rtC1', PC.rtC1)}${fld('t₂', 'rtT2', PC.rtT2)}${fld('[X]₂ (M)', 'rtC2', PC.rtC2)}</div>
+          <div class="pcalc-row2">${seg('Species', 'rtKind', PC.rtKind, [['prod', '+ Prod'], ['reac', '− React']])}${seg('Time', 'rtUnit', PC.rtUnit, [['s', 's'], ['min', 'min'], ['h', 'h']])}${fld('t₁', 'rtT1', PC.rtT1)}${fld('[X]₁ (M)', 'rtC1', PC.rtC1)}${fld('t₂', 'rtT2', PC.rtT2)}${fld('[X]₂ (M)', 'rtC2', PC.rtC2)}</div>
         </div>
         ${heroHTML(`Vm (M·${PC.rtUnit}⁻¹)`, fmtPlain(vm, 4), fmtExpr(vm))}
         ${moreHTML(en, [['V(B) = V(A)·b/a', fmtPlain(vB, 4), fmtExpr(vB)]], `<div class="pcalc-row2 mt-2">${fld('a', 'stA', PC.stA)}${fld('b', 'stB', PC.stB)}${fld('V(A)', 'stVA', PC.stVA)}</div>`)}`;
@@ -1756,25 +1786,24 @@
       const c2 = REDOX_COUPLES.find(c => c.id === PC.rdC2) || REDOX_COUPLES[5];
       const cat = PC.rdCat === 'none' ? null : REDOX_COUPLES.find(c => c.id === PC.rdCat);
       const rd = calcRedox(c1, c2, cat);
-      const rdOpts = REDOX_COUPLES.map(c => [c.id, `${c.label} (${c.E >= 0 ? '+' : '−'}${Math.abs(c.E).toFixed(2)} V)`]);
+      const rdOpts = REDOX_COUPLES.map(c => [c.id, c.label, `${c.E >= 0 ? '+' : '−'}${Math.abs(c.E).toFixed(2)} V`]);
       return `
         <div class="pcalc-inputs">
-          ${sel(en ? 'Couple 1' : 'គូទី១', 'rdC1', PC.rdC1, rdOpts)}
-          ${sel(en ? 'Couple 2' : 'គូទី២', 'rdC2', PC.rdC2, rdOpts)}
-          ${sel(en ? 'Catalyst check (optional)' : 'ពិនិត្យកាតាលីករ', 'rdCat', PC.rdCat, [['none', en ? 'None' : 'គ្មាន'], ...rdOpts])}
+          ${pickBtn('rdC1', en ? 'Couple 1' : 'គូទី១', PC.rdC1, rdOpts, { compact: true, key: 'rdC1', title: en ? 'Redox couple 1' : 'ជ្រើសគូរេដុកទី១' })}
+          ${pickBtn('rdC2', en ? 'Couple 2' : 'គូទី២', PC.rdC2, rdOpts, { compact: true, key: 'rdC2', title: en ? 'Redox couple 2' : 'ជ្រើសគូរេដុកទី២' })}
+          ${pickBtn('rdCat', en ? 'Catalyst (optional)' : 'កាតាលីករ (ស្រេចចិត្ត)', PC.rdCat, [['none', en ? 'None' : 'គ្មាន'], ...rdOpts], { compact: true, key: 'rdCat', title: en ? 'Catalyst couple' : 'គូកាតាលីករ' })}
         </div>
         ${rd ? heroHTML('E°_cell = E°₁ − E°₂', `${fmtPlain(rd.Ecell, 3)} V`, fmtExpr(rd.Ecell), rd.rxn) +
           kvHTML([
-            ['Oxidizer / Reducer', `${rd.high.ox} / ${rd.low.red}`, ''],
-            cat ? [en ? 'Catalyst valid?' : 'កាតាលីករ?', rd.catOk ? (en ? '✓ Yes (in range)' : '✓ បាន') : (en ? '✗ No' : '✗ មិនបាន'), ''] : null
+            ['Oxidizer / Reducer', `${rd.high.ox}\n${rd.low.red}`, ''],
+            cat ? [en ? 'Catalyst valid?' : 'កាតាលីករ?', rd.catOk ? (en ? '✓ Yes (in range)' : '✓ បាន (នៅចន្លោះ)') : (en ? '✗ No' : '✗ មិនបាន'), ''] : null
           ]) : ''}`;
     }
-    // eq
     const tk = transformK(parseNum(PC.eqK), parseNum(PC.eqScale, 1), PC.eqRev);
     const ice = solveICE({ pattern: PC.icePat, K: parseNum(PC.iceK), A0: parseNum(PC.iceA0), B0: parseNum(PC.iceB0), C0: parseNum(PC.iceC0), D0: parseNum(PC.iceD0) });
     return `
       <div class="pcalc-inputs">
-        ${sel(en ? 'ICE Pattern' : 'ទម្រង់ប្រតិកម្ម', 'icePat', PC.icePat, Object.entries(ICE_PATTERNS).map(([k, v]) => [k, v.label]))}
+        ${pickBtn('icePat', en ? 'ICE Pattern' : 'ទម្រង់ប្រតិកម្ម', PC.icePat, Object.entries(ICE_PATTERNS).map(([k, v]) => [k, v.label]), { compact: true, key: 'icePat', title: en ? 'Reaction pattern' : 'ទម្រង់ប្រតិកម្ម' })}
         <div class="pcalc-row2">${fld('K', 'iceK', PC.iceK)}${fld('[A]₀', 'iceA0', PC.iceA0)}${ICE_PATTERNS[PC.icePat].b ? fld('[B]₀', 'iceB0', PC.iceB0) : ''}${fld('[C]₀', 'iceC0', PC.iceC0)}${ICE_PATTERNS[PC.icePat].d ? fld('[D]₀', 'iceD0', PC.iceD0) : ''}</div>
       </div>
       ${ice ? heroHTML('x (exact ICE)', `${fmtPlain(ice.x, 4)} M`, fmtExpr(ice.x)) +
@@ -1788,30 +1817,31 @@
         ice?.smallX != null ? ['x (small-x approx)', fmtPlain(ice.smallX, 4), fmtExpr(ice.smallX)] : null,
         ice?.Q_ext != null ? ['Q (ext.)', fmtPlain(ice.Q_ext, 4), fmtExpr(ice.Q_ext)] : null,
         tk ? ['K₂ transform', `${fmtPlain(tk.K2, 4)} (${tk.dir})`, fmtExpr(tk.K2)] : null
-      ], `<div class="pcalc-row2 mt-2">${fld('K₁', 'eqK', PC.eqK)}${fld('Scale n', 'eqScale', PC.eqScale)}${sel('Reverse?', 'eqRev', PC.eqRev ? '1' : '0', [['0', 'No'], ['1', 'Yes (1/K)']])}</div>`)}`;
+      ], `<div class="pcalc-row2 mt-2">${fld('K₁', 'eqK', PC.eqK)}${fld('Scale n', 'eqScale', PC.eqScale)}${seg('Reverse?', 'eqRev', PC.eqRev ? '1' : '0', [['0', 'No'], ['1', '1/K']])}</div>`)}`;
   }
 
   function renderMathTool(tool, en) {
     if (tool === 'cpx') {
       const cx = calcComplex({ a: parseNum(PC.cxA), b: parseNum(PC.cxB), c: parseNum(PC.cxC), d: parseNum(PC.cxD), n: parseNum(PC.cxN, 2), rotDeg: parseNum(PC.cxRot, 0) });
+      const rootsLines = cx.roots.map((r, idx) => `w${String(idx).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d])} = ${fmtCpx(r.re, r.im, 4)}`).join('\n');
       return `
         <div class="pcalc-inputs">
           <div class="pcalc-row2">${fld('z₁ Re (a)', 'cxA', PC.cxA)}${fld('z₁ Im (b)', 'cxB', PC.cxB)}${fld('z₂ Re (c)', 'cxC', PC.cxC)}${fld('z₂ Im (d)', 'cxD', PC.cxD)}</div>
-          <div class="pcalc-row2">${fld('n (power/roots)', 'cxN', PC.cxN)}${fld('rot θ (°)', 'cxRot', PC.cxRot)}</div>
+          <div class="pcalc-row2">${fld('n (power / roots)', 'cxN', PC.cxN)}${fld('rot θ (°)', 'cxRot', PC.cxRot)}</div>
         </div>
         ${heroHTML(`Polar (${cx.quad})`, `${fmtPlain(cx.r, 4)} cis(${fmtPlain(cx.argDeg, 3)}°)`, fmtExpr(cx.r), `|z₁| = ${fmtPlain(cx.r, 4)} · arg = ${fmtPlain(cx.argRad, 4)} rad`) +
           kvHTML([
             ['z₁ + z₂', fmtCpx(cx.add.re, cx.add.im), ''],
             ['z₁ · z₂', fmtCpx(cx.mul.re, cx.mul.im), ''],
             ['z₁ ÷ z₂', cx.div ? fmtCpx(cx.div.re, cx.div.im) : '—', ''],
-            [`z₁^${cx.pow.n}`, fmtCpx(cx.pow.re, cx.pow.im, 4), '']
+            [`z₁${toSup(cx.pow.n)}`, fmtCpx(cx.pow.re, cx.pow.im, 4), '']
           ]) +
           moreHTML(en, [
             ['z₁ − z₂', fmtCpx(cx.sub.re, cx.sub.im), ''],
             ['Conjugate z̄₁', fmtCpx(cx.conj.re, cx.conj.im), ''],
-            ['Algebraic √z₁', `±(${fmtCpx(cx.sqrt.re, cx.sqrt.im, 4)})`, ''],
+            ['Algebraic √z₁', `+ (${fmtCpx(cx.sqrt.re, cx.sqrt.im, 4)})\n− (${fmtCpx(cx.sqrt.re, cx.sqrt.im, 4)})`, ''],
             [`Rotate ${PC.cxRot}°`, fmtCpx(cx.rot.re, cx.rot.im, 4), ''],
-            [`${cx.roots.length}-th roots`, cx.roots.slice(0, 4).map(r => fmtCpx(r.re, r.im, 3)).join(', ') + (cx.roots.length > 4 ? '…' : ''), '']
+            [`${cx.roots.length}-th roots`, rootsLines, '']
           ])}`;
     }
     if (tool === 'quad') {
@@ -1821,31 +1851,31 @@
         <div class="pcalc-inputs">
           <div class="pcalc-row2">${fld('a', 'qA', PC.qA)}${fld('b', 'qB', PC.qB)}${fld('c', 'qC', PC.qC)}${fld('iⁿ exponent n', 'cxPowI', PC.cxPowI)}</div>
         </div>
-        ${qd ? heroHTML(`Δ = ${fmtPlain(qd.D, 4)}`, qd.real ? `x₁ = ${qd.x1}, x₂ = ${qd.x2}` : `${qd.x1} ; ${qd.x2}`, '', qd.real ? 'Real roots' : 'Complex conjugate roots') : errHTML('a must not be 0')}
-        ${pi ? kvHTML([[`i^${pi.n} = i^(4k+${pi.r})`, pi.val, '']]) : ''}`;
+        ${qd ? heroHTML(`Δ = ${fmtPlain(qd.D, 4)}`, `x₁ = ${qd.x1}\nx₂ = ${qd.x2}`, '', qd.real ? (en ? 'Real roots' : 'ឫសពិត') : (en ? 'Complex conjugate roots' : 'ឫសកុំផ្លិចឆ្លាស់')) : errHTML('a ≠ 0')}
+        ${pi ? kvHTML([[`i${toSup(pi.n)} = i⁴ᵏ⁺${toSup(pi.r).replace(/\+/g, '')}`, pi.val, '']]) : ''}`;
     }
     if (tool === 'lim') {
       const lm = calcLimit(PC.limExpr, PC.limX0);
       return `
         <div class="pcalc-inputs">
           ${fld('f(x) — RAD mode', 'limExpr', PC.limExpr)}
-          ${fld('x → (number, +inf, -inf)', 'limX0', PC.limX0)}
+          ${fld('x → (number, +inf, −inf)', 'limX0', PC.limX0)}
         </div>
         ${lm ? heroHTML('Limit L', lm.L !== null ? (typeof lm.L === 'string' ? lm.L : fmtPlain(lm.L, 6)) : (en ? 'DNE (L⁻ ≠ L⁺)' : 'គ្មានលីមីត'), typeof lm.L === 'number' ? fmtExpr(lm.L) : '', lm.indForm ? `Form: ${lm.indForm}` : '') +
           kvHTML([
-            lm.x0 != null ? ['L⁻ / L⁺', `${fmtPlain(lm.Lm, 5)} / ${fmtPlain(lm.Lp, 5)}`, ''] : null,
+            lm.x0 != null ? ['L⁻ / L⁺', `${fmtPlain(lm.Lm, 5)}\n${fmtPlain(lm.Lp, 5)}`, ''] : null,
             lm.x0 != null ? [en ? 'Continuity' : 'ភាពជាប់', lm.cont ? (en ? '✓ Continuous' : '✓ ជាប់') : (en ? '✗ Discontinuous' : '✗ ដាច់'), ''] : null
           ]) : errHTML(en ? 'Invalid expression' : 'កន្សោមមិនត្រឹមត្រូវ')}`;
     }
     if (tool === 'ivt') {
-      const ivt = calcIVT(PC.limExpr, parseNum(PC.ivtA), parseNum(PC.ivtB), parseNum(PC.ivtK, 0));
+      const ivt = calcIVT(PC.ivtExpr, parseNum(PC.ivtA), parseNum(PC.ivtB), parseNum(PC.ivtK, 0));
       return `
         <div class="pcalc-inputs">
-          ${fld('f(x)', 'limExpr', PC.limExpr)}
+          ${fld('f(x)', 'ivtExpr', PC.ivtExpr)}
           <div class="pcalc-row2">${fld('a', 'ivtA', PC.ivtA)}${fld('b', 'ivtB', PC.ivtB)}</div>
           ${fld('k (solve f(x) = k)', 'ivtK', PC.ivtK)}
         </div>
-        ${ivt ? heroHTML('IVT Root c', ivt.bracket && ivt.root != null ? fmtPlain(ivt.root, 6) : (en ? 'No sign change' : 'គ្មានប្តូរសញ្ញា'), ivt.root != null ? fmtExpr(ivt.root) : '') +
+        ${ivt ? heroHTML('IVT Root c', ivt.bracket && ivt.root != null ? `c = ${fmtPlain(ivt.root, 6)}` : (en ? 'No sign change' : 'គ្មានប្តូរសញ្ញា'), ivt.root != null ? fmtExpr(ivt.root) : '', `f(${PC.ivtA}) = ${fmtPlain(ivt.fa, 4)} · f(${PC.ivtB}) = ${fmtPlain(ivt.fb, 4)}`) +
           kvHTML([['f(a)', fmtPlain(ivt.fa, 5), ''], ['f(b)', fmtPlain(ivt.fb, 5), '']]) : errHTML(en ? 'Check f(x) and interval [a, b]' : 'ពិនិត្យ f(x) និងចន្លោះ [a, b]')}`;
     }
     if (tool === 'deriv') {
@@ -1877,16 +1907,15 @@
           kvHTML([
             ['u · v', fmtPlain(r.dot, 4), fmtExpr(r.dot)],
             ['Angle θ', `${fmtPlain(r.angleDeg, 4)}°`, fmtExpr(r.angleDeg)],
-            ['|u| / |v|', `${fmtPlain(r.magU, 4)} / ${fmtPlain(r.magV, 4)}`, fmtExpr(r.magU)]
+            ['|u|\n|v|', `${fmtPlain(r.magU, 4)}\n${fmtPlain(r.magV, 4)}`, fmtExpr(r.magU)]
           ]) +
           moreHTML(en, [
             ['uv = v − u', fv(r.subAB), ''],
             ['cos(α,β,γ)', fv(r.dirCos), ''],
-            ['[u,v,w] / V_tetra', `${fmtPlain(r.triple, 4)} / ${fmtPlain(r.volTetra, 4)}`, fmtExpr(r.volTetra)],
+            ['[u,v,w]\nV_tetra', `${fmtPlain(r.triple, 4)}\n${fmtPlain(r.volTetra, 4)}`, fmtExpr(r.volTetra)],
             ['Relation', r.collinear ? 'Collinear ✓' : r.ortho ? 'Orthogonal ⊥' : r.coplanar ? 'Coplanar' : '3D non-coplanar', '']
           ], `<div class="pcalc-grid3 mt-2">${fld('w_x', 'vCx', PC.vCx)}${fld('w_y', 'vCy', PC.vCy)}${fld('w_z', 'vCz', PC.vCz)}</div>`)}`;
     }
-    // geom
     const p3 = s => String(s).split(/[,;\s]+/).map(parseNum).filter(Number.isFinite);
     const pp = p3(PC.plP), peq = p3(PC.plEq), spq = p3(PC.sphEq), lp0 = p3(PC.lpP0), lpd = p3(PC.lpD), lppl = p3(PC.lpPl);
     const dist = pp.length === 3 && peq.length === 4 ? calcPointPlaneDist(pp, peq) : NaN;
@@ -1900,8 +1929,8 @@
       </div>
       ${heroHTML('d(P, plane)', fmtPlain(dist, 4), fmtExpr(dist)) +
         kvHTML([
-          sph ? ['Sphere I / R', sph.valid ? `${fv(sph.center)} · R=${fmtPlain(sph.R, 4)}` : 'Invalid', sph.valid ? fmtExpr(sph.R) : ''] : null,
-          lpi ? ['Line ∩ Plane', lpi.state === 'point' ? `${fv(lpi.M)} (t=${fmtPlain(lpi.t, 3)})` : lpi.state, ''] : null
+          sph ? ['Sphere', sph.valid ? `I = ${fv(sph.center)}\nR = ${fmtPlain(sph.R, 4)}` : 'Invalid', sph.valid ? fmtExpr(sph.R) : ''] : null,
+          lpi ? ['Line ∩ Plane', lpi.state === 'point' ? `M = ${fv(lpi.M)}\nt = ${fmtPlain(lpi.t, 3)}` : lpi.state, ''] : null
         ]) +
         moreHTML(en, [], `<div class="pcalc-row2 mt-1">${fld('Line P₀', 'lpP0', PC.lpP0)}${fld('Line dir d', 'lpD', PC.lpD)}</div>${fld('Plane (a,b,c,d)', 'lpPl', PC.lpPl)}`)}`;
   }
@@ -1909,10 +1938,12 @@
   function renderBioTool(tool, en) {
     if (tool === 'dna') {
       const r = calcDNAAdv({ mode: PC.dnaMode, total: parseNum(PC.dnaTotal), sub: PC.dnaSub, subVal: parseNum(PC.dnaSubVal), k: parseNum(PC.dnaK, 1) });
+      const dnaGiven = [['M', 'N (total nt)'], ['bp', 'bp (N/2)'], ['m', 'm (mRNA nt)'], ['L_nm', 'L (nm)'], ['C', 'C (turns)']];
+      const dnaBase = [['pctA', '%A = %T'], ['pctG', '%G = %C'], ['A', 'A = T'], ['G', 'G = C']];
       return `
         <div class="pcalc-inputs">
-          <div class="pcalc-row2">${sel(en ? 'Given' : 'ប្រាប់', 'dnaMode', PC.dnaMode, [['M', 'N (total nt)'], ['bp', 'bp (N/2)'], ['m', 'm (mRNA nt)'], ['L_nm', 'L (nm)'], ['C', 'C (turns)']])}${fld(en ? 'Value' : 'តម្លៃ', 'dnaTotal', PC.dnaTotal)}</div>
-          <div class="pcalc-row2">${sel(en ? 'Base info' : 'បាស', 'dnaSub', PC.dnaSub, [['pctA', '%A = %T'], ['pctG', '%G = %C'], ['A', 'A = T'], ['G', 'G = C']])}${fld(en ? 'Value (opt.)' : 'តម្លៃ', 'dnaSubVal', PC.dnaSubVal)}</div>
+          <div class="pcalc-row2">${pickBtn('dnaMode', en ? 'Given' : 'ប្រាប់', PC.dnaMode, dnaGiven, { compact: true, key: 'dnaMode', title: en ? 'Given quantity' : 'តម្លៃប្រាប់' })}${fld(en ? 'Value' : 'តម្លៃ', 'dnaTotal', PC.dnaTotal)}</div>
+          <div class="pcalc-row2">${pickBtn('dnaSub', en ? 'Base info' : 'បាស', PC.dnaSub, dnaBase, { compact: true, key: 'dnaSub', title: en ? 'Base rule' : 'ព័ត៌មានបាស' })}${fld(en ? 'Value (opt.)' : 'តម្លៃ', 'dnaSubVal', PC.dnaSubVal)}</div>
         </div>
         ${r?.err ? errHTML(r.err) : r ? heroHTML('L (DNA Length)', `${fmtPlain(r.L_nm, 5)} nm`, fmtExpr(r.L_nm), `${fmtPlain(r.L_A, 5)} Å · ${fmtPlain(r.turns, 4)} turns`) +
           kvHTML([
@@ -1927,14 +1958,13 @@
             [`2ᵏ mols (k=${r.repK})`, fmtPlain(r.repMols, 4), fmtExpr(r.repMols)],
             ['New nt N(2ᵏ−1)', fmtPlain(r.repNewNt, 4), fmtExpr(r.repNewNt)],
             ['Eu. rep time', `${fmtPlain(r.euTimeMin, 3)}–${fmtPlain(r.euTimeMax, 3)} min`, ''],
-            ['Human 2n / n', '7.3×10⁻¹² / 3.65×10⁻¹² g', '']
+            ['Human 2n / n', '7.3×10⁻¹² g\n3.65×10⁻¹² g', '']
           ], `<div class="mt-2">${fld('Replication rounds k', 'dnaK', PC.dnaK)}</div>`) : ''}`;
     }
-    // codon
     const tr = translateSeq(PC.seqIn, PC.seqType);
     return `
       <div class="pcalc-inputs">
-        ${sel(en ? 'Input strand' : 'ខ្សែបញ្ចូល', 'seqType', PC.seqType, [['dna35', "DNA 3'→5' (template)"], ['dna53', "DNA 5'→3' (coding)"], ['mrna', "mRNA 5'→3'"]])}
+        ${seg(en ? 'Input strand' : 'ខ្សែបញ្ចូល', 'seqType', PC.seqType, [['dna35', "DNA 3'→5'"], ['dna53', "DNA 5'→3'"], ['mrna', 'mRNA']])}
         ${fld(en ? 'Sequence (A, T/U, C, G)' : 'លំដាប់បាស (A, T/U, C, G)', 'seqIn', PC.seqIn, { ph: 'TAC GCT TTC ATT' })}
       </div>
       ${tr.ok ? `<div class="pcalc-chain">${tr.aaChain.map(x => `<span class="pcalc-aa${x.aa === 'Stop' ? ' stop' : ''}">${hEsc(x.aa)}${en ? '' : ` (${hEsc(x.km)})`}<small>${hEsc(x.cod)}</small></span>`).join('')}</div>` +
@@ -1950,118 +1980,38 @@
         ]) : errHTML(tr.err)}`;
   }
 
-  function renderEarthTool(tool, en) {
-    if (tool === 'solar') {
-      const sa = calcSolarAltitude(parseNum(PC.solLat), parseNum(PC.solSub));
-      return `
-        <div class="pcalc-inputs">
-          <div class="pcalc-row2">${fld('φ (°N+ / °S−)', 'solLat', PC.solLat)}${sel(en ? 'Date' : 'កាលបរិច្ឆេទ', 'solSub', PC.solSub, [['0', 'Mar 21 / Sep 23 (0°)'], ['23.5', 'Jun 21 (+23.5°)'], ['-23.5', 'Dec 21 (−23.5°)']])}</div>
-          <div class="pcalc-pills">${[['11.5', 'Phnom Penh'], ['0', 'Equator'], ['41', 'NYC']].map(([v, l]) => `<button type="button" class="pcalc-pill" data-latp="${v}">${l}</button>`).join('')}</div>
-        </div>
-        ${sa ? heroHTML('Noon Altitude h', `${fmtPlain(sa.h, 4)}°`, fmtExpr(sa.h), `Δφ = ${fmtPlain(sa.dPhi, 4)}°`) : ''}`;
-    }
-    if (tool === 'kepler') {
-      const kp = calcKepler(PC.kepSolve, parseNum(PC.kepVal));
-      return `
-        <div class="pcalc-inputs">
-          <div class="pcalc-row2">${sel(en ? 'Solve' : 'រក', 'kepSolve', PC.kepSolve, [['P', 'P (yr) from a'], ['a', 'a (AU) from P']])}${fld(PC.kepSolve === 'P' ? 'a (AU)' : 'P (yr)', 'kepVal', PC.kepVal)}</div>
-        </div>
-        ${kp ? heroHTML(PC.kepSolve === 'P' ? 'Orbital Period P' : 'Distance a', `${fmtPlain(PC.kepSolve === 'P' ? kp.P : kp.a, 4)} ${PC.kepSolve === 'P' ? 'yr' : 'AU'}`, fmtExpr(PC.kepSolve === 'P' ? kp.P : kp.a), 'P² = a³') : errHTML('Enter positive value')}`;
-    }
-    if (tool === 'infer') {
-      const r = calcInferiorDist(parseNum(PC.infA));
-      return `
-        <div class="pcalc-inputs">${fld('Max elongation A (°) · Venus ≈ 46°', 'infA', PC.infA)}</div>
-        ${heroHTML('r = 1 AU × sin(A)', `${fmtPlain(r, 4)} AU`, fmtExpr(r))}`;
-    }
-    if (tool === 'grav') {
-      const gr = calcGravity({ m1: parseNum(PC.grM1), m2: parseNum(PC.grM2, 1), D: parseNum(PC.grD) });
-      const mcE = calcMassEnergy(parseNum(PC.mcM));
-      return `
-        <div class="pcalc-inputs">
-          <div class="pcalc-row2">${fld('M / m₁ (kg)', 'grM1', PC.grM1)}${fld('R / D (m)', 'grD', PC.grD)}${fld('m₂ (kg)', 'grM2', PC.grM2)}${fld('m (kg, E=mc²)', 'mcM', PC.mcM)}</div>
-        </div>
-        ${gr ? heroHTML('g = GM / D²', `${fmtPlain(gr.g, 4)} m/s²`, fmtExpr(gr.g), `G = 6.67×10⁻¹¹`) +
-          kvHTML([
-            ['Force F', `${fmtPlain(gr.F, 4)} N`, fmtExpr(gr.F)],
-            ['E = mc²', `${fmtPlain(mcE, 4)} J`, fmtExpr(mcE)]
-          ]) : errHTML('Enter valid positive D')}`;
-    }
-    if (tool === 'astro') {
-      const ad = convAstroDist(parseNum(PC.asVal), PC.asUnit);
-      return `
-        <div class="pcalc-inputs">
-          ${combo(en ? 'Distance' : 'ចម្ងាយ', 'asVal', PC.asVal, 'asUnit', PC.asUnit, [['light-min', 'light-min'], ['AU', 'AU'], ['km', 'km']])}
-        </div>
-        ${ad ? heroHTML('Astronomical Unit', `${fmtPlain(ad.au, 4)} AU`, fmtExpr(ad.au), '1 AU = 8.3 light-min = 150×10⁶ km') +
-          kvHTML([
-            ['Light-minutes', `${fmtPlain(ad.lm, 4)} lm`, fmtExpr(ad.lm)],
-            ['Kilometers', `${fmtPlain(ad.km, 4)} km`, fmtExpr(ad.km)]
-          ]) : ''}`;
-    }
-    // ref tables
-    const mA = Number(PC.mohsA) || 7, mB = Number(PC.mohsB) || 6;
-    const cmp = mA > mB ? (en ? `✓ #${mA} scratches #${mB}` : `✓ #${mA} កោស #${mB} បាន`) : mA < mB ? (en ? `✗ #${mA} cannot scratch #${mB}` : `✗ #${mA} កោស #${mB} មិនបាន`) : (en ? '= Same hardness' : '= រឹងស្មើគ្នា');
-    return `
-      <details class="pcalc-more" open>
-        <summary>${en ? 'Mohs Hardness 1–10' : 'មាត្រដ្ឋានភាពរឹង Mohs 1–10'}</summary>
-        <div class="pcalc-more-body">
-          <div class="pcalc-row2">${sel('A', 'mohsA', PC.mohsA, MOHS_SCALE.map(m => [m[0], `${m[0]} ${en ? m[1] : m[2]}`]))}${sel('B', 'mohsB', PC.mohsB, MOHS_SCALE.map(m => [m[0], `${m[0]} ${en ? m[1] : m[2]}`]))}</div>
-          <div class="pcalc-note text-center font-bold">${cmp}</div>
-          <div class="pcalc-tblwrap"><table class="pcalc-tbl"><thead><tr><th>#</th><th>${en ? 'Mineral' : 'រ៉ែ'}</th><th>${en ? 'Test' : 'សាកល្បង'}</th></tr></thead><tbody>
-            ${MOHS_SCALE.map(([n, mn, mk, te, tk]) => `<tr><td>${n}</td><td>${en ? mn : mk}</td><td>${en ? te : tk}</td></tr>`).join('')}
-          </tbody></table></div>
-        </div>
-      </details>
-      <details class="pcalc-more">
-        <summary>${en ? 'Solar System + Moon Table' : 'តារាងប្រព័ន្ធព្រះអាទិត្យ & ព្រះច័ន្ទ'}</summary>
-        <div class="pcalc-more-body">
-          <div class="pcalc-tblwrap"><table class="pcalc-tbl"><thead><tr><th>${en ? 'Body' : 'ភព'}</th><th>Light</th><th>Rot.</th><th>Rev.</th><th>km</th><th>g/cm³</th><th>°C</th><th>g%</th></tr></thead><tbody>
-            ${SOLAR_SYSTEM.map(r => `<tr><td><b>${en ? r[0] : r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td></tr>`).join('')}
-          </tbody></table></div>
-          <p class="text-[10.5px] text-slate-400 mt-1">*Neptune light-time = 4.2 hr (corrects p.90 typo 42 hr).</p>
-        </div>
-      </details>
-      <details class="pcalc-more">
-        <summary>${en ? 'Metamorphic & Soil Sizes' : 'រ៉ែសីតុណ្ហភាព/ជម្រៅ & គ្រាប់ដី'}</summary>
-        <div class="pcalc-more-body">
-          <div class="pcalc-tblwrap"><table class="pcalc-tbl"><thead><tr><th>${en ? 'Index' : 'រ៉ែ'}</th><th>T</th><th>${en ? 'Depth' : 'ជម្រៅ'}</th></tr></thead><tbody>
-            ${META_INDEX.map(([ne, nk, t, d]) => `<tr><td><b>${en ? ne : nk}</b></td><td>${t}</td><td>${d}</td></tr>`).join('')}
-          </tbody></table></div>
-          <div class="pcalc-tblwrap mt-1.5"><table class="pcalc-tbl"><thead><tr><th>${en ? 'Soil' : 'ដី'}</th><th>${en ? 'Size' : 'ទំហំ'}</th><th>${en ? 'Feel' : 'លក្ខណៈ'}</th></tr></thead><tbody>
-            ${SOIL_SIZES.map(([ne, nk, sz, fl]) => `<tr><td><b>${en ? ne : nk}</b></td><td>${sz}</td><td>${fl}</td></tr>`).join('')}
-          </tbody></table></div>
-        </div>
-      </details>`;
-  }
-
   function renderSolveTab(en) {
-    const subj = PC.subj || 'phys';
-    const tools = TOOLS[subj] || TOOLS.phys;
+    const subj = TOOLS[PC.subj] ? PC.subj : 'phys';
+    PC.subj = subj;
+    const tools = TOOLS[subj];
     const curTool = tools.some(t => t[0] === PC.tool[subj]) ? PC.tool[subj] : tools[0][0];
     PC.tool[subj] = curTool;
     let body = '';
     if (subj === 'phys') body = renderPhysTool(curTool, en);
     else if (subj === 'chem') body = renderChemTool(curTool, en);
     else if (subj === 'math') body = renderMathTool(curTool, en);
-    else if (subj === 'bio') body = renderBioTool(curTool, en);
-    else body = renderEarthTool(curTool, en);
+    else body = renderBioTool(curTool, en);
+    const pickerItems = tools.map(([k, le, lk, badge]) => [k, en ? le : lk, badge]);
     return `
       <div class="pcalc-panel">
         <div class="pcalc-subjbar">${SUBJECTS.map(([k, le, lk]) => `<button type="button" class="pcalc-spill${subj === k ? ' on' : ''}" data-subj="${k}">${en ? le : lk}</button>`).join('')}</div>
-        <select class="pcalc-tool-sel" id="pcalc-tool-sel" aria-label="${en ? 'Choose tool' : 'ជ្រើសរូបមន្ត'}">${tools.map(([k, le, lk]) => `<option value="${k}"${curTool === k ? ' selected' : ''}>${hEsc(en ? le : lk)}</option>`).join('')}</select>
+        ${pickBtn('toolPick', '', curTool, pickerItems, {
+          icon: SUBJ_ICON[subj],
+          title: en ? 'Choose formula' : 'ជ្រើសរូបមន្ត',
+          onSelect: v => { PC.tool[subj] = v; }
+        })}
         ${body}
       </div>`;
   }
 
-  // ---- TAB 3: CONSTANTS (Clean single-column hairline list) ----
+  // ---- TAB 3: CONSTANTS (Clean single-column hairline list · 4 categories) ----
   function renderConstTab(en) {
-    const cats = [['all', en ? 'All' : 'ទាំងអស់'], ['phys', en ? 'Phys' : 'រូប'], ['chem', en ? 'Chem' : 'គីមី'], ['bio', en ? 'Bio' : 'ជីវ'], ['earth', en ? 'Earth' : 'ផែនដី']];
+    const cats = [['all', en ? 'All' : 'ទាំងអស់'], ['phys', en ? 'Phys' : 'រូប'], ['chem', en ? 'Chem' : 'គីមី'], ['bio', en ? 'Bio' : 'ជីវ']];
     const q = PC.cSearch.trim().toLowerCase();
     const list = CONSTS.filter(c => (PC.cCat === 'all' || c[6] === PC.cCat) && (!q || `${c[0]} ${c[1]} ${c[3]} ${c[4]} ${c[5]}`.toLowerCase().includes(q)));
     return `<div class="pcalc-panel">
       ${pills('cc', PC.cCat, cats, 'pcalc-pills-eq')}
-      <input type="search" id="pcalc-csearch" class="pcalc-inp" value="${hEsc(PC.cSearch)}" placeholder="${en ? 'Search constant (R, Kw, G, AU…)' : 'ស្វែងរកថេរ (R, Kw, G, AU…)'}">
+      <input type="search" id="pcalc-csearch" class="pcalc-inp" value="${hEsc(PC.cSearch)}" placeholder="${en ? 'Search constant (R, Kw, atm, c…)' : 'ស្វែងរកថេរ (R, Kw, atm, c…)'}">
       <div class="pcalc-clist">
         ${list.map(([sym, disp, expr, unit, ne, nk]) => `<button type="button" class="pcalc-crow" data-cv="${hEsc(expr)}" data-cl="${hEsc(`${sym} = ${disp}${unit ? ' ' + unit : ''}`)}">
           <div class="pcalc-crow-l">
@@ -2078,12 +2028,13 @@
     </div>`;
   }
 
-  // ---- TAB 4: UNITS (Clean stacked converter) ----
+  // ---- TAB 4: UNITS (Stacked converter with custom unit pickers — ZERO <select>) ----
   function renderUnitTab(en) {
-    const c = UCATS[PC.uCat] || UCATS.temp;
+    const c = UCATS[PC.uCat] || UCATS.press;
     const uk = Object.keys(c.u);
     if (!uk.includes(PC.uFrom)) PC.uFrom = c.def[0];
     if (!uk.includes(PC.uTo)) PC.uTo = c.def[1];
+    const items = uk.map(k => [k, c.u[k][0]]);
     const num = parseNum(PC.uVal);
     const out = Number.isFinite(num) ? convVal(PC.uCat, num, PC.uFrom, PC.uTo) : NaN;
     const outStr = fmtPlain(out, 6), outEx = fmtExpr(out, 6);
@@ -2094,19 +2045,19 @@
           <span class="pcalc-ubox-lbl">${en ? 'From' : 'ពី'}</span>
           <div class="pcalc-ubox-row">
             <input id="pcalc-uv" type="text" inputmode="decimal" class="pcalc-uval" value="${hEsc(PC.uVal)}" placeholder="0">
-            <select id="pcalc-uf" class="pcalc-usel">${uk.map(k => `<option value="${hEsc(k)}"${PC.uFrom === k ? ' selected' : ''}>${hEsc(c.u[k][0])}</option>`).join('')}</select>
+            ${pickBtn('uFromPick', '', PC.uFrom, items, { compact: true, cls: 'pcalc-usel-btn', key: 'uFrom', title: en ? 'From unit' : 'ខ្នាតដើម' })}
           </div>
         </div>
         <button type="button" id="pcalc-uswap" class="pcalc-uswap" aria-label="${en ? 'Swap units' : 'ប្តូរខ្នាត'}"><i class="fa-solid fa-up-down"></i></button>
         <div class="pcalc-ubox pcalc-ubox-out">
           <span class="pcalc-ubox-lbl">${en ? 'To' : 'ទៅ'}</span>
           <div class="pcalc-ubox-row">
-            <button type="button" id="pcalc-uout" class="pcalc-ures" data-cv="${hEsc(outEx)}" data-cl="${hEsc(`${PC.uVal} ${PC.uFrom} = ${outStr} ${PC.uTo}`)}">${sciHTML(outStr)}</button>
-            <select id="pcalc-ut" class="pcalc-usel">${uk.map(k => `<option value="${hEsc(k)}"${PC.uTo === k ? ' selected' : ''}>${hEsc(c.u[k][0])}</option>`).join('')}</select>
+            <button type="button" id="pcalc-uout" class="pcalc-ures" data-cv="${hEsc(outEx)}" data-cl="${hEsc(`${PC.uVal} ${c.u[PC.uFrom][0]} = ${outStr} ${c.u[PC.uTo][0]}`)}">${sciHTML(outStr)}</button>
+            ${pickBtn('uToPick', '', PC.uTo, items, { compact: true, cls: 'pcalc-usel-btn', key: 'uTo', title: en ? 'To unit' : 'ខ្នាតគោលដៅ' })}
           </div>
         </div>
       </div>
-      <p class="pcalc-foot">T = t + 273 · 1 atm = <span class="pcalc-num">1.013×10<sup>5</sup></span> Pa = 760 mmHg · 1 cal = 4.2 J · 1 hp = 750 W</p>
+      <p class="pcalc-foot">T = t + 273 · 1 atm = <span class="pcalc-num">10<sup>5</sup></span> Pa = 760 mmHg · 1 cal = 4.2 J · 1 hp = 750 W</p>
     </div>`;
   }
 
@@ -2145,6 +2096,8 @@
 
   // ---- Main Render & Event Wiring ----
   function renderDlg(d, restoreFocus = null) {
+    pickerMap = {};
+    activePicker = null;
     const en = isEn();
     let body = '';
     if (PC.tab === 'calc') body = renderCalcTab(en);
@@ -2186,25 +2139,30 @@
     d.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { PC.tab = b.dataset.ptab; renderDlg(d); });
     d.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { if (b.dataset.cv && b.dataset.cv !== '—') insertToExpr(b.dataset.cv, b.dataset.cl); });
 
+    // Custom glass popover pickers
+    d.querySelectorAll('[data-pick-id]').forEach(b => b.onclick = () => openPicker(d, b.dataset.pickId));
+
+    // Inline segmented pills
+    d.querySelectorAll('[data-segk]').forEach(b => b.onclick = () => {
+      const k = b.dataset.segk, v = b.dataset.segv;
+      if (k === 'thMono' || k === 'eqRev') PC[k] = v === '1';
+      else PC[k] = v;
+      renderDlg(d);
+    });
+
+    // Inputs
     d.querySelectorAll('[data-k]').forEach(el => {
       const key = el.dataset.k;
-      const isSel = el.tagName === 'SELECT';
-      const apply = () => {
-        if (key === 'thMono' || key === 'eqRev') PC[key] = el.value === '1';
-        else PC[key] = el.value;
-        const pos = !isSel ? el.selectionStart : null;
-        renderDlg(d, !isSel ? { key, pos } : null);
+      el.oninput = () => {
+        PC[key] = el.value;
+        const pos = el.selectionStart;
+        renderDlg(d, { key, pos });
       };
-      if (isSel) el.onchange = apply;
-      else el.oninput = apply;
     });
 
     d.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { PC.subj = b.dataset.subj; renderDlg(d); });
-    const toolSel = d.querySelector('#pcalc-tool-sel');
-    if (toolSel) toolSel.onchange = () => { PC.tool[PC.subj] = toolSel.value; renderDlg(d); };
     d.querySelectorAll('[data-kwk]').forEach(b => b.onclick = () => { PC.phKwKey = b.dataset.kwk; renderDlg(d); });
     d.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => { PC.cCat = b.dataset.cc; renderDlg(d); });
-    d.querySelectorAll('[data-latp]').forEach(b => b.onclick = () => { PC.solLat = b.dataset.latp; renderDlg(d); });
 
     if (PC.tab === 'calc') {
       const inp = d.querySelector('#pcalc-in');
@@ -2256,16 +2214,15 @@
       if (cs) cs.oninput = () => { PC.cSearch = cs.value; const pos = cs.selectionStart; renderDlg(d, { sel: '#pcalc-csearch', pos }); };
     } else if (PC.tab === 'units') {
       d.querySelectorAll('[data-uc]').forEach(b => b.onclick = () => { PC.uCat = b.dataset.uc; PC.uFrom = UCATS[PC.uCat].def[0]; PC.uTo = UCATS[PC.uCat].def[1]; renderDlg(d); });
-      const uf = d.querySelector('#pcalc-uf'), ut = d.querySelector('#pcalc-ut'), uv = d.querySelector('#pcalc-uv'), sw = d.querySelector('#pcalc-uswap');
+      const uv = d.querySelector('#pcalc-uv'), sw = d.querySelector('#pcalc-uswap');
       const updU = () => {
         const o = d.querySelector('#pcalc-uout'); if (!o) return;
+        const c = UCATS[PC.uCat] || UCATS.press;
         const num = parseNum(PC.uVal), val = Number.isFinite(num) ? convVal(PC.uCat, num, PC.uFrom, PC.uTo) : NaN;
         const s = fmtPlain(val, 6);
-        o.dataset.cv = fmtExpr(val, 6); o.dataset.cl = `${PC.uVal} ${PC.uFrom} = ${s} ${PC.uTo}`;
+        o.dataset.cv = fmtExpr(val, 6); o.dataset.cl = `${PC.uVal} ${c.u[PC.uFrom][0]} = ${s} ${c.u[PC.uTo][0]}`;
         o.innerHTML = sciHTML(s);
       };
-      if (uf) uf.onchange = () => { PC.uFrom = uf.value; updU(); };
-      if (ut) ut.onchange = () => { PC.uTo = ut.value; updU(); };
       if (uv) uv.oninput = () => { PC.uVal = uv.value; updU(); };
       if (sw) sw.onclick = () => { const t = PC.uFrom; PC.uFrom = PC.uTo; PC.uTo = t; renderDlg(d); };
     }
@@ -2279,12 +2236,13 @@
   // ---- Global Entry Points (100% compatible with core.js, tutor-study.js, quiz-practice.js) ----
   ROOT.pcalcFabHTML = () => `<button type="button" data-a="pcalc" class="calc-fab" title="${isEn() ? 'Scientific Calculator' : 'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}" aria-label="${isEn() ? 'Open calculator' : 'បើកម៉ាស៊ីនគិតលេខ'}">${ICON_SVG}</button>`;
   ROOT.openPracCalc = ctx => {
-    const valid = ['phys', 'chem', 'math', 'bio', 'earth'];
-    const hint = typeof ctx === 'string' && valid.includes(ctx) ? ctx : '';
-    if (hint) {
+    const valid = ['phys', 'chem', 'math', 'bio'];
+    if (ctx === 'earth') {
+      PC.tab = 'calc';
+    } else if (typeof ctx === 'string' && valid.includes(ctx)) {
       PC.tab = 'solve';
-      PC.subj = hint;
-      if (['phys', 'chem', 'bio', 'earth'].includes(hint)) PC.cCat = hint;
+      PC.subj = ctx;
+      if (['phys', 'chem', 'bio'].includes(ctx)) PC.cCat = ctx;
     } else if (!PC.tab || !TABS.some(t => t[0] === PC.tab)) {
       PC.tab = 'calc';
     }

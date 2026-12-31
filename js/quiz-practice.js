@@ -121,12 +121,12 @@ function qzvOpen(){
         const got=await aiMakeHint(Q.k,q);
         Q.hBusy=false;
         if(got&&Q&&qCur(Q)===q){q.hint=got;qSave(Q.k)}
-        const b1=$('#qh-hbox');if(b1){b1.outerHTML=hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',false);rm($('#qh-hbox'))}
+        const b1=$('#qh-hbox');if(b1)b1.outerHTML=hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',false);
       };
       if(hb.dataset.qh=='hint'){
         Q.hOpen=!Q.hOpen;
-        if(Q.hOpen&&(!q.hint||!String(q.hint).trim())&&hasKey()&&!OFFLINE()){await runAiH();return}
-        const box=$('#qh-hbox');if(box){box.outerHTML=hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',!!Q.hBusy);rm($('#qh-hbox'))}
+        if(Q.hOpen&&!hasGoodHint(q)&&hasKey()&&!OFFLINE()){await runAiH();return}
+        const box=$('#qh-hbox');if(box)box.outerHTML=hintBoxHTML(q,Q.k,!!Q.hOpen,'qh',!!Q.hBusy);
       }else if(hb.dataset.qh=='aihint'){await runAiH()}
       return;
     }
@@ -160,116 +160,385 @@ A.qzopen=()=>{
 };
 A.qzclose=()=>{if(Q)QPW.delete(Q);qzvClose();showQ()};
 const qzDone=()=>{const n=Q.qs.length;if(!Q.fin){Q.fin=1;const d=sd(Q.k);d.scores=[...d.scores,{s:Q.s,n,d:today(),...(Q.t?{t:String(Q.t).slice(0,40)}:{})}].slice(-20);save(Q.k);qSave(Q.k)}return n};
-// ---------- EXERCISE-SPECIFIC SMART HINT ENGINE (EXACT SAVED HINT + AUTO-AI + PRECISION FALLBACK + BATCH GENERATOR) ----------
+// ---------- EXERCISE-SPECIFIC SMART HINT ENGINE (PLAIN UNICODE, ZERO LATEX, ZERO LESSON-CHECK, MULTI-LINE) ----------
+function _readHintBrace(s,idx){
+  let i=idx;
+  while(i<s.length&&(s[i]===' '||s[i]==='\t'))i++;
+  if(s[i]!=='{')return null;
+  let d=0,st=i+1;
+  for(;i<s.length;i++){
+    if(s[i]==='\\'&&i+1<s.length){i++;continue}
+    if(s[i]==='{')d++;
+    else if(s[i]==='}'){d--;if(d===0)return{c:s.slice(st,i),e:i+1}}
+  }
+  return null;
+}
+function cleanHintText(raw){
+  if(raw==null)return '';
+  let s=String(raw).replace(/\r\n?/g,'\n').replace(/<br\s*\/?>/gi,'\n').replace(/\s*\|\|\s*/g,'\n').replace(/\\\\(?=\s|$)/g,'\n');
+  s=s.replace(/\\\{/g,'\uE001').replace(/\\\}/g,'\uE002').replace(/\\%/g,'%');
+  s=s.replace(/\$\$/g,'').replace(/\$/g,'').replace(/\\\(|\\\)|\\\[|\\\]/g,'');
+  // Degrees & Celsius first
+  s=s.replace(/(?:\{\s*\})?\s*\^\s*\{\s*\\circ\s*\}\s*(?:\\(?:text|mathrm)\s*\{\s*C\s*\}|C\b)/g,'°C')
+     .replace(/\\textcelsius(?![a-zA-Z])/g,'°C')
+     .replace(/(?:\{\s*\})?\s*\^\s*\{\s*\\circ\s*\}/g,'°')
+     .replace(/\^\s*\\circ(?![a-zA-Z])/g,'°')
+     .replace(/\\(?:textdegree|circ)(?![a-zA-Z])/g,'°');
+  s=s.replace(/\\(?:left|right)\s*\./g,'').replace(/\\(?:left|right)(?![a-zA-Z])/g,'').replace(/\\\|/g,'|');
+  s=s.replace(/\\[,;:]/g,' ').replace(/\\!/g,'').replace(/\\q?quad(?![a-zA-Z])/g,' ').replace(/\\ /g,' ');
+  // Iteratively unwrap text/style/overline/vec wrappers
+  const unwrapCmd=(str,re,fn)=>{
+    let out=str,guard=0;
+    while(guard++<30){
+      re.lastIndex=0;
+      const m=re.exec(out);
+      if(!m)break;
+      const b=_readHintBrace(out,m.index+m[0].length);
+      if(b){out=out.slice(0,m.index)+fn(b.c)+out.slice(b.e)}
+      else{out=out.slice(0,m.index)+out.slice(m.index+m[0].length)}
+    }
+    return out;
+  };
+  s=unwrapCmd(s,/\\(?:mathrm|text|mathbf|mathit|textbf|textrm|rm|boldsymbol|operatorname|mathcal|mathbb|mathsf|mathtt|displaystyle|hat|tilde)(?![a-zA-Z])/g,c=>c);
+  s=unwrapCmd(s,/\\(?:overline|bar)(?![a-zA-Z])/g,c=>{const t=c.trim();return /^[A-Za-z]$/.test(t)?t+'\u0304':t});
+  s=unwrapCmd(s,/\\(?:overrightarrow|vec)(?![a-zA-Z])/g,c=>{const t=c.trim();return /^[A-Za-z]$/.test(t)?t+'\u20D7':t+'→'});
+  // \lim_{...}
+  {
+    let guard=0,re=/\\lim\s*_/g;
+    while(guard++<15){
+      re.lastIndex=0;const m=re.exec(s);if(!m)break;
+      const b=_readHintBrace(s,m.index+m[0].length);
+      if(!b)break;
+      s=s.slice(0,m.index)+'lim('+b.c.trim()+') '+s.slice(b.e);
+    }
+  }
+  // Operators, arrows, Greek, math functions
+  const rep=[
+    [/\\(?:rightleftharpoons|rightleftarrows|leftrightharpoons)(?![a-zA-Z])/g,' ⇌ '],
+    [/\\(?:implies|Rightarrow)(?![a-zA-Z])/g,' ⇒ '],
+    [/\\(?:iff|Leftrightarrow)(?![a-zA-Z])/g,' ⇔ '],
+    [/\\(?:longrightarrow|rightarrow|to)(?![a-zA-Z])/g,' → '],
+    [/\\(?:longleftarrow|leftarrow)(?![a-zA-Z])/g,' ← '],
+    [/\\leftrightarrow(?![a-zA-Z])/g,' ↔ '],
+    [/\\uparrow(?![a-zA-Z])/g,'↑'],[/\\downarrow(?![a-zA-Z])/g,'↓'],
+    [/\\times(?![a-zA-Z])/g,'×'],[/\\cdotp?(?![a-zA-Z])/g,'·'],[/\\div(?![a-zA-Z])/g,'÷'],
+    [/\\pm(?![a-zA-Z])/g,'±'],[/\\mp(?![a-zA-Z])/g,'∓'],
+    [/\\leq?(?![a-zA-Z])/g,'≤'],[/\\geq?(?![a-zA-Z])/g,'≥'],
+    [/\\neq?(?![a-zA-Z])/g,'≠'],[/\\approx(?![a-zA-Z])/g,'≈'],
+    [/\\equiv(?![a-zA-Z])/g,'≡'],[/\\propto(?![a-zA-Z])/g,'∝'],[/\\infty(?![a-zA-Z])/g,'∞'],
+    [/\\notin(?![a-zA-Z])/g,'∉'],[/\\in(?![a-zA-Z])/g,'∈'],[/\\subset(?![a-zA-Z])/g,'⊂'],
+    [/\\cup(?![a-zA-Z])/g,'∪'],[/\\cap(?![a-zA-Z])/g,'∩'],
+    [/\\int(?![a-zA-Z])/g,'∫'],[/\\sum(?![a-zA-Z])/g,'Σ'],[/\\prod(?![a-zA-Z])/g,'Π'],
+    [/\\partial(?![a-zA-Z])/g,'∂'],[/\\nabla(?![a-zA-Z])/g,'∇'],
+    [/\\angle(?![a-zA-Z])/g,'∠'],[/\\perp(?![a-zA-Z])/g,'⊥'],[/\\parallel(?![a-zA-Z])/g,'∥'],
+    [/\\(?:Delta|triangle)\s+(?=[A-Za-z\\])/g,'Δ'],[/\\(?:Delta|triangle)(?![a-zA-Z])/g,'Δ'],[/\\delta(?![a-zA-Z])/g,'δ'],
+    [/\\Sigma(?![a-zA-Z])/g,'Σ'],[/\\sigma(?![a-zA-Z])/g,'σ'],
+    [/\\(?:Omega|ohm)(?![a-zA-Z])/g,'Ω'],[/\\omega(?![a-zA-Z])/g,'ω'],
+    [/\\Phi(?![a-zA-Z])/g,'Φ'],[/\\(?:varphi|phi)(?![a-zA-Z])/g,'φ'],
+    [/\\Pi(?![a-zA-Z])/g,'Π'],[/\\pi(?![a-zA-Z])/g,'π'],
+    [/\\Lambda(?![a-zA-Z])/g,'Λ'],[/\\lambda(?![a-zA-Z])/g,'λ'],
+    [/\\Gamma(?![a-zA-Z])/g,'Γ'],[/\\gamma(?![a-zA-Z])/g,'γ'],
+    [/\\Theta(?![a-zA-Z])/g,'Θ'],[/\\theta(?![a-zA-Z])/g,'θ'],
+    [/\\alpha(?![a-zA-Z])/g,'α'],[/\\beta(?![a-zA-Z])/g,'β'],[/\\rho(?![a-zA-Z])/g,'ρ'],
+    [/\\eta(?![a-zA-Z])/g,'η'],[/\\(?:upmu|micro|mu)(?![a-zA-Z])/g,'μ'],
+    [/\\(?:varepsilon|epsilon)(?![a-zA-Z])/g,'ε'],[/\\tau(?![a-zA-Z])/g,'τ'],
+    [/\\nu(?![a-zA-Z])/g,'ν'],[/\\kappa(?![a-zA-Z])/g,'κ'],[/\\psi(?![a-zA-Z])/g,'ψ'],
+    [/\\(?:AA|angstrom)(?![a-zA-Z])/g,'Å'],
+    [/\\(lim|arcsin|arccos|arctan|sin|cos|tan|cot|sec|csc|ln|log|exp|max|min|arg|det|deg|mod)(?![a-zA-Z])/g,'$1']
+  ];
+  for(const [re,val] of rep)s=s.replace(re,val);
+  const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','(':'⁽',')':'⁾','=':'⁼','n':'ⁿ','i':'ⁱ'};
+  const SUB={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','(':'₍',')':'₎','=':'₌'};
+  const toSup=t=>{const c=t.replace(/\s+/g,'');return c&&[...c].every(ch=>SUP[ch])?[...c].map(ch=>SUP[ch]).join(''):null};
+  const toSub=t=>{const c=t.replace(/\s+/g,'');return c&&[...c].every(ch=>SUB[ch])?[...c].map(ch=>SUB[ch]).join(''):null};
+  // \sqrt and \frac (run in combined loop to support nested \sqrt{\frac{}{}} and \frac{}{\sqrt{}})
+  const isAtom=x=>/^(?:[√∛]\([^()]+\)|\([^()]+\)|\|[^|]+\||[^+\-×÷·/\s()]+)$/.test(x);
+  for(let pass=0;pass<25;pass++){
+    let changed=false;
+    const ms=/\\sqrt(?:\s*\[([^\]]+)\])?/.exec(s);
+    if(ms){
+      const b=_readHintBrace(s,ms.index+ms[0].length);
+      if(b){
+        const deg=(ms[1]||'').trim(),inner=b.c.trim();
+        const pref=deg==='3'?'∛':deg?(toSup(deg)||deg)+'√':'√';
+        s=s.slice(0,ms.index)+pref+'('+inner+')'+s.slice(b.e);
+        changed=true;continue;
+      }
+    }
+    const mf=/\\(?:d|t)?frac(?![a-zA-Z])/.exec(s);
+    if(mf){
+      let p=mf.index+mf[0].length;
+      let a=_readHintBrace(s,p);
+      if(!a){while(p<s.length&&s[p]===' ')p++;if(p<s.length)a={c:s[p],e:p+1}}
+      if(a){
+        let p2=a.e,b=_readHintBrace(s,p2);
+        if(!b){while(p2<s.length&&s[p2]===' ')p2++;if(p2<s.length)b={c:s[p2],e:p2+1}}
+        if(b){
+          const A=a.c.trim(),B=b.c.trim();
+          const fa=isAtom(A)?A:'('+A+')',fb=isAtom(B)?B:'('+B+')';
+          const nxt=s[b.e]||'';
+          const expr=/^\d+$/.test(A)&&/^\d+$/.test(B)&&/[A-Za-z\u0370-\u03FF]/.test(nxt)?'('+A+'/'+B+') ':fa+'/'+fb;
+          s=s.slice(0,mf.index)+expr+s.slice(b.e);
+          changed=true;continue;
+        }
+      }
+    }
+    if(!changed)break;
+  }
+  // Braced subscripts _{...}
+  for(let g=0;g<40;g++){
+    const idx=s.indexOf('_{');if(idx<0)break;
+    const b=_readHintBrace(s,idx+1);if(!b)break;
+    const t=b.c.trim();
+    let repSub;
+    if(/^\((?:s|l|g|aq)\)$/i.test(t))repSub=t;
+    else if(t==='1/2')repSub='₁/₂';
+    else{
+      const uni=toSub(t);
+      if(uni)repSub=uni;
+      else if(/[\u1780-\u17FF]/.test(t))repSub='('+t+')';
+      else repSub='_'+t;
+    }
+    s=s.slice(0,idx)+repSub+s.slice(b.e);
+  }
+  // Braced superscripts ^{...}
+  for(let g=0;g<40;g++){
+    const idx=s.indexOf('^{');if(idx<0)break;
+    const b=_readHintBrace(s,idx+1);if(!b)break;
+    const t=b.c.trim();
+    const uni=toSup(t);
+    const repSup=uni?uni:(t.length===1?'^'+t:'^('+t+')');
+    s=s.slice(0,idx)+repSup+s.slice(b.e);
+  }
+  // Unbraced simple subscripts/superscripts (e.g. H_2O, 10^5, 10^-14, x^2, OH^-)
+  s=s.replace(/_\((s|l|g|aq)\)/gi,'($1)')
+     .replace(/_(\d+)/g,(_,d)=>toSub(d)||'_'+d)
+     .replace(/\^([+-]?\d+[+-]?|[+-]|n(?![A-Za-z0-9]))/g,(_,e)=>toSup(e)||'^'+e);
+  // Strip any leftover raw LaTeX commands & grouping braces, restore escaped braces
+  s=s.replace(/\\[a-zA-Z]+/g,'').replace(/[{}]/g,'').replace(/\uE001/g,'{').replace(/\uE002/g,'}');
+  return s.split('\n').map(ln=>ln.replace(/[ \t]+/g,' ').trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function isLessonCheckHint(raw){
+  const t=cleanHintText(raw);
+  if(!t||t.length<6)return true;
+  const kmLazy=/មើល(?:មេរៀន|សៀវភៅ|ឯកសារ|កំណត់ត្រា|ទំព័រ)(?:ឡើងវិញ|ម្តងទៀត|បន្ថែម)?|ត្រឡប់ទៅ(?:មើល|អាន|ពិនិត្យ)(?:មេរៀន|សៀវភៅ|អត្ថបទ|ឯកសារ)|ពិនិត្យ(?:មេរៀន|សៀវភៅ|អត្ថបទ|កំណត់ត្រា)(?:ឡើងវិញ|ម្តងទៀត)?|រំលឹក(?:មេរៀន|ឡើងវិញ|ខ្លឹមសារមេរៀន|ដំណាក់កាល\s*ឬរូបមន្ត)|អាន(?:មេរៀន|អត្ថបទ|សៀវភៅ)(?:ឡើងវិញ|ម្តងទៀត)|សូម(?:មើល|ពិនិត្យ|រំលឹក|អាន)(?:មេរៀន|សៀវភៅ|ខ្លឹមសារ)|រកមើលក្នុង(?:មេរៀន|សៀវភៅ|ឯកសារ)/;
+  const enLazy=/\b(?:check|look|go)\s+back\s+(?:to\s+)?(?:the\s+)?(?:lesson|textbook|notes|chapter|reading|passage)\b|\b(?:review|re-?read|revisit|consult|refer\s+to|study)\s+(?:the\s+)?(?:lesson|textbook|notes|chapter|section|material)\b|\bsee\s+(?:the\s+)?(?:lesson|textbook|notes|chapter)\b/i;
+  if(!kmLazy.test(t)&&!enLazy.test(t))return false;
+  // Treat any hint containing a lazy lesson-check directive as invalid unless it also gives a concrete equation/formula + substantial guidance
+  const hasMath=/[=→⇌×÷√²³]/.test(t);
+  const stripped=t.replace(new RegExp(kmLazy.source,'g'),'').replace(new RegExp(enLazy.source,'gi'),'').replace(/[\s.,;:!?()។៕\-–—]+/g,' ').trim();
+  return !hasMath||stripped.length<35;
+}
+const hasGoodHint=q=>!!(q&&q.hint&&String(q.hint).trim()&&!isLessonCheckHint(q.hint));
+if(typeof window!=='undefined'){window.cleanHintText=cleanHintText;window.isLessonCheckHint=isLessonCheckHint}
 function smartHint(q,k){
-  if(q&&q.hint&&String(q.hint).trim())return String(q.hint).trim();
-  const tx=String(q?.q||''),en=k=='eng';
+  if(hasGoodHint(q))return cleanHintText(q.hint);
+  const tx=String(q?.q||''),en=k=='eng',ty=q?.ty||'mcq';
   const hasC=/°\s*C|\\circ\s*C|អង្សាសេ/i.test(tx),hasAtm=/\batm\b/i.test(tx);
-  const cNote=hasC?' (កុំភ្លេចបំប្លែង ${}^{\\circ}\\text{C}$ ទៅ $\\text{K}$ ដោយ $T = t + 273$)':'';
-  const atmNote=hasAtm?' (បំប្លែង $1\\text{ atm}=10^{5}\\text{ Pa}$)':'';
+  const cNote=hasC?' (បំប្លែង T = t + 273 K)':'';
+  const atmNote=hasAtm?' (1 atm = 10⁵ Pa)':'';
+  const nums=(tx.match(/\d+(?:[.,]\d+)?\s*(?:°\s*C|K|atm|Pa|kPa|J|kJ|W|kW|V|mV|A|mA|Ω|Hz|MHz|mol|mol\/L|M|g|kg|mg|L|mL|cm³|m³|cm|mm|m|km|s|min|h|%|Å)/gi)||[]).slice(0,4).map(x=>x.replace(/\s+/g,' ').trim());
   if(k=='phys'){
     if(/កាណូ|Carnot/i.test(tx)){
-      if(/Q_?\{?C\}?|Q_?\{?H\}?|បញ្ចេញកម្ដៅ|ស្រូបកម្ដៅ/.test(tx)&&!/ទិន្នផល|e_?C|\\eta/.test(tx))return "ចំពោះម៉ាស៊ីនកាណូ អនុវត្តសមាមាត្រកម្ដៅ និងសីតុណ្ហភាពដាច់ខាត $\\frac{|Q_C|}{Q_H} = \\frac{T_C}{T_H}$ ដើម្បីទាញរកទំហំដែលត្រូវរក"+cNote+"។";
-      if(/កម្មន្ត|W\b/.test(tx))return "ចំពោះម៉ាស៊ីនកាណូ រកទិន្នផល $e_C = 1 - \\frac{T_C}{T_H}$ ឬរក $|Q_C|$ តាម $\\frac{|Q_C|}{Q_H} = \\frac{T_C}{T_H}$ រួចគណនាកម្មន្តដោយ $W = e_C Q_H = Q_H - |Q_C|$"+cNote+"។";
-      return "ចំពោះម៉ាស៊ីនកាណូ អនុវត្តរូបមន្តទិន្នផល $e_C = 1 - \\frac{T_C}{T_H}$ ដោយប្រើសីតុណ្ហភាពគិតជា $\\text{K}$"+cNote+"។";
+      if(/Q_?\{?C\}?|Q_?\{?H\}?|បញ្ចេញកម្ដៅ|ស្រូបកម្ដៅ/.test(tx)&&!/ទិន្នផល|e_?C|\\eta|η/.test(tx))
+        return `ម៉ាស៊ីនកាណូ៖ |Q_C|/Q_H = T_C/T_H\nជំនួស T_C និង T_H គិតជា K${cNote} រួចទាញរកទំហំដែលសំណួរសួរ។`;
+      if(/កម្មន្ត|\bW\b/.test(tx))
+        return `ម៉ាស៊ីនកាណូ៖ e_C = 1 - T_C/T_H និង W = e_C × Q_H = Q_H - |Q_C|\nរក e_C (ឬ |Q_C|) ដោយប្រើសីតុណ្ហភាពគិតជា K${cNote} ជាមុន រួចគណនា W។`;
+      return `ទិន្នផលម៉ាស៊ីនកាណូ៖ e_C = 1 - T_C/T_H\nបំប្លែងសីតុណ្ហភាពទាំងពីរទៅជា K (T = t + 273) មុនជំនួសលេខ។`;
     }
     if(/ម៉ាស៊ីនកម្ដៅ|ធុងក្ដៅ|ធុងត្រជាក់|Q_?\{?H\}?|Q_?\{?C\}?/.test(tx)){
-      if(/អានុភាព|P\s*=|វិនាទី|នាទី/.test(tx))return "គណនាកម្មន្ត $W = Q_H - |Q_C|$ ឬ $W = e Q_H$ រួចប្រើរូបមន្តអានុភាព $P = \\frac{W}{t}$ ដោយបំប្លែងពេល $t$ ទៅជាវិនាទី ($\\text{s}$)។";
-      if(/ទិន្នផល|e\b|\\eta/.test(tx))return "ប្រើរូបមន្តទិន្នផលម៉ាស៊ីនកម្ដៅ $e = \\frac{W}{Q_H} = 1 - \\frac{|Q_C|}{Q_H}$ ដោយផ្ទៀងផ្ទាត់ថា $Q_H$ ជាកម្ដៅស្រូប និង $|Q_C|$ ជាកម្ដៅបញ្ចេញ។";
-      return "ប្រើទំនាក់ទំនងរក្សាថាមពលនៃម៉ាស៊ីនកម្ដៅ $W = Q_H - |Q_C|$ ដើម្បីទាញរកទំហំដែលសំណួរសួរ។";
+      if(/អានុភាព|P\s*=|វិនាទី|នាទី/.test(tx))
+        return `គណនាកម្មន្ត៖ W = Q_H - |Q_C| (ឬ W = e × Q_H)\nបន្ទាប់មកប្រើ P = W/t ដោយបំប្លែងពេល t ទៅជាវិនាទី (s)។`;
+      if(/ទិន្នផល|\be\b|\\eta|η/.test(tx))
+        return `ទិន្នផលម៉ាស៊ីនកម្ដៅ៖ e = W/Q_H = 1 - |Q_C|/Q_H\nផ្ទៀងផ្ទាត់ថា Q_H ជាកម្ដៅស្រូប និង |Q_C| ជាកម្ដៅបញ្ចេញ។`;
+      return `ទំនាក់ទំនងរក្សាថាមពលម៉ាស៊ីនកម្ដៅ៖ W = Q_H - |Q_C|\nជំនួសទំហំស្គាល់ពីប្រធាន រួចទាញរកទំហំដែលត្រូវរក។`;
     }
-    if(/អាដ្យាបាទិច/.test(tx))return "ក្នុងលំនាំអាដ្យាបាទិច គ្មានការប្តូរកម្ដៅ ($Q = 0$) ដូច្នេះ $\\Delta U = -W$ និងអនុវត្ត $pV^{\\gamma}=\\text{ថេរ}$ ឬ $TV^{\\gamma-1}=\\text{ថេរ}$។";
-    if(/សីតុណ្ហភាពថេរ|អ៊ីសូទែម/.test(tx))return "ក្នុងលំនាំសីតុណ្ហភាពថេរ $\\Delta U = 0$ ដូច្នេះ $Q = W = nRT\\ln\\frac{V_2}{V_1}$ និង $p_1V_1 = p_2V_2$"+cNote+"។";
-    if(/សម្ពាធថេរ|អ៊ីសូបារ/.test(tx))return "ក្នុងលំនាំសម្ពាធថេរ គណនាកម្មន្តដោយ $W = p\\Delta V = nR\\Delta T$"+atmNote+cNote+"។";
-    if(/មាឌថេរ|អ៊ីសូករ/.test(tx))return "ក្នុងលំនាំមាឌថេរ $\\Delta V = 0 \\implies W = 0$ ដូច្នេះ $Q = \\Delta U = nC_V\\Delta T$។";
-    if(/ល្បឿនប្រសិទ្ធ|v_?\{?rms\}?/.test(tx))return "ប្រើរូបមន្តល្បឿនប្រសិទ្ធ $v_{rms} = \\sqrt{\\frac{3RT}{M}}$ ដោយបំប្លែងម៉ាសម៉ូល $M$ ទៅជា $\\text{kg/mol}$"+cNote+"។";
-    if(/ថាមពលស៊ីនេទិចមធ្យម|E_?k/.test(tx))return "ប្រើរូបមន្តថាមពលស៊ីនេទិចមធ្យមនៃម៉ូលេគុល $\\overline{E}_k = \\frac{3}{2}k_BT$ ដោយ $k_B = 1.38\\times 10^{-23}\\text{ J/K}$"+cNote+"។";
-    if(/\\Delta U|ថាមពលក្នុង/.test(tx))return "អនុវត្តច្បាប់ទី១ ទែម៉ូឌីណាមិច $\\Delta U = Q - W$ (ឬ $U = \\frac{3}{2}nRT$ ចំពោះឧស្ម័នម៉ូណូអាតូម) ដោយប្រយ័ត្នសញ្ញា $Q$ និង $W$។";
-    if(/ឧស្ម័ន|ប៉ាស្កាល់|ម៉ូល|សម្ពាធ/.test(tx))return "ប្រើសមីការភាពឧស្ម័នបរិសុទ្ធ $pV = nRT = \\frac{m}{M}RT$ ដោយបំប្លែងខ្នាតទៅ SI"+atmNote+cNote+"។";
-    if(/រេសូណង់/.test(tx))return "នៅពេលមានរេសូណង់អគ្គិសនី $Z_L = Z_C \\implies Z = R$, $\\omega_0 = \\frac{1}{\\sqrt{LC}}$ និង $I_{\\max} = \\frac{U}{R}$។";
-    if(/RLC|អាំងប៉េដង់|ចរន្តឆ្លាស់|ផាស|កុងដង់សាទ័រ|បូប៊ីន/.test(tx))return "គណនា $Z_L = L\\omega$ និង $Z_C = \\frac{1}{C\\omega}$ ជាមុន រួចប្រើ $Z = \\sqrt{R^2+(Z_L-Z_C)^2}$, $U = ZI$ និង $\\cos\\varphi = \\frac{R}{Z}$។";
-    if(/ឡូរ៉ង់|បន្ទុក|អេឡិចត្រុង|ប្រូតុង/.test(tx))return "ប្រើរូបមន្តកម្លាំងឡូរ៉ង់ $F = |q|vB\\sin\\theta$ (និងកាំគន្លងរង្វង់ $R = \\frac{mv}{|q|B}$ បើសួររកកាំ)។";
-    if(/ភ្លុច|អាំងឌុចស្យុង|កម្លាំងអេឡិចត្រូម៉ូទ័រ|ហ្វារ៉ាដេ/.test(tx))return "គណនាភ្លុចម៉ាញេទិច $\\Phi = NBS\\cos\\theta$ រួចប្រើច្បាប់ហ្វារ៉ាដេ $e = -\\frac{\\Delta\\Phi}{\\Delta t}$ (ឬ $e = -L\\frac{\\Delta i}{\\Delta t}$ ចំពោះអូតូអាំងឌុចស្យុង)។";
-    if(/ដែនម៉ាញេទិច|សូលេណូអ៊ីត|ឡាប្លាស/.test(tx))return "ជ្រើសរូបមន្តដែនម៉ាញេទិចឱ្យត្រូវរាងខ្សែចម្លង ($B_{\\text{ត្រង់}}=\\frac{\\mu_0 I}{2\\pi r}$, $B_{\\text{សូលេណូអ៊ីត}}=\\mu_0 n I$) ឬ $F=BIL\\sin\\theta$។";
-    if(/ជ្រៀតជ្រែក|យ៉ាំង|អាំងទែហ្វេរ៉ង់/.test(tx))return "ប្រើចន្លោះភ្លឺ $i = \\frac{\\lambda D}{a}$ ឬពិនិត្យលក្ខខណ្ឌផលសងដំណើរ $d_2-d_1 = k\\lambda$ (អតិបរមា) និង $(k+\\frac{1}{2})\\lambda$ (អប្បបរមា)។";
-    if(/រលក|ប្រេកង់|ជំហានរលក|ខួប/.test(tx))return "ប្រើទំនាក់ទំនង $v = \\lambda f = \\frac{\\lambda}{T}$ និង $\\omega = 2\\pi f = \\frac{2\\pi}{T}$ ដោយផ្ទៀងផ្ទាត់ខ្នាត SI។";
-    if(/ផូតុង|ប្រកាសអគ្គិសនី|វិទ្យុសកម្ម|ពាក់កណ្តាលជីវិត/.test(tx))return "ប្រើ $E = hf = \\frac{hc}{\\lambda}$ (ផលប្រកាសអគ្គិសនី $E_{k,\\max}=hf-W_0$) ឬ $N = N_0 e^{-\\lambda t} = \\frac{N_0}{2^{t/T}}$ សម្រាប់វិទ្យុសកម្ម។";
-    return "ស្រង់សមត្ថកម្មទាំងអស់ពីប្រធានលំហាត់ ពិនិត្យខ្នាតឱ្យត្រូវគ្នា រួចជ្រើសរូបមន្តរូបវិទ្យាដែលភ្ជាប់ទំហំស្គាល់ទៅទំហំត្រូវរក។";
+    if(/អាដ្យាបាទិច/.test(tx))
+      return `លំនាំអាដ្យាបាទិច៖ Q = 0 ⇒ ΔU = -W\nអនុវត្ត pV^γ = ថេរ ឬ T × V^(γ - 1) = ថេរ ដើម្បីភ្ជាប់ភាពដើម និងភាពស្រេច។`;
+    if(/សីតុណ្ហភាពថេរ|អ៊ីសូទែម/.test(tx))
+      return `លំនាំសីតុណ្ហភាពថេរ៖ ΔU = 0 ⇒ Q = W = nRT × ln(V₂/V₁)\nប្រើ p₁V₁ = p₂V₂ ដើម្បីរកសម្ពាធ ឬមាឌមិនទាន់ស្គាល់${atmNote}${cNote}។`;
+    if(/សម្ពាធថេរ|អ៊ីសូបារ/.test(tx))
+      return `លំនាំសម្ពាធថេរ៖ W = p × ΔV = nR × ΔT\nប្រើ V₁/T₁ = V₂/T₂ ហើយបំប្លែងខ្នាតទៅ SI (1 atm = 10⁵ Pa, T = t + 273 K)។`;
+    if(/មាឌថេរ|អ៊ីសូករ/.test(tx))
+      return `លំនាំមាឌថេរ៖ ΔV = 0 ⇒ W = 0 និង Q = ΔU = n × C_V × ΔT\nប្រើ p₁/T₁ = p₂/T₂ ដោយយកសីតុណ្ហភាពគិតជា K (T = t + 273)។`;
+    if(/ល្បឿនប្រសិទ្ធ|v_?\{?rms\}?/.test(tx))
+      return `ល្បឿនប្រសិទ្ធ៖ v_rms = √(3RT / M)\nបំប្លែងម៉ាសម៉ូល M ទៅជា kg/mol និងសីតុណ្ហភាព T = t + 273 (K)។`;
+    if(/ថាមពលស៊ីនេទិចមធ្យម|E_?k/.test(tx))
+      return `ថាមពលស៊ីនេទិចមធ្យម៖ Ē_k = (3/2) k_B × T\nជំនួស k_B = 1.38 × 10⁻²³ J/K និងបំប្លែង T = t + 273 (K)។`;
+    if(/\\Delta U|ΔU|ថាមពលក្នុង|ច្បាប់ទី\s*១/.test(tx))
+      return `ច្បាប់ទី១ ទែម៉ូឌីណាមិច៖ ΔU = Q - W (ឧស្ម័នម៉ូណូអាតូម៖ U = (3/2) nRT)\nពិនិត្យសញ្ញាឱ្យច្បាស់៖ Q > 0 ពេលស្រូបកម្ដៅ, W > 0 ពេលឧស្ម័នរីកមាឌបំពេញកម្មន្ត។`;
+    if(/ឧស្ម័ន|ប៉ាស្កាល់|ម៉ូល|សម្ពាធ|\batm\b/i.test(tx))
+      return `សមីការភាពឧស្ម័នបរិសុទ្ធ៖ pV = nRT = (m/M)RT\nបំប្លែងខ្នាតទៅ SI ជាមុន៖ 1 atm = 10⁵ Pa, 1 L = 10⁻³ m³, T = t + 273 K។`;
+    if(/រេសូណង់/.test(tx))
+      return `លក្ខខណ្ឌរេសូណង់អគ្គិសនី៖ Z_L = Z_C ⇒ Z = R និង ω₀ = 1/√(LC)\nនៅពេលរេសូណង់ ចរន្តអតិបរមា I_max = U/R និងផាស φ = 0។`;
+    if(/RLC|អាំងប៉េដង់|ចរន្តឆ្លាស់|ផាស|កុងដង់សាទ័រ|បូប៊ីន/.test(tx))
+      return `គណនា Z_L = Lω និង Z_C = 1/(Cω) ជាមុន រួចរក Z = √(R² + (Z_L - Z_C)²)\nបន្ទាប់មកប្រើ U = Z × I, cos(φ) = R/Z និង P = UI × cos(φ)។`;
+    if(/ឡូរ៉ង់|បន្ទុក|អេឡិចត្រុង|ប្រូតុង/.test(tx))
+      return `កម្លាំងឡូរ៉ង់៖ F = |q| × v × B × sin(θ)\nបើសួររកកាំគន្លងរង្វង់ ប្រើ R = (m × v) / (|q| × B)។`;
+    if(/ភ្លុច|អាំងឌុចស្យុង|កម្លាំងអេឡិចត្រូម៉ូទ័រ|ហ្វារ៉ាដេ/.test(tx))
+      return `ភ្លុចម៉ាញេទិច Φ = N × B × S × cos(θ) និងច្បាប់ហ្វារ៉ាដេ e = -ΔΦ/Δt\nចំពោះអូតូអាំងឌុចស្យុងប្រើ e = -L × (Δi/Δt) ដោយបំប្លែងផ្ទៃ S ទៅ m²។`;
+    if(/ដែនម៉ាញេទិច|សូលេណូអ៊ីត|ឡាប្លាស/.test(tx))
+      return `ដែនម៉ាញេទិច៖ ខ្សែត្រង់ B = (μ₀ × I)/(2πr) · សូលេណូអ៊ីត B = μ₀ × n × I\nចំពោះកម្លាំងឡាប្លាសលើខ្សែចម្លងប្រើ F = B × I × L × sin(θ)។`;
+    if(/ជ្រៀតជ្រែក|យ៉ាំង|អាំងទែហ្វេរ៉ង់/.test(tx))
+      return `ចន្លោះភ្លឺ៖ i = (λ × D)/a (ភ្លឺ x = k × i, ងងឹត x = (k + 0.5) × i)\nពិនិត្យផលសងដំណើរ៖ d₂ - d₁ = kλ (អតិបរមា) ឬ (k + 1/2)λ (អប្បបរមា)។`;
+    if(/រលក|ប្រេកង់|ជំហានរលក|ខួប/.test(tx))
+      return `ទំនាក់ទំនងរលក៖ v = λ × f = λ/T និង ω = 2πf = 2π/T\nផ្ទៀងផ្ទាត់ខ្នាត SI (m, s, Hz) មុនជំនួសលេខគណនា។`;
+    if(/ផូតុង|ប្រកាសអគ្គិសនី|វិទ្យុសកម្ម|ពាក់កណ្តាលជីវិត/.test(tx))
+      return `ថាមពលផូតុង E = h × f = (h × c)/λ (ផលប្រកាសអគ្គិសនី៖ E_k,max = hf - W₀)\nចំពោះវិទ្យុសកម្មប្រើ N = N₀ / 2^(t/T) = N₀ × e^(-λt) ដោយ T ជាពាក់កណ្តាលជីវិត។`;
+    if(nums.length)
+      return `ស្រង់ទិន្នន័យស្គាល់ពីប្រធាន (${nums.join(', ')}) រួចបំប្លែងខ្នាតទាំងអស់ទៅប្រព័ន្ធ SI${atmNote}${cNote}។\nជ្រើសរូបមន្តដែលភ្ជាប់ផ្ទាល់រវាងទំហំស្គាល់ និងទំហំត្រូវរក រួចផ្ទៀងផ្ទាត់ខ្នាតចម្លើយ។`;
+    return `កំណត់បាតុភូត ឬច្បាប់រូបវិទ្យាក្នុងប្រធាន និងទំហំណាប្រែប្រួល/ថេរ។\nសរសេរទំនាក់ទំនងសមាមាត្រ (កើន/ថយ) រវាងទំហំទាំងនោះ ដើម្បីជម្រុះជម្រើសខុស។`;
   }
   if(k=='math'){
-    if(/\\(?:sin|cos|tan|cot)\^\{?-1\}?|arcsin|arccos|arctan|អនុគមន៍ច្រាសត្រីកោណ/.test(tx)){
-      if(/ដេរីវេ|f'\(|y'|\\frac\{d/.test(tx))return "អនុវត្តរូបមន្តដេរីវេនៃអនុគមន៍ត្រីកោណមាត្រច្រាស (ដូចជា $(\\sin^{-1}u)'=\\frac{u'}{\\sqrt{1-u^2}}$, $(\\tan^{-1}u)'=\\frac{u'}{1+u^2}$) ដោយប្រយ័ត្នសញ្ញា និង $u'$។";
-      return "តាង $\\theta = \\sin^{-1}x$ (ឬ $\\cos^{-1}x$) រួចប្រើអត្តសញ្ញាណមុំបំពេញ $\\cos\\left(\\frac{\\pi}{2}-\\theta\\right) = \\sin\\theta$ ដើម្បីទាញរកទំនាក់ទំនង។";
+    if(/\\?(?:sin|cos|tan|cot)(?:\^\{?-1\}?|⁻¹)|arcsin|arccos|arctan|អនុគមន៍ច្រាសត្រីកោណ/.test(tx)){
+      if(/ដេរីវេ|f'\(|y'|\\frac\{d/.test(tx))
+        return `ដេរីវេត្រីកោណច្រាស៖ (arcsin u)' = u'/√(1 - u²) · (arctan u)' = u'/(1 + u²)\nកំណត់ u និង u' ជាមុន រួចប្រយ័ត្នសញ្ញាដកសម្រាប់ arccos និង arccot។`;
+      return `តាង θ = arcsin(x) (ឬ arccos(x)) រួចកំណត់ចន្លោះតម្លៃរបស់ θ ជាមុន។\nប្រើអត្តសញ្ញាណ sin²θ + cos²θ = 1 ឬ cos(π/2 - θ) = sin(θ) ដើម្បីសម្រួល។`;
     }
-    if(/\\lim|លីមីត/.test(tx)){
-      if(/\\infty|អនន្ត/.test(tx))return "ពិនិត្យរាងមិនកំណត់នៅអនន្ត៖ ចាប់តួដឺក្រេខ្ពស់ជាងគេជាកត្តារួម (ឬគុណកន្សោមឆ្លាស់បើកម្លាំងអនន្តស្មើគ្នា) ហើយប្រយ័ត្នសញ្ញា $\\sqrt{x^2}=|x|$។";
-      return "ជំនួសតម្លៃដំបូងដើម្បីស្គាល់រាង $\\frac{0}{0}$ រួចបំបែកកត្តា គុណកន្សោមឆ្លាស់ ឬប្រើលីមីតស្តង់ដារ ($\\frac{\\sin u}{u}\\to 1$, $\\frac{e^u-1}{u}\\to 1$, $\\frac{\\ln(1+u)}{u}\\to 1$)។";
+    if(/\\?lim|លីមីត/.test(tx)){
+      if(/\\infty|∞|អនន្ត/.test(tx))
+        return `លីមីតនៅអនន្ត៖ ចាប់តួដឺក្រេខ្ពស់ជាងគេជាកត្តារួម (ឬគុណកន្សោមឆ្លាស់បើមានឬសការ៉េ)។\nប្រយ័ត្នសញ្ញា √(x²) = |x| (= +x ពេល x → +∞ និង = -x ពេល x → -∞)។`;
+      return `ជំនួសតម្លៃដំបូងពិនិត្យរាង 0/0 រួចបំបែកកត្តា ឬគុណកន្សោមឆ្លាស់ដើម្បីសម្រួល។\nប្រើលីមីតស្តង់ដារ៖ sin(u)/u → 1, (e^u - 1)/u → 1, ln(1 + u)/u → 1 ពេល u → 0។`;
     }
     if(/ដេរីវេ|f'\(|y'|\\frac\{d/.test(tx)){
-      if(/និយមន័យ/.test(tx))return "ប្រើនិយមន័យដេរីវេ $f'(x_0) = \\lim_{x\\to x_0}\\frac{f(x)-f(x_0)}{x-x_0}$ (ឬ $\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}$) រួចសម្រួលកត្តារួម។";
-      if(/បន្ទាត់ប៉ះ/.test(tx))return "គណនា $f(x_0)$ និងមេគុណប្រាប់ទិស $k = f'(x_0)$ រួចជំនួសក្នុងសមីការបន្ទាត់ប៉ះ $y = f'(x_0)(x-x_0) + f(x_0)$។";
-      return "កំណត់ក្បួនដេរីវេដែលត្រូវប្រើ ($(uv)'=u'v+uv'$, $(\\frac{u}{v})'=\\frac{u'v-uv'}{v^2}$, ឬ $[f(u)]'=u'f'(u)$) ហើយពិនិត្យមេគុណ $u'$ ឱ្យច្បាស់។";
+      if(/និយមន័យ/.test(tx))
+        return `និយមន័យដេរីវេ៖ f'(x₀) = lim(x → x₀) [f(x) - f(x₀)] / (x - x₀)\nសម្រួលកត្តារួម (x - x₀) ឬ h មុនជំនួសតម្លៃលីមីត។`;
+      if(/បន្ទាត់ប៉ះ/.test(tx))
+        return `សមីការបន្ទាត់ប៉ះត្រង់ x₀៖ y = f'(x₀)(x - x₀) + f(x₀)\nគណនា f(x₀) និងមេគុណប្រាប់ទិស k = f'(x₀) ជាមុន រួចជំនួសក្នុងសមីការ។`;
+      return `ក្បួនដេរីវេ៖ (uv)' = u'v + uv' · (u/v)' = (u'v - uv')/v² · [f(u)]' = u' × f'(u)\nកំណត់ផ្នែកក្នុង u ឱ្យច្បាស់ កុំភ្លេចគុណនឹង u' ពេលដេរីវេអនុគមន៍បណ្តាក់។`;
     }
-    if(/ភាពជាប់/.test(tx))return "ពិនិត្យលក្ខខណ្ឌភាពជាប់ត្រង់ $x_0$៖ គណនា $\\lim_{x\\to x_0^-}f(x)$, $\\lim_{x\\to x_0^+}f(x)$ និងប្រៀបធៀបជាមួយ $f(x_0)$។";
-    if(/\\int|អាំងតេក្រាល|ព្រីមីទីវ/.test(tx))return "ពិនិត្យថាអាចតាងអថេរជំនួយ $u$ ឱ្យចេញរាង $u'f(u)$ ឬប្រើអាំងតេក្រាលដោយផ្នែក $\\int u\\,dv = uv - \\int v\\,du$។";
-    if(/កុំផ្លិច|\|z\||\\arg|ដឺម័រ/.test(tx))return "បំបែកផ្នែកពិត $a$ និងផ្នែកនិម្មិត $b$ ដើម្បីរកម៉ូឌុល $r=\\sqrt{a^2+b^2}$ និងអាគុយម៉ង់ $\\theta$ (ឬប្រើរូបមន្តដឺម័រចំពោះស្វ័យគុណ $z^n$)។";
-    if(/ឌីផេរ៉ង់ស្យែល|y''/.test(tx))return "សរសេរសមីការសម្គាល់ $ar^2+br+c=0$ រួចគណនា $\\Delta$ ដើម្បីជ្រើសទម្រង់ចម្លើយទូទៅឱ្យត្រូវករណី។";
-    if(/\\ln|\\log|លោការីត|e\^|អិចស្ប៉ូ/.test(tx))return "ពិនិត្យដែនកំណត់ជាមុន រួចប្រើលក្ខណៈ $\\ln(ab)=\\ln a+\\ln b$, $\\ln(a^n)=n\\ln a$ ឬ $e^{a+b}=e^a e^b$។";
-    if(/ប្រូបាប|បន្សំ|រៀប|ចម្លាស់/.test(tx))return "កំណត់ចំនួនករណីសរុប $n(\\Omega)$ និងពិនិត្យថាលំដាប់សំខាន់ ($A_n^p$) ឬមិនសំខាន់ ($C_n^p$) មុនគណនា $P(A)=\\frac{n(A)}{n(\\Omega)}$។";
-    if(/ប្លង់|វ៉ិចទ័រ|លំហ|ស្កាលែ/.test(tx))return "កំណត់កូអរដោណេវ៉ិចទ័រ ឬវ៉ិចទ័រណរម៉ាល់ $\\vec{n}(A,B,C)$ រួចអនុវត្តរូបមន្តផលគុណស្កាលែ ឬចម្ងាយពីចំណុចទៅប្លង់។";
-    return "វិភាគទម្រង់កន្សោមក្នុងប្រធានលំហាត់ ជ្រើសរូបមន្តឬទ្រឹស្តីបទដែលសមស្រប ហើយផ្ទៀងផ្ទាត់លក្ខខណ្ឌកំណត់មុនជ្រើសចម្លើយ។";
+    if(/ភាពជាប់/.test(tx))
+      return `លក្ខខណ្ឌភាពជាប់ត្រង់ x₀៖ lim(x → x₀⁻) f(x) = lim(x → x₀⁺) f(x) = f(x₀)\nគណនាលីមីតឆ្វេង និងលីមីតស្តាំដាច់ដោយឡែក រួចប្រៀបធៀបជាមួយ f(x₀)។`;
+    if(/\\int|∫|អាំងតេក្រាល|ព្រីមីទីវ/.test(tx))
+      return `ពិនិត្យថាអាចតាងអថេរជំនួយ u ឱ្យចេញរាង u' × f(u) បានឬទេ។\nបើជាផលគុណពីរប្រភេទខុសគ្នា ប្រើអាំងតេក្រាលដោយផ្នែក៖ ∫u dv = uv - ∫v du។`;
+    if(/កុំផ្លិច|\|z\||\\?arg|ដឺម័រ/.test(tx))
+      return `បំបែក z = a + bi ដើម្បីរកម៉ូឌុល r = √(a² + b²) និងអាគុយម៉ង់ θ (cos θ = a/r, sin θ = b/r)។\nចំពោះស្វ័យគុណ zⁿ ប្រើរូបមន្តដឺម័រ៖ zⁿ = rⁿ × [cos(nθ) + i sin(nθ)]។`;
+    if(/ឌីផេរ៉ង់ស្យែល|y''/.test(tx))
+      return `សរសេរសមីការសម្គាល់ ar² + br + c = 0 រួចគណនា Δ = b² - 4ac។\nជ្រើសទម្រង់ចម្លើយទូទៅតាមសញ្ញា Δ (> 0, = 0, ឬ < 0) រួចប្រើលក្ខខណ្ឌដើមបើមាន។`;
+    if(/\\?ln|\\?log|លោការីត|e\^|អិចស្ប៉ូ/.test(tx))
+      return `កំណត់ដែនកំណត់ជាមុន (កន្សោមក្នុង ln ឬ log ត្រូវ > 0)។\nប្រើលក្ខណៈ ln(ab) = ln(a) + ln(b), ln(aⁿ) = n × ln(a) និង e^(a + b) = e^a × e^b។`;
+    if(/ប្រូបាប|បន្សំ|រៀប|ចម្លាស់/.test(tx))
+      return `រកចំនួនករណីសរុប n(Ω) ហើយពិនិត្យថាលំដាប់សំខាន់ (A_n^p) ឬមិនសំខាន់ (C_n^p)។\nគណនាចំនួនករណីស្រប n(A) រួចប្រើ P(A) = n(A) / n(Ω)។`;
+    if(/ប្លង់|វ៉ិចទ័រ|លំហ|ស្កាលែ/.test(tx))
+      return `កំណត់កូអរដោណេវ៉ិចទ័រ ឬវ៉ិចទ័រណរម៉ាល់ n⃗(A, B, C) ពីប្លង់ Ax + By + Cz + D = 0។\nប្រើផលគុណស្កាលែ u⃗ · v⃗ = 0 (កែង) ឬចម្ងាយ d = |Ax₀ + By₀ + Cz₀ + D| / √(A² + B² + C²)។`;
+    if(/ប៉ារ៉ាបូល|អេលីប|អ៊ីពែបូល/.test(tx))
+      return `បម្លែងសមីការទៅជាទម្រង់ស្តង់ដារ ដើម្បីអានផ្ចិត/កំពូល និងតម្លៃ a, b ឬ p។\nប្រើទំនាក់ទំនងកំណុំ (អេលីប c² = a² - b², អ៊ីពែបូល c² = a² + b²) ដើម្បីរកកូអរដោណេ។`;
+    return `សង្កេតទម្រង់កន្សោម ឬសមីការក្នុងប្រធាន និងកំណត់លក្ខខណ្ឌកំណត់ជាមុន។\nសាកល្បងសម្រួលកន្សោម ឬជំនួសតម្លៃពិសេសងាយៗ ដើម្បីផ្ទៀងផ្ទាត់ និងជម្រុះជម្រើសខុស។`;
   }
   if(k=='chem'){
-    if(/ពាក់កណ្តាលប្រតិកម្ម|t_?\{?1\/2\}?/.test(tx))return "រកតម្លៃអតិបរមា ឬកំហាប់ដំបូង រួចរកពេលដែលកំហាប់អង្គធាតុប្រតិករនៅសល់ពាក់កណ្តាល ($[A]=\\frac{[A]_0}{2}$)។";
-    if(/ល្បឿន|ស៊ីនេទិច|កាតាលីករ/.test(tx))return "ប្រើទំនាក់ទំនងល្បឿនតាមមេគុណសមីការ $\\frac{v(A)}{a}=\\frac{v(C)}{c}$ និងប្រយ័ត្នសញ្ញាដកចំពោះល្បឿនបំបាត់អង្គធាតុប្រតិករ។";
-    if(/អត្រាកម្ម|សមមូល/.test(tx))return "នៅចំណុចសមមូល $n(\\mathrm{H_3O^+}) = n(\\mathrm{OH^-}) \\implies a C_a V_a = b C_b V_b$ ដោយផ្ទៀងផ្ទាត់មាឌឱ្យមានខ្នាតដូចគ្នា។";
-    if(/pH|pOH|អាស៊ីត|បាស|Ka|Kb|តំប៉ុង/.test(tx))return "កំណត់ថាជាអាស៊ីត/បាសខ្លាំងឬខ្សោយ (ឬតំប៉ុង $\\text{pH}=\\text{p}K_a+\\log\\frac{[\\text{បាស}]}{[\\text{អាស៊ីត}]}$) រួចគណនា $[\\mathrm{H_3O^+}]$ ឬ $\\text{pH}=-\\log[\\mathrm{H_3O^+}]$។";
-    if(/លំនឹង|Kc|Kp/.test(tx))return "សរសេរកន្សោម $K_c = \\frac{[C]^c[D]^d}{[A]^a[B]^b}$ ដោយដាក់តែសារធាតុរលាយ និងឧស្ម័ន (មិនដាក់សូលីត ឬទឹកសុទ្ធ)។";
-    if(/អគ្គិសនីវិភាគ|ថ្មពិល|ហ្វារ៉ាដេ|អុកស៊ីតកម្ម|រេដុកម្ម/.test(tx))return "កំណត់អាណូត (អុកស៊ីតកម្ម) និងកាតូត (រេដុកម្ម) រួចប្រើ $E^{\\circ}_{\\text{ថ្មពិល}}=E^{\\circ}_{\\text{កាតូត}}-E^{\\circ}_{\\text{អាណូត}}$ ឬ $m=\\frac{MIt}{nF}$។";
-    if(/អេស្ទែ|សាប៊ូ|ទិន្នផល|សរីរាង្គ/.test(tx))return "ថ្លឹងសមីការ រកអង្គធាតុប្រតិករកំណត់ដើម្បីគណនាម៉ូលទ្រឹស្តី រួចប្រើ $Rd=\\frac{n_{\\text{ជាក់ស្តែង}}}{n_{\\text{ទ្រឹស្តី}}}\\times 100\\%$។";
-    return "ថ្លឹងសមីការគីមីជាមុន គណនាចំនួនម៉ូល $n=\\frac{m}{M}=CV$ រួចប្រើសមាមាត្រម៉ូលតាមមេគុណស្ទ័គីយ៉ូម៉ែត្រ។";
+    if(/ពាក់កណ្តាលប្រតិកម្ម|t_?\{?1\/2\}?|t₁\/₂/.test(tx))
+      return `ពាក់កណ្តាលប្រតិកម្ម t₁/₂៖ កំហាប់ប្រតិករនៅសល់ [A] = [A]₀ / 2 (ឬផលិតផលកើតបានពាក់កណ្តាលអតិបរមា)។\nរកតម្លៃដំបូង ឬតម្លៃអតិបរមាជាមុន រួចចែកនឹង 2 ដើម្បីអានពេល t₁/₂។`;
+    if(/ល្បឿន|ស៊ីនេទិច|កាតាលីករ/.test(tx))
+      return `ទំនាក់ទំនងល្បឿនតាមមេគុណសមីការ៖ v(A)/a = v(B)/b = v(C)/c\nប្រយ័ត្នសញ្ញាដកចំពោះល្បឿនបំបាត់អង្គធាតុប្រតិករ v = -Δ[A]/Δt និងផ្ទៀងផ្ទាត់ខ្នាតពេល។`;
+    if(/អត្រាកម្ម|សមមូល/.test(tx))
+      return `នៅចំណុចសមមូល៖ n(H₃O⁺) = n(OH⁻) ⇒ a × C_a × V_a = b × C_b × V_b\nផ្ទៀងផ្ទាត់មាឌ V_a និង V_b ឱ្យមានខ្នាតដូចគ្នា (mL ឬ L) មុនគណនា។`;
+    if(/pH|pOH|អាស៊ីត|បាស|Ka|Kb|តំប៉ុង/.test(tx))
+      return `កំណត់ជាអាស៊ីត/បាសខ្លាំងឬខ្សោយ (តំប៉ុង៖ pH = pK_a + log([បាស]/[អាស៊ីត]))។\nប្រើ pH = -log[H₃O⁺], pOH = -log[OH⁻] និង [H₃O⁺] × [OH⁻] = 10⁻¹⁴ (pH + pOH = 14)។`;
+    if(/លំនឹង|Kc|Kp/.test(tx))
+      return `ថេរលំនឹង៖ K_c = ([C]^c × [D]^d) / ([A]^a × [B]^b)\nដាក់តែសារធាតុរលាយ (aq) និងឧស្ម័ន (g) — មិនដាក់សូលីត (s) ឬទឹកសុទ្ធ (l) ទេ។`;
+    if(/អគ្គិសនីវិភាគ|ថ្មពិល|ហ្វារ៉ាដេ|អុកស៊ីតកម្ម|រេដុកម្ម/.test(tx))
+      return `អាណូតកើតអុកស៊ីតកម្ម (បាត់ e⁻), កាតូតកើតរេដុកម្ម (ទទួល e⁻) · E°(ថ្មពិល) = E°(កាតូត) - E°(អាណូត)\nចំពោះអគ្គិសនីវិភាគប្រើច្បាប់ហ្វារ៉ាដេ៖ m = (M × I × t) / (n × F) ដោយ F = 96500 C/mol។`;
+    if(/អេស្ទែ|សាប៊ូ|ទិន្នផល|សរីរាង្គ|អាល់កុល|អាមីន|អាមីត/.test(tx))
+      return `ថ្លឹងសមីការ រួចរកអង្គធាតុប្រតិករកំណត់ (ប្រៀបធៀប n/មេគុណ) ដើម្បីគណនា n(ទ្រឹស្តី)។\nគណនាទិន្នផលដោយ Rd = (n(ជាក់ស្តែង) / n(ទ្រឹស្តី)) × 100%។`;
+    return `សរសេរ និងថ្លឹងសមីការគីមីជាមុន រួចបំប្លែងទិន្នន័យ${nums.length?' ('+nums.join(', ')+')':''} ទៅជាម៉ូល៖ n = m/M = C × V\nប្រើសមាមាត្រម៉ូលតាមមេគុណស្ទ័គីយ៉ូម៉ែត្រ ដើម្បីរកទំហំដែលសំណួរសួរ។`;
   }
   if(k=='bio'){
-    if(/ស្វ័យដំឡើងទ្វេ|ដំឡើងទ្វេ/.test(tx))return "ចំពោះការស្វ័យដំឡើងទ្វេ $k$ ដង ប្រើ $N_{\\text{កូន}}=2^k$, $M_{\\text{សេរី}}=M(2^k-1)$ និង $LH_{\\text{ផ្តាច់}}=LH(2^k-1)$។";
-    if(/ADN|DNA|នុយក្លេអូទីត|សម្ព័ន្ធអ៊ីដ្រូសែន|ស្ពៀ/.test(tx))return "ប្រើប្រព័ន្ធសមីការ $M=2A+2G$, $LH=2A+3G$ និងប្រវែង $L=\\frac{M}{2}\\times 3.4\\text{ \\AA}$ ដើម្បីរក $A, T, G, C$។";
-    if(/ARNm|ប្រូតេអ៊ីន|កូដុង|អាស៊ីតអាមីនេ|ប៉ិបទីត/.test(tx))return "ប្រើ $rM=\\frac{M}{2}$, ចំនួនកូដុង $=\\frac{rM}{3}$, និងអាស៊ីតអាមីនេក្នុងប្រូតេអ៊ីនពេញលេញ $=\\frac{rM}{3}-2$។";
-    if(/មីតូស|មេយ៉ូស|ក្រូម៉ូសូម/.test(tx))return "ពិនិត្យដំណាក់កាលចំណែកកោសិកា និងប្រើ $N_{\\text{កោសិកា}}=a\\cdot 2^k$ សម្រាប់មីតូស $k$ ដង។";
-    if(/បង្កាត់|ហ្សែន|ហ្វេណូទីប|ម៉ង់ដែល/.test(tx))return "កំណត់លក្ខណៈលុប/អន់ពីសមាមាត្រកូន $F_1, F_2$ រួចសរសេរហ្សែណូទីបមេបា ($P$) និងកាម៉ែត ($G$)។";
-    return "អានពាក្យគន្លឹះជីវវិទ្យាក្នុងសំណួរ រំលឹកដំណាក់កាល ឬរូបមន្តដែលត្រូវនឹងប្រធានបទនេះមុនជ្រើសចម្លើយ។";
+    if(/ស្វ័យដំឡើងទ្វេ|ដំឡើងទ្វេ/.test(tx))
+      return `ស្វ័យដំឡើងទ្វេ k ដង៖ ADN កូន = 2^k · នុយក្លេអូទីតសេរី M(សេរី) = M × (2^k - 1)\nសម្ព័ន្ធអ៊ីដ្រូសែនផ្តាច់ LH(ផ្តាច់) = LH × (2^k - 1) — រក M ឬ LH ដើមជាមុនសិន។`;
+    if(/ADN|DNA|នុយក្លេអូទីត|សម្ព័ន្ធអ៊ីដ្រូសែន|ស្ពៀ/.test(tx))
+      return `គោលការណ៍បំពេញបាស៖ A = T, G = C ⇒ M = 2A + 2G និង LH = 2A + 3G\nប្រវែង ADN៖ L = (M/2) × 3.4 Å និងចំនួនស្ពៀ C = M/20។`;
+    if(/ARNm|mRNA|ប្រូតេអ៊ីន|កូដុង|អាស៊ីតអាមីនេ|ប៉ិបទីត/.test(tx))
+      return `ចំនួនរីបូនុយក្លេអូទីត rM = M/2 · ចំនួនកូដុង = rM/3\nអាស៊ីតអាមីនេក្នុងប៉ូលីប៉ិបទីត = rM/3 - 1 · ក្នុងប្រូតេអ៊ីនពេញលេញ = rM/3 - 2។`;
+    if(/មីតូស|មេយ៉ូស|ក្រូម៉ូសូម/.test(tx))
+      return `មីតូស k ដង៖ ចំនួនកោសិកាកូន = a × 2^k (រក្សា 2n) · មេយ៉ូសបង្កើត 4 កោសិកា (n)។\nផ្ទៀងផ្ទាត់ទីតាំងក្រូម៉ូសូមតាមវគ្គ (ប្រូផាស → មេតាផាស → អាណាផាស → តេឡូផាស)។`;
+    if(/បង្កាត់|ហ្សែន|ហ្វេណូទីប|ហ្សែណូទីប|ម៉ង់ដែល/.test(tx))
+      return `សង្កេតសមាមាត្រកូន F₁, F₂ ដើម្បីកំណត់លក្ខណៈលុប (អក្សរធំ) និងអន់ (អក្សរតូច)។\nសរសេរហ្សែណូទីបមេបា (P) → កាម៉ែត (G) រួចគូសតារាងបង្កាត់ដើម្បីផ្ទៀងផ្ទាត់។`;
+    if(/សរសៃប្រសាទ|ណឺរ៉ូន|អ័រម៉ូន|ក្រពេញ|វិវត្តន៍|រុក្ខជាតិ/.test(tx))
+      return `កំណត់សរីរាង្គ/កោសិកាគោលដៅ និងតួនាទីផ្ទាល់របស់វាក្នុងដំណើរការដែលសំណួរសួរ។\nប្រៀបធៀបយន្តការមូលហេតុ → ផល ដើម្បីជម្រុះជម្រើសដែលខុសតួនាទី ឬខុសទីតាំង។`;
+    return `ញែកពាក្យបច្ចេកទេសជីវវិទ្យាក្នុងសំណួរឱ្យច្បាស់ថាជារចនាសម្ព័ន្ធ តួនាទី ឬដំណាក់កាល។\nផ្គូផ្គងរវាងសរីរាង្គ/ម៉ូលេគុល និងមុខងារជាក់លាក់របស់វា ដើម្បីជម្រុះជម្រើសមិនស៊ីគ្នា។`;
+  }
+  if(k=='earth'){
+    if(/ផ្លាក|តិចតូនិច|រញ្ជួយដី|ភ្នំភ្លើង|ម៉ាក់ម៉ា|សម្បកផែនដី/.test(tx))
+      return `កំណត់ប្រភេទព្រំដែនផ្លាក (បុកគ្នា / ញែកចេញពីគ្នា / រអិលប៉ះគ្នា) ឬស្រទាប់ផែនដីដែលពាក់ព័ន្ធ។\nភ្ជាប់ចលនានោះទៅបាតុភូតដែលកើតផ្ទាល់ (ជួរភ្នំ, អន្លង់សមុទ្រ, ភ្នំភ្លើង, រលក P/S)។`;
+    if(/ថ្ម|សិលា|រ៉ែ|កករ|ប្រែកំណើត/.test(tx))
+      return `ញែកប្រភេទថ្មតាមប្រភព៖ ថ្មម៉ាក់ម៉ា (ត្រជាក់កក), ថ្មកករ (ស្រទាប់/ហ្វូស៊ីល), ថ្មប្រែកំណើត (កម្ដៅ + សម្ពាធ)។\nពិនិត្យលក្ខណៈសម្គាល់ក្នុងសំណួរ (ភាពរឹង ពន្លឺ ស្រទាប់ ឬក្រាម) ដើម្បីជ្រើសចម្លើយ។`;
+    if(/បរិយាកាស|អាកាសធាតុ|អូហ្សូន|ផ្ទះកញ្ចក់|ភព|ព្រះអាទិត្យ|ព្រះចន្ទ|ផ្កាយ/.test(tx))
+      return `កំណត់ស្រទាប់បរិយាកាស ឬវត្ថុអវកាសក្នុងសំណួរ និងលក្ខណៈពិសេសប្រចាំវា។\nផ្ទៀងផ្ទាត់ទំនាក់ទំនងមូលហេតុ → ផលប៉ះពាល់ ឬលំដាប់ពីផែនដីទៅខាងក្រៅ។`;
+    return `កំណត់បាតុភូតធម្មជាតិ ឬស្រទាប់ផែនដីក្នុងប្រធាន និងកត្តាជំរុញចម្បងរបស់វា។\nផ្ទៀងផ្ទាត់លំដាប់កំណើត ឬផលវិបាកផ្ទាល់ ដើម្បីជម្រុះជម្រើសមិនពាក់ព័ន្ធ។`;
+  }
+  if(k=='geo'){
+    if(/សេដ្ឋកិច្ច|កសិកម្ម|ឧស្សាហកម្ម|ពាណិជ្ជកម្ម|ទេសចរណ៍|GDP/.test(tx))
+      return `ញែកវិស័យសេដ្ឋកិច្ច (កសិកម្ម / ឧស្សាហកម្ម / សេវាកម្ម) និងកត្តាភូមិសាស្ត្រដែលជំរុញវា។\nប្រៀបធៀបធនធាន និងបញ្ហាប្រឈមជាក់ស្តែងនៃតំបន់/ប្រទេសក្នុងប្រធាន។`;
+    if(/ប្រជាជន|ដង់ស៊ីតេ|កំណើន|នគរូបនីយកម្ម|ចំណាកស្រុក/.test(tx))
+      return `ពិនិត្យសូចនាករប្រជាសាស្ត្រ (កំណើត, មរណភាព, ដង់ស៊ីតេ = ប្រជាជន/ផ្ទៃដី) និងទិសដៅប្រែប្រួល។\nភ្ជាប់កត្តាទាក់ទាញ/រុញច្រានទៅនឹងតំបន់ក្នុងសំណួរ ដើម្បីកំណត់មូលហេតុ ឬផលវិបាក។`;
+    if(/អាកាសធាតុ|មូសុង|ទន្លេ|មេគង្គ|តំបន់|អាស៊ាន|ប្រទេស/.test(tx))
+      return `កំណត់ទីតាំងភូមិសាស្ត្រ សណ្ឋានដី ឬរបបខ្យល់មូសុងរបស់តំបន់ក្នុងសំណួរ។\nជម្រុះជម្រើសដែលជាលក្ខណៈរបស់តំបន់ ឬប្រទេសផ្សេងចេញជាមុនសិន។`;
+    return `កំណត់ទីតាំង/តំបន់ និងកត្តាភូមិសាស្ត្រចម្បង (ធម្មជាតិ ប្រជាជន ឬសេដ្ឋកិច្ច) ក្នុងសំណួរ។\nភ្ជាប់ទំនាក់ទំនងមូលហេតុ → ផលវិបាកជាក់ស្តែង ដើម្បីជ្រើសចម្លើយដែលសមហេតុផលបំផុត។`;
+  }
+  if(k=='hist'){
+    if(/ឆ្នាំ|កាលបរិច្ឆេទ|សតវត្ស|ថ្ងៃទី|សម័យ/.test(tx))
+      return `កំណត់សម័យកាលប្រវត្តិសាស្ត្រជាមុន (អាណានិគម → សង្គមរាស្ត្រនិយម → ១៩៧០–៧៥ → ១៩៧៥–៧៩ → ក្រោយ ១៩៧៩)។\nប្រើព្រឹត្តិការណ៍គោលដែលស្គាល់ច្បាស់ជាចំណុចធៀប ដើម្បីជម្រុះឆ្នាំ ឬសម័យខុសចន្លោះពេល។`;
+    if(/មូលហេតុ|ផលវិបាក|សង្គ្រាម|សន្ធិសញ្ញា|បដិវត្តន៍|ឯករាជ្យ/.test(tx))
+      return `ញែកឱ្យដាច់រវាង «មូលហេតុ» (កើតមុន), «ដំណើរព្រឹត្តិការណ៍» និង «ផលវិបាក» (កើតក្រោយ)។\nកំណត់តួអង្គ ឬភាគីដែលចូលរួមផ្ទាល់ ដើម្បីជម្រុះជម្រើសដែលជាព្រឹត្តិការណ៍ផ្សេង។`;
+    return `កំណត់ «តួអង្គ + សម័យកាល + ព្រឹត្តិការណ៍» សំខាន់ក្នុងប្រធានសំណួរ។\nប្រៀបធៀបលំដាប់កាលប្បវត្តិ និងគោលបំណងនៃព្រឹត្តិការណ៍នោះ ដើម្បីជម្រុះជម្រើសមិនពាក់ព័ន្ធ។`;
+  }
+  if(k=='civ'){
+    if(/ច្បាប់|រដ្ឋធម្មនុញ្ញ|មាត្រា|សិទ្ធិ|កាតព្វកិច្ច|ប្រជាធិបតេយ្យ/.test(tx))
+      return `កំណត់គោលការណ៍ច្បាប់ ឬអំណាចរដ្ឋក្នុងសំណួរ (នីតិប្បញ្ញត្តិ / នីតិប្រតិបត្តិ / តុលាការ)។\nញែកឱ្យច្បាស់រវាង «សិទ្ធិ» និង «កាតព្វកិច្ច» របស់ពលរដ្ឋ ដើម្បីជ្រើសចម្លើយត្រឹមត្រូវ។`;
+    if(/សីលធម៌|គុណធម៌|សង្គម|គ្រួសារ|សន្តិភាព|សមភាព/.test(tx))
+      return `វាយតម្លៃទង្វើក្នុងប្រធានតាមតម្លៃសីលធម៌ស្នូល (យុត្តិធម៌ ការគោរពសិទ្ធិ ការទទួលខុសត្រូវ)។\nជម្រុះជម្រើសដែលជ្រុលនិយម ឬរំលោភសិទ្ធិអ្នកដទៃចេញជាមុនសិន។`;
+    return `កំណត់គោលការណ៍ពលរដ្ឋ/សីលធម៌ដែលសំណួរកំពុងសាកល្បង (សិទ្ធិ កាតព្វកិច្ច ឬច្បាប់)។\nប្រៀបធៀបជម្រើសនីមួយៗនឹងប្រយោជន៍រួម និងនីតិរដ្ឋ ដើម្បីរកចម្លើយត្រឹមត្រូវ។`;
+  }
+  if(k=='khm'){
+    if(/រឿង|អ្នកនិពន្ធ|តួអង្គ|ប្រធានបទ|ឧត្តមគតិ|ស្នាដៃ|ទុំទាវ|កុលាបប៉ៃលិន|ផ្កាស្រពោន|ភូមិតិរច្ឆាន|ព្រះអាទិត្យថ្មី/.test(tx))
+      return `កំណត់ស្នាដៃ អ្នកនិពន្ធ និងចរិតលក្ខណៈស្នូលរបស់តួអង្គដែលសំណួរលើកឡើង។\nភ្ជាប់សកម្មភាពរបស់តួអង្គទៅនឹងតម្លៃអប់រំ ឬសង្គមក្នុងរឿង ដើម្បីឆ្លើយចំគោលដៅ។`;
+    if(/វេយ្យាករណ៍|ន័យ|ប្រដូច|ឧបមា|រូបារម្មណ៍|ពាក្យ|ឃ្លា|ល្បះ|បទកាព្យ|កាព្យ/.test(tx))
+      return `ពិនិត្យមុខងារពាក្យ ឬរចនាសម្ព័ន្ធឃ្លាក្នុងប្រយោគគំរូដោយផ្ទាល់ (ប្រធាន កិរិយា កម្មបទ ឬសិល្ប៍វិធី)។\nសាកល្បងញែកន័យត្រង់ធៀបនឹងន័យធៀប ដើម្បីជម្រុះជម្រើសខុស។`;
+    if(/តែងសេចក្តី|អត្ថាធិប្បាយ|ពន្យល់|ពិភាក្សា|ប្រៀបធៀប/.test(tx))
+      return `កំណត់ប្រភេទប្រធាន (ពន្យល់ / ពិភាក្សា / ប្រៀបធៀប) និងពាក្យគន្លឹះនៃមតិក្នុងប្រធាន។\nរៀបចំអំណះអំណាងជាចំណុចច្បាស់លាស់ ភ្ជាប់ឧទាហរណ៍ជាក់ស្តែងក្នុងសង្គម ឬអក្សរសិល្ប៍។`;
+    return `ផ្តោតលើពាក្យគន្លឹះ និងបរិបទនៃប្រយោគ ឬស្នាដៃក្នុងសំណួរដោយផ្ទាល់។\nប្រៀបធៀបអត្ថន័យលម្អិតនៃជម្រើសនីមួយៗ រួចជម្រុះចម្លើយដែលខុសបរិបទចេញជាមុន។`;
   }
   if(en){
-    if(q?.ty=='fill')return "Check the grammar structure around the blank (tense, part of speech, singular/plural, or preposition).";
-    if(q?.ty=='match')return "Match the pairs you are 100% sure of first, then use elimination for the remaining ones.";
-    return "Read key signal words in the sentence (tense markers, subject-verb agreement, context clues) and eliminate clearly wrong options first.";
+    if(ty=='fill')return `Identify the part of speech and grammar form needed directly before and after the blank.\nCheck tense markers, prepositions, and singular/plural agreement to narrow down the exact word.`;
+    if(ty=='match')return `Lock in the pairs you are 100% certain of first to shrink the remaining choices.\nMatch remaining items by part of speech, keyword roots, or category.`;
+    if(ty=='tf')return `Watch for extreme words (always, never, only, all) or swapped cause/effect in the statement.\nTest whether one single counterexample disproves the claim.`;
+    if(/synonym|antonym|meaning|means|closest|opposite|word/i.test(tx))
+      return `Read the surrounding sentence context to determine the tone and part of speech needed.\nTest each option in place and eliminate words that break meaning or collocation.`;
+    if(/tense|verb|passive|conditional|reported|clause|since|for|already|yesterday|tomorrow|\bif\b|____/i.test(tx))
+      return `Check the time markers, subject (singular/plural), and verb structure around the key phrase.\nMatch the exact grammar rule (tense, voice, or form) and eliminate options that break agreement.`;
+    return `Spot the key signal words in the question (time markers, connectors, or contrast words).\nTest each choice directly against the sentence context and eliminate clearly mismatched options.`;
   }
-  if(q?.ty=='match')return "ផ្គូផ្គងគូណាដែលអ្នកច្បាស់ ១០០% ជាមុនសិន រួចប្រើវិធីជម្រុះសម្រាប់គូដែលនៅសល់។";
-  if(q?.ty=='fill')return "អានប្រយោគទាំងមូលមុននិងក្រោយចន្លោះ ដើម្បីកំណត់ពាក្យគន្លឹះ ឈ្មោះ ឬកាលបរិច្ឆេទដែលត្រូវបំពេញ។";
-  return "អានពាក្យគន្លឹះក្នុងសំណួរឱ្យច្បាស់ (ឈ្មោះ ព្រឹត្តិការណ៍ កាលបរិច្ឆេទ ឬមូលហេតុ) រួចជម្រុះចម្លើយដែលមិនទាក់ទងចេញជាមុនសិន។";
+  if(ty=='match')return `ផ្គូផ្គងគូណាដែលអ្នកច្បាស់ ១០០% ជាមុនសិន ដើម្បីបង្រួមជម្រើសដែលនៅសល់។\nពិនិត្យពាក្យគន្លឹះ ឬប្រភេទនៃធាតុខាងឆ្វេង ដើម្បីភ្ជាប់ទៅចម្លើយខាងស្តាំដែលស៊ីគ្នា។`;
+  if(ty=='fill')return `អានពាក្យភ្លាមៗមុន និងក្រោយចន្លោះ ____ ដើម្បីកំណត់ប្រភេទពាក្យ (ឈ្មោះ លេខ រូបមន្ត ឬកាលបរិច្ឆេទ)។\nផ្ទៀងផ្ទាត់ប្រយោគទាំងមូលក្រោយបំពេញ ថាមានន័យពេញលេញ និងត្រូវតាមបរិបទ។`;
+  if(ty=='tf')return `ផ្ទៀងផ្ទាត់ពាក្យកម្រិតខ្លាំង (ទាំងអស់, ជានិច្ច, មិនដែល, តែមួយគត់) ឬការប្តូរសញ្ញា/ទិសដៅក្នុងឃ្លា។\nសាកល្បងរកករណីជំទាស់តែមួយ — បើមានករណីមិនពិតតែមួយ ឃ្លានោះគឺ «ខុស»។`;
+  return `ផ្តោតលើពាក្យគន្លឹះសំខាន់ក្នុងសំណួរ (ឈ្មោះ លក្ខខណ្ឌ មូលហេតុ ឬតួលេខ)។\nប្រៀបធៀបជម្រើសនីមួយៗផ្ទាល់នឹងសំណួរ រួចជម្រុះចម្លើយដែលមិនស៊ីគ្នាចេញជាមុនសិន។`;
 }
 async function aiMakeHint(k,q){
   if(needNet()||!hasKey())return '';
   const refAns=qAns(q)||'',refWhy=q.why||'';
-  const r=await ask([{role:'system',content:'You are a Grade 12 '+subj(k)[2]+' teacher writing ONE ultra-specific, accurate HINT (1-2 short sentences) tailored ONLY to THIS exact problem. Use the hidden teacher solution/explanation below ONLY to identify the exact formula, law, or first solving step needed for THIS problem. CRITICAL RULES: (1) Mention ONLY formulas/steps actually used by THIS problem — NEVER list unrelated formulas. (2) NEVER reveal the final answer, final numerical result, or option letter (A/B/C/D). (3) '+(k=='eng'?'Write in clear English.':KH_PURE)+(SCI.has(k)?' '+MATHF:'')},{role:'user',content:'PROBLEM:\n'+q.q+(refWhy?'\n\n[HIDDEN TEACHER REFERENCE — DO NOT REVEAL THE FINAL ANSWER]: '+refWhy:'')+(refAns?'\n[HIDDEN FINAL ANSWER — DO NOT REVEAL]: '+refAns:'')}],false,false,null,undefined,{effort:'high',deep:1,mt:900});
-  return r?fixTex(stripEnParen(noTH(r.trim()),k)).slice(0,420):'';
+  const r=await ask([{role:'system',content:'You are a Grade 12 '+subj(k)[2]+' teacher writing ONE ultra-specific, direct quiz-solving HINT tailored ONLY to THIS exact problem. Use the hidden teacher reference below ONLY to identify the exact formula, rule, or first solving step needed for THIS problem. CRITICAL RULES: (1) Format in 1-2 short lines using a newline (\\n) when helpful: Line 1 = key formula/rule/concept to apply, Line 2 = first step or what to check/compare. (2) NEVER tell the student to check back, review, or re-read the lesson or textbook (NO "check back the lesson", "review the lesson", "មើលមេរៀនឡើងវិញ", "ពិនិត្យមេរៀន", "រំលឹកមេរៀន"). (3) NEVER reveal the final answer, final numerical result, or option letter (A/B/C/D). (4) ZERO LaTeX: NEVER use $, $$, \\frac, \\sqrt, \\mathrm, \\times, \\cdot, etc. Write clean plain Unicode math ONLY (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, ±, ≤, ≥, ≠, Δ, π; for Physics pressure always use 1 atm = 10⁵ Pa). (5) '+(k=='eng'?'Write in clear English.':KH_PURE)},{role:'user',content:'PROBLEM:\n'+q.q+(refWhy?'\n\n[HIDDEN TEACHER REFERENCE — DO NOT REVEAL THE FINAL ANSWER]: '+refWhy:'')+(refAns?'\n[HIDDEN FINAL ANSWER — DO NOT REVEAL]: '+refAns:'')}],false,false,null,undefined,{effort:'high',deep:1,mt:900});
+  if(!r)return '';
+  const out=cleanHintText(stripEnParen(noTH(r.trim()),k)).slice(0,600);
+  return out&&!isLessonCheckHint(out)?out:'';
 }
 async function fillHintsBatch(k,qs,onProg){
   if(needNet()||!hasKey())return 0;
-  const todo=qs.map((q,i)=>[q,i]).filter(([q])=>!q.hint||!String(q.hint).trim());
+  const todo=qs.map((q,i)=>[q,i]).filter(([q])=>!hasGoodHint(q));
   if(!todo.length)return 0;
   let filled=0;
   for(let a=0;a<todo.length;a+=12){
     const part=todo.slice(a,a+12);
     if(onProg)onProg(a,todo.length);
     const body=part.map(([q],j)=>(j+1)+'. Q: '+String(q.q||'').replace(/\s+/g,' ').slice(0,260)+(q.why?' | REF: '+String(q.why).replace(/\s+/g,' ').slice(0,180):'')).join('\n');
-    const r=await ask([{role:'system',content:'You are a Grade 12 '+subj(k)[2]+' teacher. For EACH numbered problem below, write ONE short, ultra-specific HINT (1 sentence) giving ONLY the exact formula, rule, or first starting step needed to solve THAT specific problem. NEVER include unrelated formulas, and NEVER reveal the final answer, final number, or option letter (A/B/C/D). '+(k=='eng'?'Write in clear English.':KH_PURE)+(SCI.has(k)?' '+MATHF:'')+' Output ONLY numbered lines in exact format:\n1: <hint for #1>\n2: <hint for #2>\n…nothing else.'},{role:'user',content:body}],false,false,t=>/^\s*1\s*[:：.)\-]/m.test(t),undefined,{effort:'high',deep:1,mt:3800});
+    const r=await ask([{role:'system',content:'You are a Grade 12 '+subj(k)[2]+' teacher. For EACH numbered problem below, write ONE short, ultra-specific quiz-solving HINT giving ONLY the exact formula/rule and first step needed to solve THAT specific problem. Use || between two short lines when helpful (key formula/rule || first step or what to check). CRITICAL RULES: (1) NEVER tell the student to check back or review the lesson/textbook (no "check back the lesson", "review the lesson", "មើលមេរៀនឡើងវិញ", "ពិនិត្យមេរៀន", "រំលឹកមេរៀន"). (2) NEVER include unrelated formulas and NEVER reveal the final answer, final number, or option letter (A/B/C/D). (3) ZERO LaTeX: NEVER use $, $$, \\frac, \\sqrt, \\mathrm, \\times, \\cdot — write plain Unicode math ONLY (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, ±, ≤, ≥, ≠, Δ, π; for Physics pressure use 1 atm = 10⁵ Pa). (4) '+(k=='eng'?'Write in clear English.':KH_PURE)+' Output ONLY numbered lines in exact format:\n1: <hint for #1>\n2: <hint for #2>\n…nothing else.'},{role:'user',content:body}],false,false,t=>/^\s*1\s*[:：.)\-]/m.test(t),undefined,{effort:'high',deep:1,mt:3800});
     if(r){
       for(const ln of r.split('\n')){
         const m=ln.match(/^\s*(\d+)\s*[:：.)\-]\s*(.+)$/);
         if(!m)continue;
         const idx=+m[1]-1;
         if(idx>=0&&idx<part.length){
-          const h=fixTex(stripEnParen(noTH(m[2].trim()),k)).slice(0,420);
-          if(h&&!wrongLang(h)){part[idx][0].hint=h;filled++}
+          const h=cleanHintText(stripEnParen(noTH(m[2].trim()),k)).slice(0,600);
+          if(h&&!wrongLang(h)&&!isLessonCheckHint(h)){part[idx][0].hint=h;filled++}
         }
       }
     }
@@ -278,14 +547,15 @@ async function fillHintsBatch(k,qs,onProg){
   return filled;
 }
 function hintBoxHTML(q,k,open,actPrefix,busy){
-  const hasReal=!!(q&&q.hint&&String(q.hint).trim());
-  const txt=smartHint(q,k),en=isEN();
+  const hasReal=hasGoodHint(q);
+  const txt=cleanHintText(smartHint(q,k)),en=isEN();
+  const hHtml=esc(txt).replace(/\n/g,'<br>');
   return `<div class="hbox" id="${actPrefix}-hbox">
     <button type="button" data-${actPrefix}="hint" class="hbtn">
       <span><i class="fa-solid fa-lightbulb mr-1.5"></i>${open?(en?'Hide hint':'លាក់គន្លឹះសម្រាប់លំហាត់នេះ'):(en?'Need a hint for this exercise?':'💡 មើលគន្លឹះសម្រាប់លំហាត់នេះ')}</span>
       <i class="fa-solid fa-chevron-${open?'up':'down'} text-xs opacity-75"></i>
     </button>
-    ${open?`<div class="htxt">${busy?`<p class="text-xs text-amber-300 animate-pulse"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>${en?'Analyzing this exercise to create a specific hint…':'កំពុងវិភាគលំហាត់ និងរៀបចំគន្លឹះជាក់លាក់…'}</p>`:`<div class="md">${md(txt)}</div>${!hasReal&&hasKey()?`<button type="button" data-${actPrefix}="aihint" class="mt-2 text-xs text-sky-300 hover:underline font-semibold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>${en?'Refresh specific AI hint':'បង្កើតគន្លឹះជាក់លាក់ដោយ AI'}</button>`:''}`}</div>`:''}
+    ${open?`<div class="htxt whitespace-pre-line leading-relaxed">${busy?`<p class="text-xs text-amber-300 animate-pulse"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>${en?'Analyzing this exercise to create a specific hint…':'កំពុងវិភាគលំហាត់ និងរៀបចំគន្លឹះជាក់លាក់…'}</p>`:`<div>${hHtml}</div>${!hasReal&&hasKey()?`<button type="button" data-${actPrefix}="aihint" class="mt-2 text-xs text-sky-300 hover:underline font-semibold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>${en?'Refresh specific AI hint':'បង្កើតគន្លឹះជាក់លាក់ដោយ AI'}</button>`:''}`}</div>`:''}
   </div>`;
 }
 function showQ(){
@@ -549,7 +819,7 @@ const defTitle=(top,kd,n,k=view)=>dname(top)||((kd=='q'?'សំណួរ ':kd=='
 const safeT=x=>String(x??'').replace(/(?:javascript|vbscript|data)\s*:/gi,'').slice(0,1200).trim(); // text from a classmate is data: no script links
 const cleanQ=a=>(Array.isArray(a)?a:[]).map(x=>{
   if(!x||typeof x!='object')return null;const q=safeT(x.q),why=safeT(x.why);if(!q)return null;
-  const ht=safeT(x.hint).slice(0,400),rb=safeT(x.rubric).slice(0,500),pt=+x.pts>0?Math.min(125,+x.pts):0,sc={...(['qcm','tf','q','ex','fill','match'].includes(x.sec)?{sec:x.sec}:{}),...(ht?{hint:ht}:{}),...(pt?{pts:pt}:{}),...(rb?{rubric:rb}:{})};
+  const ht0=cleanHintText(safeT(x.hint)).slice(0,600),ht=ht0&&!isLessonCheckHint(ht0)?ht0:'',rb=safeT(x.rubric).slice(0,500),pt=+x.pts>0?Math.min(125,+x.pts):0,sc={...(['qcm','tf','q','ex','fill','match'].includes(x.sec)?{sec:x.sec}:{}),...(ht?{hint:ht}:{}),...(pt?{pts:pt}:{}),...(rb?{rubric:rb}:{})};
   if(x.ty=='fill'||x.ty=='short'){const ans=safeT(x.ans);return ans?{ty:x.ty,q,ans,...(x.ty=='fill'?{alt:(Array.isArray(x.alt)?x.alt:[]).slice(0,5).map(safeT).filter(Boolean)}:{ln:Math.max(2,Math.min(10,Math.floor(+x.ln)||4))}),why,...sc}:null}
   if(x.ty=='match'){const pairs=(Array.isArray(x.pairs)?x.pairs:[]).slice(0,6).map(p=>[safeT(p&&p[0]),safeT(p&&p[1])]).filter(p=>p[0]&&p[1]);return pairs.length>=3?{ty:'match',q,pairs,why,...sc}:null}
   const n=x.ty=='tf'?2:4,options=(Array.isArray(x.options)?x.options:[]).slice(0,n).map(safeT);
@@ -600,7 +870,7 @@ function parseWs(t,k){
       if(m=l.match(/^\s*(?:WHY|REASON)\s*[:：]\s*(.*)$/i)){cur='w';f.w.push(m[1]);continue}
       if(l.trim()){if(cur=='q')f.q.push(l);else if(cur=='a')f.a.push(l);else if(cur=='h')f.h.push(l);else if(cur=='w')f.w.push(l);else if(cur=='r')f.r.push(l)}
     }
-    const q=ux(f.q.join('\n')),ans=ux(f.a.join('\n')),why=ux(f.w.join('\n')),hint=ux(f.h.join(' ')),rubric=ux(f.r.join('\n'));
+    const q=ux(f.q.join('\n')),ans=ux(f.a.join('\n')),why=ux(f.w.join('\n')),hRaw=cleanHintText(stripEnParen(unang(f.h.join('\n')),k)),hint=hRaw&&!isLessonCheckHint(hRaw)?hRaw:'',rubric=ux(f.r.join('\n'));
     return q&&ans&&!wrongLang(q+ans+why+hint)?{ty:'short',q,ans,why,...(hint?{hint}:{}),...(f.pts>0?{pts:f.pts}:{}),...(rubric?{rubric}:{}),ln:Math.max(2,Math.min(10,f.ln||4)),k}:null;
   }).filter(Boolean);
 }
@@ -902,7 +1172,7 @@ async function runAllInOneSheet(k,cfg){
         const got=await genMany(N,'កំពុងបង្កើតសំណួរ',async(n,prev,o)=>{
           const cx=secB.pick(o.rot);
           const avoid=[...prevQs,...prev].slice(-80);
-          const r=await ask([{role:'system',content:sys(k)+' You are an experienced Grade 12 BacII '+subj(k)[2]+' examiner. Write '+n+' '+LV+' BacII LESSON-CONTENT QUESTIONS (សំណួរខ្លឹមសារមេរៀន). '+qRule+lkQHint+' Output ONLY '+n+' blocks separated by a line containing only ---. No JSON, no code fences. Format:\nQ: <the direct lesson-content question; if it has sub-parts put each on its own line starting with '+pl+'>\nLINES: <3 to 6>\nHINT: <1 concise clue reminding the relevant lesson concept/section WITHOUT giving the answer>\nANS: <clear, accurate model answer matching the uploaded lesson content>\nWHY: <one short sentence noting the key lesson concept tested>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. '+(SCI.has(k)?MATHF+' ':'')+LQ(k)+(avoid.length?' Do NOT repeat these: '+avoid.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write ${n} ${LV} BacII lesson-content questions (សំណួរតាមខ្លឹមសារមេរៀន — NO exercise-analysis and NO numerical calculation problems)${top?` about: ${top}`:''}.${cx?`\nBase them strictly on this uploaded lesson:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:2600+n*850});
+          const r=await ask([{role:'system',content:sys(k)+' You are an experienced Grade 12 BacII '+subj(k)[2]+' examiner. Write '+n+' '+LV+' BacII LESSON-CONTENT QUESTIONS (សំណួរខ្លឹមសារមេរៀន). '+qRule+lkQHint+' Output ONLY '+n+' blocks separated by a line containing only ---. No JSON, no code fences. Format:\nQ: <the direct lesson-content question; if it has sub-parts put each on its own line starting with '+pl+'>\nLINES: <3 to 6>\nHINT: <direct clue naming the key rule, principle, or first point to address in THIS question || what to check or compare, WITHOUT giving the answer; NEVER say check/review the lesson; plain Unicode ONLY, ZERO LaTeX>\nANS: <clear, accurate model answer matching the uploaded lesson content>\nWHY: <one short sentence noting the key lesson concept tested>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. '+(SCI.has(k)?MATHF+' ':'')+'HINT RULE: In HINT: lines ONLY, NEVER use LaTeX ($, $$, \\frac, \\sqrt, \\mathrm, \\times) — write plain Unicode math only (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, Δ, π; for Physics pressure use 1 atm = 10⁵ Pa), use || for a clean 2-line break when helpful, and NEVER tell the student to check back or review the lesson. '+LQ(k)+(avoid.length?' Do NOT repeat these: '+avoid.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write ${n} ${LV} BacII lesson-content questions (សំណួរតាមខ្លឹមសារមេរៀន — NO exercise-analysis and NO numerical calculation problems)${top?` about: ${top}`:''}.${cx?`\nBase them strictly on this uploaded lesson:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:2600+n*850});
           return await verifyWs(k,parseWs(r,k),true,job.sig);
         },'q',(d,t,st)=>{secDone.set(sec,d);bumpJobProg(st)},job.sig,{perMax:8,distinctChunks:secB.chunks.length});
         secDone.set(sec,got.length);
@@ -913,7 +1183,7 @@ async function runAllInOneSheet(k,cfg){
         const got=await genMany(N,'កំពុងបង្កើតលំហាត់',async(n,prev,o)=>{
           const cx=secB.pick(o.rot);
           const avoid=[...prevQs,...prev].slice(-80);
-          const r=await ask([{role:'system',content:sys(k)+' You are an experienced Grade 12 BacII '+subj(k)[2]+' examiner. Write '+n+' '+LV+' FULL APPLIED EXERCISES / CALCULATION PROBLEMS with concrete numbers, data, and units (NOT simple recall definitions).'+lkHint+' Output ONLY '+n+' blocks separated by a line containing only ---. No JSON, no code fences. Format:\nQ: <the complete exercise with all given data and units; put every sub-part on its own line starting with '+pl+'>\nLINES: <5 to 10>\nHINT: <1 concise exercise-specific hint: exact formula or first step to start solving WITHOUT giving the final result>\nANS: <complete step-by-step model solution showing every formula, substitution, intermediate step, unit, and verified final result>\nWHY: <one short sentence noting the key formula/method tested>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. Solve every exercise yourself carefully first and verify all numbers. '+MATHF+' '+LQ(k)+(avoid.length?' Do NOT repeat these: '+avoid.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write ${n} ${LV} applied exam exercises${top?` about: ${top}`:''}.${cx?`\nBase them on:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:3200+n*1100});
+          const r=await ask([{role:'system',content:sys(k)+' You are an experienced Grade 12 BacII '+subj(k)[2]+' examiner. Write '+n+' '+LV+' FULL APPLIED EXERCISES / CALCULATION PROBLEMS with concrete numbers, data, and units (NOT simple recall definitions).'+lkHint+' Output ONLY '+n+' blocks separated by a line containing only ---. No JSON, no code fences. Format:\nQ: <the complete exercise with all given data and units; put every sub-part on its own line starting with '+pl+'>\nLINES: <5 to 10>\nHINT: <direct exercise-specific clue — exact formula to apply || first step to start solving, WITHOUT giving the final result; NEVER say check/review the lesson; plain Unicode math ONLY, ZERO LaTeX>\nANS: <complete step-by-step model solution showing every formula, substitution, intermediate step, unit, and verified final result>\nWHY: <one short sentence noting the key formula/method tested>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. Solve every exercise yourself carefully first and verify all numbers. '+MATHF+' HINT RULE: In HINT: lines ONLY, NEVER use LaTeX ($, $$, \\frac, \\sqrt, \\mathrm, \\times) — write plain Unicode math only (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, Δ, π; for Physics pressure use 1 atm = 10⁵ Pa), use || for a clean 2-line break when helpful, and NEVER tell the student to check back or review the lesson. '+LQ(k)+(avoid.length?' Do NOT repeat these: '+avoid.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write ${n} ${LV} applied exam exercises${top?` about: ${top}`:''}.${cx?`\nBase them on:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:3200+n*1100});
           return await verifyWs(k,parseWs(r,k),false,job.sig);
         },'q',(d,t,st)=>{secDone.set(sec,d);bumpJobProg(st)},job.sig,{perMax:4,distinctChunks:secB.chunks.length});
         secDone.set(sec,got.length);
@@ -985,7 +1255,7 @@ A.mklk=async(_,b,cfg)=>{
     :'STRICT BACII LESSON-CONTENT QUESTION RULE (CRITICAL): Write ONLY direct lesson-content questions based strictly on the uploaded lesson (definitions, key events, dates, causes, effects, characteristics, comparisons, literary themes/characters/values). STRICTLY FORBIDDEN: Do NOT ask meta-questions about analyzing exercises.'+COMP_RULE;
   const ex=await genMany(N,'🔮 កំពុងទស្សន៍ទាយសំណួរ',async(n,prev,o)=>{
     const cx=secB.pick(o.rot);
-    const r=await ask([{role:'system',content:sys(k)+' You are an experienced BacII (Cambodia, Grade 12) '+subj(k)[2]+' examiner who knows what the exam keeps asking. '+lkRule+(cx?' STRICT UPLOADED-LESSON-ONLY RULE: Ask ONLY about topics present in the uploaded lesson material below — NEVER introduce un-uploaded chapters.':'')+' Most likely first. Output ONLY '+n+' blocks separated by a line containing only ---. Format of each block:\nQ: <the direct lesson-content exam question; when it has parts, put every part on its own line and start it with '+pl+'>\nLINES: <a number from 2 to 6: ruled answer lines needed>\nHINT: <1 concise clue reminding the relevant lesson concept WITHOUT revealing the answer>\nANS: <the complete, accurate model answer strictly matching the uploaded lesson content>\nWHY: <one short sentence: why this lesson point is likely to appear in the exam>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. '+(sci?MATHF+' ':'')+LQ(k)+(prev.length?' Do NOT repeat these questions: '+prev.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write the ${n} most likely ${LV} BacII lesson-content exam questions (សំណួរតាមខ្លឹមសារមេរៀន — NO exercise-analysis and NO numerical calculation problems)${top?` about: ${top}`:''}.${o.of>1?` (This is part ${o.part+1} of ${o.of}: cover different parts of the lesson.)`:''}${cx?`\nUploaded lesson material:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:2600+n*850});
+    const r=await ask([{role:'system',content:sys(k)+' You are an experienced BacII (Cambodia, Grade 12) '+subj(k)[2]+' examiner who knows what the exam keeps asking. '+lkRule+(cx?' STRICT UPLOADED-LESSON-ONLY RULE: Ask ONLY about topics present in the uploaded lesson material below — NEVER introduce un-uploaded chapters.':'')+' Most likely first. Output ONLY '+n+' blocks separated by a line containing only ---. Format of each block:\nQ: <the direct lesson-content exam question; when it has parts, put every part on its own line and start it with '+pl+'>\nLINES: <a number from 2 to 6: ruled answer lines needed>\nHINT: <direct clue naming the key rule, principle, or first point to address in THIS question || what to check or compare, WITHOUT revealing the answer; NEVER say check/review the lesson; plain Unicode ONLY, ZERO LaTeX>\nANS: <the complete, accurate model answer strictly matching the uploaded lesson content>\nWHY: <one short sentence: why this lesson point is likely to appear in the exam>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. '+(sci?MATHF+' ':'')+'HINT RULE: In HINT: lines ONLY, NEVER use LaTeX ($, $$, \\frac, \\sqrt, \\mathrm, \\times) — write plain Unicode math only (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, Δ, π; for Physics pressure use 1 atm = 10⁵ Pa), use || for a clean 2-line break when helpful, and NEVER tell the student to check back or review the lesson. '+LQ(k)+(prev.length?' Do NOT repeat these questions: '+prev.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write the ${n} most likely ${LV} BacII lesson-content exam questions (សំណួរតាមខ្លឹមសារមេរៀន — NO exercise-analysis and NO numerical calculation problems)${top?` about: ${top}`:''}.${o.of>1?` (This is part ${o.part+1} of ${o.of}: cover different parts of the lesson.)`:''}${cx?`\nUploaded lesson material:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:2600+n*850});
     return await verifyWs(k,parseWs(r,k),true,job.sig);
   },'q',(d,t,st)=>jobStep(job,d,st),job.sig,{perMax:8,distinctChunks:secB.chunks.length});
   if(b)b.disabled=false;GENQ[k]=0;const here=()=>view==k&&tab=='quiz'&&$('#qz');
@@ -1007,7 +1277,7 @@ A.mklx=async(_,b,cfg)=>{
   const ctx=await getFullSrcText(k,src,top),secB=mkSrcBatcher(ctx,N,4),pl=k=='eng'?'a. b. c.':'ក. ខ. គ.';
   const ex=await genMany(N,'📝 កំពុងបង្កើតលំហាត់ងាយចេញប្រឡង',async(n,prev,o)=>{
     const cx=secB.pick(o.rot);
-    const r=await ask([{role:'system',content:sys(k)+' You are an experienced BacII (Cambodia, Grade 12) '+subj(k)[2]+' examiner. '+(cx?'STRICT UPLOADED-LESSON-ONLY RULE: Write exercises STRICTLY and EXCLUSIVELY from the uploaded lesson material provided below — NEVER invent or include un-uploaded chapters. ':'')+'From the lesson material, write the '+n+' FULL APPLIED EXERCISES / CALCULATION PROBLEMS that are MOST LIKELY to appear in the national BacII exam (NOT simple recall definitions — write real exam-style multi-part calculation, proof, problem-solving, or structured analytical exercises with concrete numbers/data/scenarios). Most likely first. Output ONLY '+n+' blocks separated by a line containing only ---. Format of each block:\nQ: <the complete exam exercise with all given data and units; put every sub-part on its own line starting with '+pl+'>\nLINES: <a number from 4 to 10: ruled answer lines needed>\nHINT: <1 concise exercise-specific hint: exact formula or first step to solve WITHOUT giving the final result>\nANS: <the complete step-by-step model solution showing every formula, substitution, intermediate calculation, unit, and final verified result for every part>\nWHY: <one short sentence explaining why this exercise type frequently appears on BacII exams>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. Solve every exercise yourself carefully first and double-check all numerical calculations. '+(SCI.has(k)?MATHF+' ':'')+LQ(k)+(prev.length?' Do NOT repeat these exercises: '+prev.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write the ${n} most likely ${LV} BacII exam exercises/problems${top?` about: ${top}`:''}.${o.of>1?` (This is part ${o.part+1} of ${o.of}: cover different exercise types from the other parts.)`:''}${cx?`\nLesson material:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:3200+n*1100});
+    const r=await ask([{role:'system',content:sys(k)+' You are an experienced BacII (Cambodia, Grade 12) '+subj(k)[2]+' examiner. '+(cx?'STRICT UPLOADED-LESSON-ONLY RULE: Write exercises STRICTLY and EXCLUSIVELY from the uploaded lesson material provided below — NEVER invent or include un-uploaded chapters. ':'')+'From the lesson material, write the '+n+' FULL APPLIED EXERCISES / CALCULATION PROBLEMS that are MOST LIKELY to appear in the national BacII exam (NOT simple recall definitions — write real exam-style multi-part calculation, proof, problem-solving, or structured analytical exercises with concrete numbers/data/scenarios). Most likely first. Output ONLY '+n+' blocks separated by a line containing only ---. Format of each block:\nQ: <the complete exam exercise with all given data and units; put every sub-part on its own line starting with '+pl+'>\nLINES: <a number from 4 to 10: ruled answer lines needed>\nHINT: <direct exercise-specific clue — exact formula to apply || first step to solve, WITHOUT giving the final result; NEVER say check/review the lesson; plain Unicode math ONLY, ZERO LaTeX>\nANS: <the complete step-by-step model solution showing every formula, substitution, intermediate calculation, unit, and final verified result for every part>\nWHY: <one short sentence explaining why this exercise type frequently appears on BacII exams>\nReplace each <…> with real text — never write the < > symbols. For Khmer subjects write 100% pure Khmer (NO English words or English keywords in brackets; only math/chemical symbols and SI units). For English subject write English. Never write Arabic, Thai, Lao, Chinese, Japanese, Korean, or any other script. Solve every exercise yourself carefully first and double-check all numerical calculations. '+(SCI.has(k)?MATHF+' ':'')+'HINT RULE: In HINT: lines ONLY, NEVER use LaTeX ($, $$, \\frac, \\sqrt, \\mathrm, \\times) — write plain Unicode math only (×, ÷, √(...), ², ³, 10⁵ Pa, →, ⇌, Δ, π; for Physics pressure use 1 atm = 10⁵ Pa), use || for a clean 2-line break when helpful, and NEVER tell the student to check back or review the lesson. '+LQ(k)+(prev.length?' Do NOT repeat these exercises: '+prev.join(' | ').slice(0,3800)+'.':'')},{role:'user',content:`Write the ${n} most likely ${LV} BacII exam exercises/problems${top?` about: ${top}`:''}.${o.of>1?` (This is part ${o.part+1} of ${o.of}: cover different exercise types from the other parts.)`:''}${cx?`\nLesson material:\n"""${cx.slice(0,8200)}"""`:''}`}],false,false,t=>parseWs(t,k).length>0,job.sig,{rot:o.rot,effort:'high',deep:1,mt:3200+n*1100});
     return await verifyWs(k,parseWs(r,k),false,job.sig);
   },'q',(d,t,st)=>jobStep(job,d,st),job.sig,{perMax:4,distinctChunks:secB.chunks.length});
   if(b)b.disabled=false;GENQ[k]=0;const here=()=>view==k&&tab=='quiz'&&$('#qz');
@@ -1306,11 +1576,12 @@ const wsCard=(W,i,pos=i)=>{
   const ptBadge=q.pts?` <span class="moeys-pts ml-1">${wsKh(W,q.pts)} ${T('ពិន្ទុ','pts')}</span>`:'';
   const gotSc=W.meta?.sc?.[i];
   const scLbl=gotSc!=null&&q.pts?` (${gotSc}/${q.pts})`:'';
+  const wshHtml=esc(cleanHintText(smartHint(q,W.k))).replace(/\n/g,'<br>');
   return `<section class="glass wcd" id="wsc${i}"><div class="wh"><span class="wn">${n}</span><b>${(q.sec=='ex'||(SCI.has(W.k)&&!q.sec))?T('លំហាត់ទី ','Exercise '):T('សំណួរទី ','Question ')}${n}${ptBadge}${q.sec?` <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 ml-1">${{qcm:'QCM',tf:'ត្រូវ/ខុស',q:'សំណួរ',ex:'លំហាត់',fill:'បំពេញចន្លោះ',match:'ផ្គូផ្គង'}[q.sec]||''}</span>`:''}</b><span id="wsd${i}" class="text-xs text-emerald-400${done?'':' hide'}">✓ ${T('បានឆ្លើយ','Answered')}${scLbl}</span></div>
   <div class="md wq">${wsm(wsQ(q))}</div>
   <textarea class="inp wa" id="wsa${i}" data-i="${i}" rows="4" aria-label="${T('ចម្លើយរបស់អ្នក','Your answer')} ${n}" placeholder="${T('សរសេរចម្លើយនៅទីនេះ…','Write your answer here…')}">${esc(W.a[i]||'')}</textarea>
   <div class="wr" style="margin-top:.65rem"><button data-w="chk" data-v="${i}" class="btn" style="min-height:42px"><i class="fa-solid fa-wand-magic-sparkles"></i>${T('AI ពិនិត្យចម្លើយ','AI check')}</button><button data-w="hint" data-v="${i}" class="btn btn-sec" style="min-height:42px"><i class="fa-solid fa-lightbulb text-amber-400"></i>${T('គន្លឹះ','Hint')}</button><button id="wsab${i}" data-w="ans" data-v="${i}" class="btn btn-sec${st.can?'':' opacity-75'}" style="min-height:42px">${ansLbl}</button></div>
-  <div id="wsh${i}" class="hbox hide"><div class="md text-xs leading-relaxed">💡 ${md(smartHint(q,W.k))}</div></div>
+  <div id="wsh${i}" class="hbox hide"><div class="htxt flex items-start gap-2 text-xs leading-relaxed"><span class="shrink-0" aria-hidden="true">💡</span><div class="min-w-0 flex-1">${wshHtml}</div></div></div>
   <div id="wsf${i}" class="wf hide" role="status"></div>
   <div id="wsk${i}" class="wk hide">${q.rubric?renderRubricHTML(q.rubric,q.pts,W.k):''}<div class="md wq mt-2">${wsm(ans)}</div>${q.why?`<div class="md text-xs text-amber-300 mt-1.5">🔮 ${wsm(q.why)}</div>`:''}</div></section>`;
 };
@@ -1362,7 +1633,7 @@ async function wsAct(a,v,b){
     return;
   }
   const i=+v,q=W.x.qs[i];if(!q)return;
-  if(a=='hint'){const h=$('#wsh'+i);if(h){h.classList.toggle('hide');if(!h.classList.contains('hide')){rm(h);h.scrollIntoView({block:'nearest',behavior:'smooth'})}}return}
+  if(a=='hint'){const h=$('#wsh'+i);if(h){h.classList.toggle('hide');if(!h.classList.contains('hide'))h.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
   if(a=='ans'){
     const st=wsSolState(W,i);
     if(!st.can){
@@ -1934,7 +2205,7 @@ A.qsap=async id=>{
     toast('បានដក «'+x.t+'» ចេញពីឃ្លាំងហ្វឹកហាត់ ហើយ ✓');
     return;
   }
-  if(hasKey()&&!OFFLINE()&&(x.qs||[]).some(q=>!q.hint||!String(q.hint).trim())){
+  if(hasKey()&&!OFFLINE()&&(x.qs||[]).some(q=>!hasGoodHint(q))){
     const filled=await fillHintsBatch(k,x.qs,(d,tot)=>prog('💡 កំពុងបង្កើតគន្លឹះជាក់លាក់ '+d+'/'+tot+'…'));
     if(filled)await qsSave(k);
   }
@@ -2082,13 +2353,13 @@ async function openBankManager(initSubj='',targetCls=''){
       const data=BM.cache[BM.k];
       if(!data){box.innerHTML='<p class="text-sm text-slate-400 text-center py-12 animate-pulse">កំពុងផ្ទុកឈុតលំហាត់ក្នុង '+esc(sj[1])+'…</p>';return}
       const ql=data.q||[],fl=data.f||[];
-      const missAll=ql.reduce((a,x)=>a+x.qs.filter(q=>!q.hint||!String(q.hint).trim()).length,0);
+      const missAll=ql.reduce((a,x)=>a+x.qs.filter(q=>!hasGoodHint(q)).length,0);
       box.innerHTML=`<div class="space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <p class="text-xs font-bold text-sky-300">📂 ឈុតលំហាត់ / សំណួរដែលបានអនុម័ត (${ql.length})</p>
           ${missAll&&hasKey()?`<button data-bm="genhall" class="btn text-xs py-1.5"><i class="fa-solid fa-lightbulb text-amber-300"></i>បង្កើតគន្លឹះទាំងអស់ (${missAll})</button>`:''}
         </div>
-        ${ql.length?ql.map(x=>{const hc=x.qs.filter(q=>q.hint&&String(q.hint).trim()).length;return `<div class="glass-soft p-3.5 flex items-center justify-between gap-2">
+        ${ql.length?ql.map(x=>{const hc=x.qs.filter(q=>hasGoodHint(q)).length;return `<div class="glass-soft p-3.5 flex items-center justify-between gap-2">
           <button data-bm="openset" data-bv="${x.id}" class="min-w-0 flex-1 text-left">
             <p class="font-bold text-sm break-words">${esc(x.t)}</p>
             <p class="text-xs text-sky-300 mt-0.5">${esc(secBadges(x.qs,BM.k))}</p>
@@ -2119,7 +2390,7 @@ async function openBankManager(initSubj='',targetCls=''){
       if(!cur){BM.step='sub';paint();return}
       const flt=BM.qFlt.trim().toLowerCase();
       const rows=cur.qs.map((q,i)=>[q,i]).filter(([q])=>!flt||String(q.q||'').toLowerCase().includes(flt)||String(qAns(q)||'').toLowerCase().includes(flt));
-      const missSet=cur.qs.filter(q=>!q.hint||!String(q.hint).trim()).length;
+      const missSet=cur.qs.filter(q=>!hasGoodHint(q)).length;
       box.innerHTML=`<div class="flex gap-2 items-center flex-wrap">
         <input id="bm-srch" class="inp text-xs flex-1 min-w-[160px]" placeholder="ស្វែងរកសំណួរក្នុងឈុតនេះដើម្បីកែ ឬលុប…" value="${esc(BM.qFlt)}">
         ${missSet&&hasKey()?`<button data-bm="genhset" class="btn text-xs py-1.5 whitespace-nowrap"><i class="fa-solid fa-lightbulb text-amber-300"></i>បង្កើតគន្លឹះ (${missSet})</button>`:''}
@@ -2134,7 +2405,7 @@ async function openBankManager(initSubj='',targetCls=''){
             <label class="block text-[11px] text-slate-400">សំណួរ<textarea id="be-q" rows="3" class="inp text-xs mt-0.5">${esc(q.q||'')}</textarea></label>
             ${isMcq&&Array.isArray(q.options)?`<div class="space-y-1.5">${q.options.map((op,j)=>`<div class="flex items-center gap-1.5"><span class="text-xs font-bold w-5">${q.ty=='tf'?(j?'✗':'✓'):'ABCD'[j]}</span><input id="be-o${j}" class="inp text-xs flex-1" value="${esc(op)}"></div>`).join('')}<label class="block text-[11px] text-slate-400">ចម្លើយត្រឹមត្រូវ<select id="be-a" class="inp text-xs mt-0.5">${q.options.map((_,j)=>`<option value="${j}" ${+q.answer==j?'selected':''}>${q.ty=='tf'?TFO(BM.k)[j]:'ABCD'[j]}</option>`).join('')}</select></label></div>`
             :(q.ty=='fill'||q.ty=='short'?`<label class="block text-[11px] text-slate-400">ចម្លើយគំរូ<textarea id="be-ans" rows="${q.ty=='short'?4:1}" class="inp text-xs mt-0.5">${esc(q.ans||'')}</textarea></label>`:'')}
-            <label class="block text-[11px] text-slate-400">💡 គន្លឹះ (Hint)<input id="be-h" class="inp text-xs mt-0.5" value="${esc(q.hint||'')}" placeholder="គន្លឹះណែនាំរបៀបធ្វើដោយមិនប្រាប់ចម្លើយ…"></label>
+            <label class="block text-[11px] text-slate-400">💡 គន្លឹះ (Hint)<textarea id="be-h" rows="2" class="inp text-xs mt-0.5" placeholder="គន្លឹះណែនាំរបៀបធ្វើដោយមិនប្រាប់ចម្លើយ…">${esc(cleanHintText(q.hint||''))}</textarea></label>
             <label class="block text-[11px] text-slate-400">ការពន្យល់ (Why)<textarea id="be-w" rows="2" class="inp text-xs mt-0.5">${esc(q.why||'')}</textarea></label>
             <div class="grid grid-cols-2 gap-2 pt-1"><button data-bm="ecancel" class="btn btn-sec text-xs">បោះបង់</button><button data-bm="esave" data-bv="${i}" class="btn text-xs"><i class="fa-solid fa-floppy-disk"></i>រក្សាទុក</button></div>
           </div>`;
@@ -2149,7 +2420,7 @@ async function openBankManager(initSubj='',targetCls=''){
           </div>
           <div class="md text-sm font-medium">${md(String(q.q||'').replace(/\n/g,'  \n'))}</div>
           <p class="text-xs text-emerald-300">✓ ${esc(fixTex(String(qAns(q)||'').slice(0,180)))}</p>
-          ${q.hint?`<p class="text-[11px] text-amber-300">💡 ${esc(fixTex(q.hint))}</p>`:''}
+          ${q.hint?`<div class="flex items-start gap-1.5 text-[11px] text-amber-300 leading-relaxed"><span class="shrink-0">💡</span><div class="min-w-0 flex-1">${esc(cleanHintText(q.hint)).replace(/\n/g,'<br>')}</div></div>`:''}
         </div>`;
       }).join('')}</div>`;
       rm(box);
@@ -2192,7 +2463,7 @@ async function openBankManager(initSubj='',targetCls=''){
       b.disabled=true;let totalFilled=0;
       for(let si=0;si<ql.length;si++){
         const cur=ql[si];
-        if(!cur.qs.some(q=>!q.hint||!String(q.hint).trim()))continue;
+        if(!cur.qs.some(q=>!hasGoodHint(q)))continue;
         const n=await fillHintsBatch(BM.k,cur.qs,(d,tot)=>prog('💡 '+cur.t.slice(0,22)+' ('+d+'/'+tot+')…'));
         if(n){
           totalFilled+=n;
@@ -2217,7 +2488,7 @@ async function openBankManager(initSubj='',targetCls=''){
       }else if(q.ty=='fill'||q.ty=='short'){
         const na=(m.querySelector('#be-ans')?.value||'').trim();if(na)q.ans=na;
       }
-      const nh=(m.querySelector('#be-h')?.value||'').trim();
+      const nh=cleanHintText(m.querySelector('#be-h')?.value||'');
       if(nh)q.hint=nh;else delete q.hint;
       q.why=(m.querySelector('#be-w')?.value||'').trim();
       prog('💾 កំពុងរក្សាទុកការកែ…');
@@ -3340,13 +3611,13 @@ async function openPracticeHub(directSet=null){
           q.hint=got;
           const orig=st.baseQs?.find(x=>x._oi===q._oi);if(orig)orig.hint=got;
         }
-        const h1=o.querySelector('#ga-hbox');if(h1){h1.outerHTML=hintBoxHTML(q,qk,!!st.hOpen,'ga',false);rm(o.querySelector('#ga-hbox'))}
+        const h1=o.querySelector('#ga-hbox');if(h1)h1.outerHTML=hintBoxHTML(q,qk,!!st.hOpen,'ga',false);
       };
       if(act=='hint'){
         st.hOpen=!st.hOpen;
-        if(st.hOpen&&(!q.hint||!String(q.hint).trim())&&hasKey()&&!OFFLINE()){await runPrH();return}
+        if(st.hOpen&&!hasGoodHint(q)&&hasKey()&&!OFFLINE()){await runPrH();return}
         const hb=o.querySelector('#ga-hbox');
-        if(hb){hb.outerHTML=hintBoxHTML(q,qk,!!st.hOpen,'ga',!!st.hBusy);rm(o.querySelector('#ga-hbox'))}
+        if(hb)hb.outerHTML=hintBoxHTML(q,qk,!!st.hOpen,'ga',!!st.hBusy);
       }else{await runPrH()}
       return;
     }
