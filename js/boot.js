@@ -9,13 +9,14 @@ window.__FB = {
   deleteDoc, collection, query, orderBy, where, limit
 };
 
-const APP_V = '176';
+const APP_V = '177';
 const MODULES = [
   'js/core.js',
   'js/files-notes.js',
   'js/ai-engine.js',
   'js/math-studio.js',
   'js/tutor-study.js',
+  'js/sci-calc.js',
   'js/quiz-practice.js',
   'js/moeys-fx.js'
 ];
