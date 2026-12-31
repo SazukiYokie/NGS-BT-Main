@@ -759,5 +759,233 @@ window.__startNGSApp=()=>{
     applyGlobalLang();
     checkShareInbox();
     if(WANT_PR||$('#gqv')){WANT_PR=false;openPracticeHub()}
+    else if(typeof nyMaybeAutoOpen==='function'&&ME.profile?.name&&CLS())nyMaybeAutoOpen();
   });
 };
+
+// ---------- HAPPY NEW YEAR 2027 SURPRISE POPUP (v182) ----------
+const NY_KEY='ngs-ny2027-seen';
+const nyInWindow=()=>{
+  const now=Date.now();
+  return now>=Date.parse('2026-12-30T00:00:00Z')&&now<=Date.parse('2027-01-16T23:59:59Z');
+};
+let NY_RAF=0,NY_T1=0,NY_T2=0,NY_SUP_D;
+const nyCanTransDisp=()=>{
+  if(NY_SUP_D!==undefined)return NY_SUP_D;
+  if(!window.CSS?.supports?.('transition-behavior','allow-discrete')||!document.body)return false;
+  const p=document.createElement('div');
+  p.style.cssText='transition:display 1s allow-discrete !important;display:block;';
+  document.body.appendChild(p);getComputedStyle(p).display;p.style.display='none';
+  NY_SUP_D=getComputedStyle(p).display==='block';p.remove();return NY_SUP_D;
+};
+const nyCloseTop=async d=>{
+  if(!d||!d.open)return;
+  if(!(window.CSS?.supports?.('overlay','auto')&&nyCanTransDisp())){
+    d.setAttribute('data-closing','');
+    const anims=d.getAnimations?d.getAnimations({subtree:true}):[];
+    if(anims.length)await Promise.race([Promise.allSettled(anims.map(a=>a.finished)),new Promise(r=>setTimeout(r,360))]);
+    if(!d.hasAttribute('data-closing'))return;
+    d.removeAttribute('data-closing');
+  }
+  if(d.open)d.close();
+};
+const nyStopFx=()=>{
+  if(NY_RAF){cancelAnimationFrame(NY_RAF);NY_RAF=0}
+  if(NY_T1){clearTimeout(NY_T1);NY_T1=0}
+  if(NY_T2){clearTimeout(NY_T2);NY_T2=0}
+  const cv=$('#ny-dlg .ny-fx');
+  if(cv){const ctx=cv.getContext?.('2d');if(ctx)ctx.clearRect(0,0,cv.width,cv.height);cv.remove()}
+};
+const nyBurst=(dlg,waves=2)=>{
+  if(!dlg||!dlg.open||REDUCED_MOTION())return;
+  let cv=dlg.querySelector('.ny-fx');
+  if(!cv){
+    cv=document.createElement('canvas');
+    cv.className='ny-fx no-print';
+    cv.setAttribute('aria-hidden','true');
+    dlg.appendChild(cv);
+  }
+  const ctx=cv.getContext?.('2d');
+  if(!ctx)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  let w=window.innerWidth,h=window.innerHeight;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const cols=['#fde047','#fbbf24','#fb7185','#f43f5e','#38bdf8','#a78bfa','#34d399','#fff7ed'];
+  const parts=[];
+  const addConfetti=(cx,cy,n)=>{
+    for(let i=0;i<n;i++){
+      const ang=-Math.PI/2+(Math.random()-.5)*1.55;
+      const spd=6+Math.random()*9;
+      parts.push({k:'c',x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-2,g:.22+Math.random()*.08,sz:5+Math.random()*6,rot:Math.random()*6.28,vr:(Math.random()-.5)*.26,col:cols[i%cols.length],life:1,dec:.0065+Math.random()*.005});
+    }
+  };
+  const addBurst=(cx,cy,n)=>{
+    for(let i=0;i<n;i++){
+      const ang=(Math.PI*2*i)/n+(Math.random()-.5)*.14;
+      const spd=2.2+Math.random()*4.8;
+      parts.push({k:'s',x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,g:.055,sz:2.2+Math.random()*2,col:cols[Math.floor(Math.random()*cols.length)],life:1,dec:.014+Math.random()*.008});
+    }
+  };
+  addConfetti(w/2,h*.48,68);
+  addBurst(w*.22,h*.24,22);
+  addBurst(w*.78,h*.22,22);
+  if(waves>1){
+    NY_T2=setTimeout(()=>{
+      if(!dlg.open||REDUCED_MOTION())return;
+      addBurst(w*.5,h*.18,26);
+      addConfetti(w*.26,h*.52,26);
+      addConfetti(w*.74,h*.52,26);
+    },520);
+  }
+  const t0=performance.now();
+  const maxMs=4200;
+  const tick=now=>{
+    if(!dlg.open||now-t0>maxMs){nyStopFx();return}
+    ctx.clearRect(0,0,w,h);
+    let alive=0;
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];
+      p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;
+      p.vx*=.99;p.life-=p.dec;
+      if(p.life<=0||p.y>h+24){parts.splice(i,1);continue}
+      alive++;
+      ctx.globalAlpha=Math.max(0,p.life);
+      ctx.fillStyle=p.col;
+      if(p.k==='c'){
+        p.rot+=p.vr;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+        ctx.fillRect(-p.sz/2,-p.sz*.32,p.sz,p.sz*.64);
+        ctx.restore();
+      }else{
+        ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.globalAlpha=1;
+    if(alive>0||now-t0<700)NY_RAF=requestAnimationFrame(tick);
+    else nyStopFx();
+  };
+  if(NY_RAF)cancelAnimationFrame(NY_RAF);
+  NY_RAF=requestAnimationFrame(tick);
+};
+window.openNYSurprise=function(isAuto){
+  const existing=$('#ny-dlg');
+  if(existing){
+    if(existing.open)return;
+    existing.remove();
+  }
+  nyStopFx();
+  const en=uiLang()=='en';
+  const rawName=ME?.profile?.name?dname(ME.profile.name):'';
+  const name=esc(rawName);
+  const yearTxt=en?'2027':'២០២៧';
+  const greeting=name
+    ?(en?`Wishing <strong>${name}</strong> a bright and unforgettable 2027!`:`សូមជូនពរ <strong>${name}</strong> ក្នុងឆ្នាំថ្មី ២០២៧ នេះ!`)
+    :(en?'Wishing every NGS student a bright and unforgettable 2027!':'សូមជូនពរសិស្សានុសិស្ស NGS ទាំងអស់ក្នុងឆ្នាំថ្មី ២០២៧ នេះ!');
+  const wishes=en
+    ?['🎯 Ace Grade A','💪 Good Health','✨ Endless Luck']
+    :['🎯 ប្រឡងជាប់និទ្ទេស A','💪 សុខភាពល្អបរិបូរណ៍','✨ សំណាងល្អជានិច្ច'];
+  const d=document.createElement('dialog');
+  d.id='ny-dlg';
+  d.className='ny-dlg no-print';
+  d.setAttribute('closedby','any');
+  d.setAttribute('aria-labelledby','ny-title');
+  d.innerHTML=`<div class="ny-card">
+    <button type="button" class="ny-x" data-ny="close" aria-label="${en?'Close':'បិទ'}"><i class="fa-solid fa-xmark"></i></button>
+    <div class="ny-stage1">
+      <span class="ny-year-pill">✦ ${yearTxt} ✦</span>
+      <h1 id="ny-title" class="ny-title">${en?'New Year Surprise!':'កាដូឆ្នាំថ្មី ២០២៧!'}</h1>
+      <p class="ny-sub">${en?'You received a special gift from NGS-HUB':'អ្នកទទួលបានកាដូពិសេសមួយពី NGS-HUB'}</p>
+      <div class="ny-box-wrap">
+        <div class="ny-halo" aria-hidden="true"></div>
+        <span class="ny-spark s1" aria-hidden="true">✨</span>
+        <span class="ny-spark s2" aria-hidden="true">🎆</span>
+        <span class="ny-spark s3" aria-hidden="true">⭐</span>
+        <span class="ny-spark s4" aria-hidden="true">✨</span>
+        <button type="button" class="ny-box" data-ny="open" autofocus aria-label="${en?'Open New Year gift box':'បើកប្រអប់កាដូឆ្នាំថ្មី'}">
+          <span class="ny-box-lid">
+            <span class="ny-bow"><span class="ny-bow-knot"></span></span>
+          </span>
+          <span class="ny-box-body"></span>
+        </button>
+      </div>
+      <button type="button" class="ny-tap-hint" data-ny="open">🎁 <span>${en?'Tap to open your gift':'ចុចដើម្បីបើកកាដូ'}</span></button>
+    </div>
+    <div class="ny-stage2" hidden>
+      <div class="ny-big-ic" aria-hidden="true">🎉</div>
+      <div><span class="ny-year-pill">✦ ${yearTxt} ✦</span></div>
+      <h2 class="ny-title">${en?'Happy New Year 2027!':'សួស្តីឆ្នាំថ្មី ២០២៧!'}</h2>
+      <p class="ny-msg">${greeting}<br>${en?'May this new year bring you joy, sharp focus, restful nights, strong health, and proud Grade A success on your national exam. Keep believing in yourself — you have got this!':'សូមឱ្យឆ្នាំថ្មីនេះនាំមកនូវសុភមង្គល កម្លាំងកាយចិត្តមាំមួន ប្រាជ្ញាភ្លឺថ្លា ការសម្រាកគ្រប់គ្រាន់ និងជោគជ័យនិទ្ទេស A ក្នុងការប្រឡងបាក់ឌុប។ ជឿជាក់លើខ្លួនឯង — អ្នកពិតជាអាចធ្វើបាន!'}</p>
+      <div class="ny-wishes">${wishes.map(w=>`<span class="ny-wpill">${w}</span>`).join('')}</div>
+      <p class="ny-sign">${en?'— With cheers from NGS-HUB 💛':'— ដោយសេចក្តីស្រឡាញ់ពី NGS-HUB 💛'}</p>
+      <div class="ny-actions">
+        <button type="button" class="ny-btn ny-btn-sec" data-ny="fx">✨ <span>${en?'Celebrate':'បាញ់កាំជ្រួច'}</span></button>
+        <button type="button" class="ny-btn ny-btn-main" data-ny="close">${en?'Close':'បិទ'}</button>
+      </div>
+    </div>
+  </div>`;
+  let opened=false;
+  const doOpen=()=>{
+    if(opened)return;
+    opened=true;
+    lsSet(NY_KEY,'1');
+    const card=d.querySelector('.ny-card');
+    const s1=d.querySelector('.ny-stage1');
+    const s2=d.querySelector('.ny-stage2');
+    card?.classList.add('opening');
+    if(typeof SFX!=='undefined')SFX.play('win');
+    const reveal=()=>{
+      if(!d.open)return;
+      if(s1)s1.hidden=true;
+      if(s2){s2.hidden=false;s2.classList.add('reveal')}
+      const h2=s2?.querySelector('h2');
+      if(h2){h2.id='ny-title-open';d.setAttribute('aria-labelledby','ny-title-open')}
+      s2?.querySelector('[data-ny="close"]')?.focus({preventScroll:true});
+      nyBurst(d,2);
+    };
+    if(REDUCED_MOTION())reveal();
+    else NY_T1=setTimeout(reveal,320);
+  };
+  d.addEventListener('click',e=>{
+    const btn=e.target.closest?.('[data-ny]');
+    if(!btn)return;
+    const act=btn.dataset.ny;
+    if(act==='open')doOpen();
+    else if(act==='fx'){if(typeof SFX!=='undefined')SFX.play('win');nyBurst(d,2)}
+    else if(act==='close'){lsSet(NY_KEY,'1');nyCloseTop(d)}
+  });
+  d.addEventListener('keydown',e=>{
+    if(e.key==='Escape')e.stopPropagation();
+  });
+  d.addEventListener('cancel',e=>{
+    e.preventDefault();
+    lsSet(NY_KEY,'1');
+    nyCloseTop(d);
+  });
+  if(!('closedBy' in HTMLDialogElement.prototype)){
+    const outside=ev=>{
+      const r=d.getBoundingClientRect();
+      return ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom;
+    };
+    let pressedOut=false;
+    d.addEventListener('pointerdown',ev=>{pressedOut=outside(ev)});
+    d.addEventListener('pointerup',ev=>{if(pressedOut&&outside(ev)){lsSet(NY_KEY,'1');nyCloseTop(d)}});
+  }
+  d.addEventListener('close',()=>{
+    nyStopFx();
+    d.returnValue='';
+    lsSet(NY_KEY,'1');
+    setTimeout(()=>{if(!d.open)d.remove()},40);
+  });
+  document.body.appendChild(d);
+  if(isAuto)lsSet(NY_KEY,'1');
+  try{d.showModal()}catch(err){d.setAttribute('open','')}
+};
+function nyMaybeAutoOpen(){
+  if(!nyInWindow()||lsGet(NY_KEY)==='1')return;
+  setTimeout(()=>{
+    if($('#app')?.classList.contains('hide')||$('#gqv')||$('#qzv')||$('#aiv')||$('#ngs-calc-dlg')?.open||$('#ny-dlg')?.open)return;
+    window.openNYSurprise(true);
+  },650);
+}
+A.nySurprise=()=>window.openNYSurprise(false);

@@ -1391,5 +1391,139 @@ html.light .pcalc-ures{color:#1d4ed8}
 html.light .pcalc-aa{background:#dbeafe;border-color:#93c5fd;color:#1e3a8a}
 html.light .pcalc-aa.stop{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
 
+/* ---------- HAPPY NEW YEAR 2027 SURPRISE POPUP (v182) ---------- */
+.ny-reopen{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:9999px;font-size:.95rem;background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(244,63,94,.2));border:1px solid rgba(251,191,36,.42);box-shadow:0 0 0 0 rgba(251,191,36,.35);cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s var(--ease);flex-shrink:0}
+.ny-reopen:hover{transform:translateY(-1px) scale(1.06);box-shadow:0 4px 14px rgba(244,63,94,.28)}
+.ny-reopen:active{transform:scale(.95)}
+@media(prefers-reduced-motion:no-preference){
+  .ny-reopen{animation:nyBtnGlow 2.8s ease-in-out infinite}
+}
+@keyframes nyBtnGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.28)}50%{box-shadow:0 0 0 5px rgba(251,191,36,0)}}
+
+dialog.ny-dlg{padding:0;border:0;background:transparent;color:var(--text);width:min(92vw,24.5rem);max-width:calc(100vw - 1.5rem);max-height:calc(100dvh - 2rem);overflow:visible;margin:auto;opacity:0;transition-property:opacity,display,overlay;transition-duration:.28s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
+dialog.ny-dlg:modal{overscroll-behavior:contain}
+dialog.ny-dlg::backdrop{overflow:hidden;overscroll-behavior:contain;background-color:rgba(6,8,20,0);backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition-property:background-color,backdrop-filter,display,overlay;transition-duration:.28s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
+dialog.ny-dlg[open]:where(:not([data-closing])){opacity:1}
+@starting-style{
+  dialog.ny-dlg[open]:where(:not([data-closing])){opacity:0}
+}
+dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(6,8,20,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@starting-style{
+  dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(6,8,20,0);backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px)}
+}
+
+.ny-fx{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:1}
+
+.ny-card{position:relative;z-index:2;width:100%;max-height:calc(100dvh - 2rem);overflow-y:auto;overflow-x:hidden;border-radius:1.65rem;padding:1.5rem 1.35rem 1.35rem;text-align:center;color:#f8fafc;background:radial-gradient(120% 80% at 50% 0%,rgba(251,191,36,.2) 0%,rgba(244,63,94,.12) 38%,rgba(15,23,42,.95) 75%),linear-gradient(165deg,#1e1b4b 0%,#0f172a 55%,#1f1128 100%);border:1px solid rgba(251,191,36,.36);box-shadow:0 24px 64px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);overscroll-behavior:contain;transition:opacity .26s ease-out,transform .32s cubic-bezier(.22,1.25,.36,1)}
+dialog.ny-dlg:not([open]) .ny-card,dialog.ny-dlg[data-closing] .ny-card{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  dialog.ny-dlg:not([open]) .ny-card,dialog.ny-dlg[data-closing] .ny-card{transform:scale(.9) translateY(14px)}
+  dialog.ny-dlg[open]:where(:not([data-closing])) .ny-card{transform:scale(1) translateY(0)}
+  @starting-style{
+    dialog.ny-dlg[open]:where(:not([data-closing])) .ny-card{transform:scale(.88) translateY(18px)}
+  }
+}
+
+.ny-card::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 18% 18%,rgba(253,224,71,.7) 0 1.5px,transparent 2px),radial-gradient(circle at 82% 14%,rgba(244,114,182,.65) 0 1.5px,transparent 2px),radial-gradient(circle at 88% 66%,rgba(251,191,36,.55) 0 1.5px,transparent 2px),radial-gradient(circle at 12% 72%,rgba(56,189,248,.5) 0 1.4px,transparent 2px);opacity:.75}
+
+.ny-x{position:absolute;top:.8rem;right:.8rem;z-index:4;width:2rem;height:2rem;border-radius:9999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:.9rem;cursor:pointer;transition:background .18s,transform .18s}
+.ny-x:hover{background:rgba(255,255,255,.18);transform:scale(1.06)}
+.ny-x:active{transform:scale(.94)}
+.ny-x:focus-visible,.ny-box:focus-visible,.ny-btn:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+
+.ny-year-pill{display:inline-flex;align-items:center;gap:.4rem;padding:.28rem .85rem;border-radius:9999px;font-size:.75rem;font-weight:800;letter-spacing:.08em;color:#fde68a;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.38);margin-bottom:.75rem}
+
+.ny-title{font-size:1.35rem;font-weight:800;line-height:1.35;margin:0;background:linear-gradient(120deg,#fef08a 0%,#fbbf24 38%,#fb7185 78%,#fde68a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny-sub{font-size:.82rem;color:#cbd5e1;margin:.35rem 0 0;line-height:1.55}
+
+/* Stage 1: Gift Box */
+.ny-stage1{display:flex;flex-direction:column;align-items:center;padding:.5rem 0 .25rem}
+.ny-box-wrap{position:relative;margin:1.35rem auto 1.15rem;display:flex;align-items:center;justify-content:center}
+.ny-halo{position:absolute;width:10.5rem;height:10.5rem;border-radius:9999px;background:radial-gradient(circle,rgba(251,191,36,.34) 0%,rgba(244,63,94,.16) 45%,transparent 72%);pointer-events:none}
+.ny-spark{position:absolute;font-size:1.05rem;pointer-events:none;user-select:none;opacity:.9}
+.ny-spark.s1{top:-.4rem;left:-1.1rem}
+.ny-spark.s2{top:-.8rem;right:-.9rem;font-size:.9rem}
+.ny-spark.s3{bottom:.6rem;left:-1.4rem;font-size:.85rem}
+.ny-spark.s4{bottom:.2rem;right:-1.3rem}
+
+.ny-box{position:relative;width:8.6rem;height:7.6rem;border:0;padding:0;background:transparent;cursor:pointer;display:block;transform-origin:center bottom;transition:transform .2s var(--ease)}
+.ny-box:hover{transform:scale(1.06)}
+.ny-box:active{transform:scale(.95)}
+.ny-box-body{position:absolute;left:.5rem;right:.5rem;bottom:0;height:5.3rem;border-radius:.45rem .45rem .85rem .85rem;background:linear-gradient(155deg,#fb7185 0%,#e11d48 52%,#9f1239 100%);box-shadow:0 14px 28px rgba(190,18,60,.42),inset 0 -6px 12px rgba(0,0,0,.22),inset 0 2px 4px rgba(255,255,255,.28)}
+.ny-box-body::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1.45rem;transform:translateX(-50%);background:linear-gradient(180deg,#fde047 0%,#f59e0b 65%,#d97706 100%);box-shadow:inset 1px 0 0 rgba(255,255,255,.45),inset -1px 0 0 rgba(120,53,15,.28)}
+.ny-box-body::after{content:"";position:absolute;left:0;right:0;top:52%;height:.85rem;transform:translateY(-50%);background:linear-gradient(180deg,#fde047 0%,#f59e0b 100%);opacity:.88}
+
+.ny-box-lid{position:absolute;left:0;right:0;top:1.15rem;height:1.7rem;border-radius:.5rem;background:linear-gradient(160deg,#fda4af 0%,#e11d48 58%,#be123c 100%);box-shadow:0 5px 12px rgba(0,0,0,.3),inset 0 2px 4px rgba(255,255,255,.32);z-index:2;transform-origin:15% 100%;transition:transform .52s cubic-bezier(.22,1.2,.36,1),opacity .4s ease}
+.ny-box-lid::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1.5rem;transform:translateX(-50%);background:linear-gradient(180deg,#fef08a 0%,#f59e0b 100%)}
+
+.ny-bow{position:absolute;left:50%;top:-1.18rem;transform:translateX(-50%);width:4.4rem;height:1.55rem;pointer-events:none}
+.ny-bow::before,.ny-bow::after{content:"";position:absolute;top:0;width:2rem;height:1.45rem;border:.34rem solid #fde047;border-radius:50% 50% 10% 50%;background:rgba(245,158,11,.24);box-shadow:0 2px 6px rgba(120,53,15,.35)}
+.ny-bow::before{left:.1rem;transform:rotate(-16deg)}
+.ny-bow::after{right:.1rem;border-radius:50% 50% 50% 10%;transform:rotate(16deg)}
+.ny-bow-knot{position:absolute;left:50%;top:.52rem;transform:translateX(-50%);width:1rem;height:.9rem;border-radius:.38rem;background:linear-gradient(180deg,#fef08a,#d97706);box-shadow:0 2px 5px rgba(0,0,0,.3);z-index:2}
+
+.ny-tap-hint{display:inline-flex;align-items:center;gap:.45rem;margin-top:.15rem;padding:.52rem 1.15rem;border-radius:9999px;font-size:.82rem;font-weight:700;color:#1e1b4b;background:linear-gradient(135deg,#fef08a 0%,#fbbf24 55%,#f59e0b 100%);box-shadow:0 8px 22px rgba(245,158,11,.36);border:0;cursor:pointer;transition:transform .18s var(--ease)}
+.ny-tap-hint:hover{transform:translateY(-1px) scale(1.03)}
+.ny-tap-hint:active{transform:scale(.96)}
+
+@media(prefers-reduced-motion:no-preference){
+  .ny-box{animation:nyWiggle 2.4s ease-in-out infinite}
+  .ny-box:hover{animation:none}
+  .ny-halo{animation:nyHalo 2.6s ease-in-out infinite}
+  .ny-spark.s1{animation:nyTwinkle 1.9s ease-in-out infinite}
+  .ny-spark.s2{animation:nyTwinkle 2.3s ease-in-out .4s infinite}
+  .ny-spark.s3{animation:nyTwinkle 2.1s ease-in-out .9s infinite}
+  .ny-spark.s4{animation:nyTwinkle 1.8s ease-in-out 1.2s infinite}
+  .ny-card.opening .ny-box{animation:nyPopShake .38s ease-out forwards}
+  .ny-card.opening .ny-box-lid{transform:translate(-14px,-74px) rotate(-32deg);opacity:0}
+  .ny-stage2.reveal{animation:nyReveal .48s cubic-bezier(.2,1.25,.35,1) both}
+}
+@keyframes nyWiggle{0%,100%{transform:translateY(0) rotate(0)}15%{transform:translateY(-5px) rotate(-2.5deg)}30%{transform:translateY(-2px) rotate(2.5deg)}45%{transform:translateY(-4px) rotate(-1.5deg)}60%{transform:translateY(0) rotate(0)}}
+@keyframes nyHalo{0%,100%{transform:scale(.94);opacity:.72}50%{transform:scale(1.1);opacity:1}}
+@keyframes nyTwinkle{0%,100%{transform:scale(.75) rotate(-8deg);opacity:.45}50%{transform:scale(1.2) rotate(10deg);opacity:1}}
+@keyframes nyPopShake{0%{transform:scale(1)}40%{transform:scale(1.08,.92)}100%{transform:scale(.98) translateY(4px);opacity:.2}}
+@keyframes nyReveal{0%{opacity:0;transform:scale(.86) translateY(16px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+
+/* Stage 2: Wishes Card */
+.ny-stage2{position:relative;z-index:1;padding-top:.25rem}
+.ny-stage2[hidden],.ny-stage1[hidden]{display:none}
+.ny-big-ic{font-size:2.4rem;line-height:1;margin-bottom:.35rem;display:inline-block}
+.ny-msg{margin:.85rem 0 .95rem;padding:.95rem 1rem;border-radius:1.05rem;background:rgba(255,255,255,.06);border:1px solid rgba(251,191,36,.22);font-size:.87rem;line-height:1.78;color:#f1f5f9;text-align:center}
+.ny-msg strong{color:#fde68a}
+.ny-wishes{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin-bottom:.95rem}
+.ny-wpill{display:inline-flex;align-items:center;gap:.3rem;padding:.34rem .72rem;border-radius:9999px;font-size:.74rem;font-weight:700;color:#fef3c7;background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(244,63,94,.16));border:1px solid rgba(251,191,36,.3)}
+.ny-sign{font-size:.76rem;color:#cbd5e1;margin:0 0 1rem;font-weight:600}
+.ny-actions{display:flex;gap:.55rem;justify-content:center;flex-wrap:wrap}
+.ny-btn{flex:1 1 auto;min-width:6.8rem;min-height:2.75rem;border-radius:.95rem;font-size:.85rem;font-weight:700;padding:.6rem 1rem;cursor:pointer;border:0;transition:transform .16s var(--ease),filter .16s;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.ny-btn:hover{filter:brightness(1.06)}
+.ny-btn:active{transform:scale(.96)}
+.ny-btn-main{color:#1e1b4b;background:linear-gradient(135deg,#fef08a 0%,#fbbf24 55%,#f59e0b 100%);box-shadow:0 8px 20px rgba(245,158,11,.32)}
+.ny-btn-sec{color:#f8fafc;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+
+/* Light mode */
+html.light .ny-reopen{background:linear-gradient(135deg,#fef3c7,#ffe4e6);border-color:#f59e0b}
+html.light dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(15,23,42,.48)}
+html.light .ny-card{color:#0f172a;background:radial-gradient(120% 80% at 50% 0%,rgba(251,191,36,.24) 0%,rgba(244,63,94,.08) 40%,#fffdf8 78%),linear-gradient(165deg,#fffbeb 0%,#ffffff 58%,#fff1f2 100%);border-color:rgba(217,119,6,.36);box-shadow:0 24px 60px rgba(15,23,42,.24)}
+html.light .ny-x{background:rgba(15,23,42,.06);border-color:rgba(15,23,42,.12);color:#334155}
+html.light .ny-x:hover{background:rgba(15,23,42,.12)}
+html.light .ny-year-pill{color:#b45309;background:rgba(245,158,11,.14);border-color:rgba(217,119,6,.35)}
+html.light .ny-title{background:linear-gradient(120deg,#b45309 0%,#e11d48 52%,#d97706 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.light .ny-sub{color:#475569}
+html.light .ny-msg{background:#fff8eb;border-color:rgba(217,119,6,.24);color:#1e293b}
+html.light .ny-msg strong{color:#be123c}
+html.light .ny-wpill{color:#9a3412;background:linear-gradient(135deg,#fef3c7,#ffe4e6);border-color:rgba(217,119,6,.32)}
+html.light .ny-sign{color:#475569}
+html.light .ny-btn-sec{color:#0f172a;background:rgba(15,23,42,.07);border-color:rgba(15,23,42,.14)}
+
+@media(max-width:380px){
+  .ny-card{padding:1.25rem 1rem 1.15rem;border-radius:1.4rem}
+  .ny-title{font-size:1.2rem}
+  .ny-msg{font-size:.82rem;padding:.8rem .85rem}
+}
+@media(prefers-reduced-motion:reduce){
+  dialog.ny-dlg,dialog.ny-dlg::backdrop,.ny-card{transition-duration:.1s}
+}
+@media print{dialog.ny-dlg,dialog.ny-dlg[open],.ny-fx,.ny-reopen{display:none!important;transition:none!important}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 

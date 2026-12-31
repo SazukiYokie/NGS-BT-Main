@@ -962,7 +962,7 @@ function dash(){
         <h2 class="font-extrabold text-xl md:text-2xl tracking-tight truncate">${en?'Hi':'សួស្តី'} ${esc(ME.profile?.name||(en?'Student':'សិស្សឆ្នើម'))} 👋</h2>
         <p class="text-xs text-slate-400 mt-0.5">${en?"Let's prepare for Grade A together today!":'ត្រៀមខ្លួនសម្រាប់និទ្ទេស A ជាមួយគ្នាថ្ងៃនេះ!'}</p>
       </div>
-      <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/12 text-blue-400 border border-blue-400/25 shrink-0">${gradeBadge}</span>
+      <div class="flex items-center gap-1.5 shrink-0">${typeof nyInWindow==='function'&&nyInWindow()?`<button type="button" data-a="nySurprise" class="ny-reopen no-print" title="${en?'New Year 2027 Surprise':'កាដូឆ្នាំថ្មី ២០២៧'}" aria-label="${en?'Open New Year 2027 Surprise':'បើកកាដូឆ្នាំថ្មី ២០២៧'}">🎁</button>`:''}<span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/12 text-blue-400 border border-blue-400/25 shrink-0">${gradeBadge}</span></div>
     </div>
 
     <div id="ai-helper-banner">${keyBanner()}</div>${practiceAdminCard()}${noticeCard()}${(setTimeout(()=>{loadNotices();if(canManageAny())loadPrStats()},60),'')}
