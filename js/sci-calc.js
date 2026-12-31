@@ -96,6 +96,16 @@
   const fmtDisp = (v, mode = 'NORM') => mode === 'SCI' ? fmtSciText(v, 6, 'SCI') : mode === 'ENG' ? fmtSciText(v, 6, 'ENG') : fmtSciText(v, 10, 'NORM');
   const fmtExpr = (v, sig = 6) => fmtSciText(v, sig, 'expr');
 
+  // Safe HTML formatter for crisp scientific notation (escapes first, renders real <sup> with tight spacing)
+  const sciHTML = raw => {
+    const safe = hEsc(String(raw ?? ''));
+    const unsup = s => s.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => UNSUP_MAP[c] ?? c).replace(/-/g, '−');
+    return safe
+      .replace(/(-?\d+(?:\.\d+)?)\s*×\s*10\^\(([+-]?\d+)\)/g, (_, m, e) => `<span class="pcalc-num">${m.replace(/-/g, '−')}×10<sup>${e.replace(/^\+/, '').replace(/-/g, '−')}</sup></span>`)
+      .replace(/(-?\d+(?:\.\d+)?)\s*×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, m, e) => `<span class="pcalc-num">${m.replace(/-/g, '−')}×10<sup>${unsup(e)}</sup></span>`)
+      .replace(/(^|[\s(=])10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, p, e) => `${p}<span class="pcalc-num">10<sup>${unsup(e)}</sup></span>`);
+  };
+
   // ---- Combinatorics & Factorial ----
   const fact = n => {
     if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n || n > 170) return NaN;
@@ -1175,7 +1185,7 @@
 
   // ---- Expose Pure API for Node Verification & Cross-Module Reuse ----
   const NGSCalc = {
-    fmtSciText, fmtCalc, fmtPlain, fmtDisp, fmtExpr, toSup, parseNum, pcalcEval, compileFn,
+    fmtSciText, fmtCalc, fmtPlain, fmtDisp, fmtExpr, sciHTML, toSup, parseNum, pcalcEval, compileFn,
     fact, nCr, nPr, convVal,
     CONSTS, UCATS, ATOMIC_MASS, REDOX_COUPLES, KW_PRESETS, GAS_PRESETS, CODON_TABLE, AA_KM,
     MOHS_SCALE, META_INDEX, SOIL_SIZES, SOLAR_SYSTEM, ICE_PATTERNS,
@@ -1195,29 +1205,93 @@
   // Stop here when loaded headless in Node.js (no DOM)
   if (!HAS_DOM) return;
 
-  // ---- UI STATE & DIALOG ----
+
+  // ---- UI STATE & DIALOG (v178 Minimalist Redesign) ----
   const ICON_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="3.2" fill="#fff"/><rect x="6.5" y="5" width="11" height="4.2" rx="1.1" fill="#0b57d0"/><circle cx="8" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="12" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="16" cy="12.2" r="1.15" fill="#0b57d0"/><circle cx="8" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="12" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="16" cy="15.4" r="1.15" fill="#0b57d0"/><circle cx="8" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="12" cy="18.6" r="1.15" fill="#0b57d0"/><circle cx="16" cy="18.6" r="1.25" fill="#f59e0b"/></svg>';
   const HEADER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><rect x="3.5" y="2" width="17" height="20" rx="3" fill="#0b57d0" stroke="#60a5fa" stroke-width="1"/><rect x="6.2" y="4.8" width="11.6" height="4" rx="1" fill="#dbeafe"/><circle cx="8" cy="12" r="1.1" fill="#dbeafe"/><circle cx="12" cy="12" r="1.1" fill="#dbeafe"/><circle cx="16" cy="12" r="1.1" fill="#dbeafe"/><circle cx="8" cy="15.2" r="1.1" fill="#dbeafe"/><circle cx="12" cy="15.2" r="1.1" fill="#dbeafe"/><circle cx="16" cy="15.2" r="1.1" fill="#dbeafe"/><circle cx="8" cy="18.4" r="1.1" fill="#dbeafe"/><circle cx="12" cy="18.4" r="1.1" fill="#dbeafe"/><circle cx="16" cy="18.4" r="1.15" fill="#f59e0b"/></svg>';
+
+  const TABS = [
+    ['calc', 'fa-calculator', 'Calc', 'គណនា'],
+    ['solve', 'fa-wand-magic-sparkles', 'Solve', 'រូបមន្ត'],
+    ['const', 'fa-book-open', 'Const', 'ថេរ'],
+    ['units', 'fa-right-left', 'Units', 'ខ្នាត']
+  ];
+
+  const SUBJECTS = [
+    ['phys', 'Phys', 'រូប'],
+    ['chem', 'Chem', 'គីមី'],
+    ['math', 'Math', 'គណិត'],
+    ['bio', 'Bio', 'ជីវ'],
+    ['earth', 'Earth', 'ផែនដី']
+  ];
+
+  const TOOLS = {
+    phys: [
+      ['ideal', 'PV = nRT (Ideal Gas)', 'PV = nRT (ឧស្ម័នបរិសុទ្ធ)'],
+      ['combined', 'P₁V₁/T₁ = P₂V₂/T₂', 'ច្បាប់ឧស្ម័នរួម'],
+      ['kinetic', 'Kinetic Theory (v_rms, K_av)', 'ទ្រឹស្តីស៊ីនេទិច (v_rms, K_av)'],
+      ['firstlaw', '1st Law (ΔU = Q − W)', 'ច្បាប់ទី១ (ΔU = Q − W)'],
+      ['heat', 'Heat (Q = mcΔT)', 'កម្ដៅ (Q = mcΔT)'],
+      ['power', 'Power (hp ↔ W)', 'អានុភាព (hp ↔ W)'],
+      ['engine', 'Heat Engine (Carnot / Real)', 'ម៉ាស៊ីនកម្ដៅ (កាណូ / ជាក់ស្តែង)'],
+      ['series', 'Series 2-Stage Engine', 'ម៉ាស៊ីន ២ ដំណាក់តគ្នា'],
+      ['diesel', 'Diesel Cycle', 'វដ្តឌីហ្សែល']
+    ],
+    chem: [
+      ['ph', 'pH / pOH / Kw(T)', 'pH / pOH / Kw(T)'],
+      ['dil', 'Dilution (CᵢVᵢ = C_fV_f)', 'ពង្រាវ (CᵢVᵢ = C_fV_f)'],
+      ['mixsame', 'Same-type Mix (A+A / B+B)', 'លាយប្រភេទដូចគ្នា (A+A / B+B)'],
+      ['titrate', 'Titration (k_A C_A V_A = k_B C_B V_B)', 'អត្រាកម្ម (សមមូល)'],
+      ['abmix', 'Acid + Base Mix (pH & V_add)', 'ល្បាយ A + B (pH & V_add)'],
+      ['rate', 'Rate & Stoich', 'ល្បឿនប្រតិកម្ម'],
+      ['molar', 'Molar Mass Calculator', 'គណនាម៉ាសម៉ូល'],
+      ['icf', 'Precipitation ICF', 'កករ ICF / រ៉េអាក់ទ័រកំណត់'],
+      ['redox', 'Redox γ-rule & E°_cell', 'រេដុក វិធាន γ & E°_cell'],
+      ['eq', 'Equilibrium K & ICE', 'លំនឹង K & តារាង ICE']
+    ],
+    math: [
+      ['cpx', 'Complex (z₁, z₂)', 'កុំផ្លិច (z₁, z₂)'],
+      ['quad', 'iⁿ & Quadratic (ax²+bx+c=0)', 'iⁿ & សមីការដឺក្រេទី២'],
+      ['lim', 'Limit', 'លីមីត'],
+      ['ivt', 'Continuity & IVT Root', 'ភាពជាប់ & ទ្រឹស្តីបទ IVT'],
+      ['deriv', 'Derivative & Tangent', 'ដេរីវេ & បន្ទាត់ប៉ះ'],
+      ['vec', '3D Vectors', 'វ៉ិចទ័រ 3D'],
+      ['geom', 'Line / Plane / Sphere', 'បន្ទាត់ / ប្លង់ / ស្វ៊ែរ']
+    ],
+    bio: [
+      ['dna', 'DNA / Replication', 'ADN / ស្វ័យតម្លើងទ្វេ'],
+      ['codon', 'Codon Translator (64)', 'បកប្រែកូដុង (64)']
+    ],
+    earth: [
+      ['solar', 'Solar Altitude (h = 90° − Δφ)', 'កម្ពស់ព្រះអាទិត្យថ្ងៃត្រង់'],
+      ['kepler', 'Kepler 3rd Law (P² = a³)', 'ច្បាប់កេប្លែទី៣ (P² = a³)'],
+      ['infer', 'Planet Distance (r = sin A)', 'ចម្ងាយភព (r = sin A)'],
+      ['grav', 'Gravity & E = mc²', 'ទំនាញសកល & E = mc²'],
+      ['astro', 'Light-min ↔ AU ↔ km', 'នាទីពន្លឺ ↔ AU ↔ km'],
+      ['ref', 'Reference Tables (Mohs / Planets)', 'តារាងយោង (Mohs / ភព)']
+    ]
+  };
 
   const PC = {
     tab: 'calc', expr: '', deg: true, shift: false, fmtMode: 'NORM', ans: 0, mem: 0, justEq: false,
     showHist: false, hist: [],
+    subj: 'phys',
+    tool: { phys: 'ideal', chem: 'ph', math: 'cpx', bio: 'dna', earth: 'solar' },
     // Physics
-    phSub: 'gas',
     igSolve: 'V', igP: '1', igPU: 'atm', igV: '32.8', igVU: 'L', igN: '1', igT: '127', igTU: '°C', igM: '28',
     cgSolve: 'V2', cgP1: '1', cgP1U: 'atm', cgV1: '500', cgV1U: 'm³', cgT1: '27', cgT1U: '°C', cgP2: '0.5', cgP2U: 'atm', cgV2: '900', cgV2U: 'm³', cgT2: '-3', cgT2U: '°C',
     kinT: '27', kinTU: '°C', kinGas: 'N2', kinN: '0.5', kinList: '500,600,700,800,900',
     thProc: 'isobaric', thMono: true, thN: '0.5', thT1: '300', thT2: '300', thP1: '1.013×10^(5)', thP2: '1.013×10^(5)', thV1: '0.002', thV2: '0.004',
-    flSolve: 'dU', flU: 'J', flQ: '500', flQU: 'cal', flW: '-420', flWU: 'J', flDU: '2520',
+    flQ: '500', flQU: 'cal', flW: '-420', flWU: 'J',
     calM: '1', calC: '4200', calDT: '6', powW: '6000', powT: '1',
-    heMode: 'carnot', heTh: '500', heTc: '400', heQh: '1000', heQc: '800', heW: '1250', heE: '0.24', heTargetE: '0.60', heRealF: '1', heEM: '1', heL: '4.4×10^(7)', heTime: '1', heFreq: '0', heDTc: '6',
+    heMode: 'carnot', heTh: '500', heTc: '400', heQh: '1000', heQc: '800', heW: '1250', heE: '0.24', heTargetE: '0.60', heRealF: '1', heEM: '1', heL: '4.4×10^(7)', heTime: '1', heDTc: '6',
     seT1: '600', seT2: '450', seT3: '300', dGam: '1.4', dTA: '300', dTB: '700', dTC: '1800', dTD: '800',
     // Chemistry
-    chSub: 'ph',
     phMode: 'ph', phVal: '3', phKwKey: '25', phKwCustom: '1×10^(-14)', phK: '1', phWeakP: '2.5',
     dilCi: '6×10^(-3)', dilVi: '90', dilVf: '180', dilType: 'acid',
     mixType: 'acid', mixC1: '10^(-3.1)', mixV1: '20', mixK1: '1', mixC2: '10^(-2.3)', mixV2: '30', mixK2: '1',
-    titKA: '1', titCA: '0.1', titVA: '20', titKB: '1', titCB: '0.1', titVB: '10',
+    titSolve: 'CA', titKA: '1', titCA: '0.4', titVA: '25', titKB: '1', titCB: '0.5', titVB: '20',
+    abKA: '1', abCA: '0.1', abVA: '20', abKB: '1', abCB: '0.1', abVB: '10',
     rtT1: '20', rtC1: '3×10^(-3)', rtT2: '60', rtC2: '6×10^(-3)', rtKind: 'prod', rtUnit: 'min',
     stA: '2', stB: '10', stVA: '5×10^(-3)',
     mmFormula: 'BaSO₄',
@@ -1226,7 +1300,6 @@
     eqK: '4.0', eqScale: '1', eqRev: false,
     icePat: '1_1_2', iceK: '54', iceA0: '0.5', iceB0: '0.5', iceC0: '0', iceD0: '0',
     // Math
-    maSub: 'cpx',
     cxA: '1', cxB: '√3', cxC: '1', cxD: '-1', cxN: '3', cxRot: '60', cxPowI: '2020', qA: '1', qB: '-3', qC: '5',
     limExpr: '(2x^2+x-3)/(x^3-2x^2+2x-1)', limX0: '1',
     ivtA: '0', ivtB: '5', ivtK: '11',
@@ -1234,11 +1307,9 @@
     vAx: '1', vAy: '-2', vAz: '1', vBx: '3', vBy: '1', vBz: '-2', vCx: '0', vCy: '1', vCz: '2',
     plP: '3,3,2', plEq: '2,-3,6,5', sphEq: '-2,4,-6,10', lpP0: '2,4,5', lpD: '1,2,2', lpPl: '1,3,4,-19',
     // Biology
-    biSub: 'dna',
     dnaMode: 'M', dnaTotal: '2400', dnaSub: 'pctA', dnaSubVal: '20', dnaK: '2',
     seqType: 'dna35', seqIn: 'TAC GCT TTC ATT',
     // Earth & Space
-    eaSub: 'calc',
     solLat: '11.5', solSub: '0', infA: '46', kepSolve: 'P', kepVal: '5.2',
     grM1: '5.97×10^(24)', grM2: '1', grD: '6.37×10^(6)', mcM: '1',
     asVal: '43.3', asUnit: 'light-min',
@@ -1249,18 +1320,6 @@
   };
   try { const h = JSON.parse(localStorage.getItem('ngs-pcalc-hist') || '[]'); if (Array.isArray(h)) PC.hist = h.slice(0, 12); } catch (e) {}
 
-  const TABS = [
-    ['calc', 'fa-calculator', 'Calc', 'គណនា'],
-    ['phys', 'fa-atom', 'Phys', 'រូប'],
-    ['chem', 'fa-flask', 'Chem', 'គីមី'],
-    ['math', 'fa-square-root-variable', 'Math', 'គណិត'],
-    ['bio', 'fa-dna', 'Bio', 'ជីវ'],
-    ['earth', 'fa-earth-asia', 'Earth', 'ផែនដី'],
-    ['const', 'fa-book-open', 'Const', 'ថេរ'],
-    ['units', 'fa-right-left', 'Units', 'ខ្នាត']
-  ];
-
-  // Keypad layout (5×8 exact layout preserved; ×10ˣ also available directly in utility bar!)
   function getKeys() {
     const s = PC.shift;
     return [
@@ -1294,15 +1353,45 @@
     return d;
   }
 
-  // ---- Small UI Render Helpers ----
-  const rcard = (lbl, val, exprVal, cls = '') => {
-    const ok = exprVal != null && exprVal !== '—' && exprVal !== '';
-    return `<button type="button" class="pcalc-rcard text-left ${cls}" ${ok ? `data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${val}`)}"` : 'disabled'}><small>${hEsc(lbl)}</small><b>${hEsc(String(val))}</b></button>`;
+  // ---- Minimalist Flat UI Helpers (ZERO box soup, crisp HTML <sup>, 100% XSS-safe) ----
+  const fld = (label, key, val, opts = {}) =>
+    `<label class="pcalc-fld"><span>${hEsc(label)}</span><input type="${opts.type || 'text'}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} class="pcalc-inp font-mono" data-k="${key}" value="${hEsc(val)}" placeholder="${hEsc(opts.ph || '')}"></label>`;
+  const sel = (label, key, val, items) =>
+    `<label class="pcalc-fld">${label ? `<span>${hEsc(label)}</span>` : ''}<select class="pcalc-inp" data-k="${key}">${items.map(([v, t]) => `<option value="${hEsc(v)}"${String(val) === String(v) ? ' selected' : ''}>${hEsc(t)}</option>`).join('')}</select></label>`;
+  const combo = (label, vKey, vVal, uKey, uVal, uItems) =>
+    `<div class="pcalc-combo">${fld(label, vKey, vVal)}${sel('', uKey, uVal, uItems)}</div>`;
+  const pills = (attr, cur, items, cls = '') =>
+    `<div class="pcalc-pills ${cls}">${items.map(([k, l]) => `<button type="button" class="pcalc-pill${cur === k ? ' on' : ''}" data-${attr}="${hEsc(k)}">${hEsc(l)}</button>`).join('')}</div>`;
+
+  const heroHTML = (lbl, val, exprVal = '', sub = '') => {
+    const ok = exprVal !== '' && exprVal != null && exprVal !== '—';
+    return `<button type="button" class="pcalc-hero" ${ok ? `data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${val}`)}"` : 'disabled'}>
+      <span class="pcalc-hero-lbl">${hEsc(lbl)}</span>
+      <span class="pcalc-hero-val">${sciHTML(String(val))}</span>
+      ${sub ? `<span class="pcalc-hero-sub">${sciHTML(String(sub))}</span>` : ''}
+      ${ok ? `<span class="pcalc-hero-hint"><i class="fa-solid fa-arrow-turn-up fa-rotate-90" aria-hidden="true"></i></span>` : ''}
+    </button>`;
   };
-  const fld = (label, key, val, opts = {}) => `<label class="pcalc-fld"><span>${label}</span><input type="${opts.type || 'text'}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} class="pcalc-inp font-mono" data-k="${key}" value="${hEsc(val)}" placeholder="${hEsc(opts.ph || '')}"></label>`;
-  const sel = (label, key, val, items) => `<label class="pcalc-fld">${label ? `<span>${label}</span>` : ''}<select class="pcalc-inp text-xs" data-k="${key}">${items.map(([v, t]) => `<option value="${hEsc(v)}"${String(val) === String(v) ? ' selected' : ''}>${hEsc(t)}</option>`).join('')}</select></label>`;
-  const pills = (attr, cur, items) => `<div class="pcalc-pills">${items.map(([k, l]) => `<button type="button" class="pcalc-pill${cur === k ? ' on' : ''}" data-${attr}="${k}">${l}</button>`).join('')}</div>`;
-  const secHd = (t, note = '') => `<div class="pcalc-sechd"><span>${t}</span>${note ? `<small>${note}</small>` : ''}</div>`;
+
+  const kvHTML = rows => {
+    const valid = rows.filter(Boolean);
+    if (!valid.length) return '';
+    return `<div class="pcalc-kvlist">${valid.map(([lbl, val, exprVal]) => {
+      const ok = exprVal !== '' && exprVal != null && exprVal !== '—';
+      const inner = `<span class="pcalc-kv-l">${hEsc(lbl)}</span><span class="pcalc-kv-v">${sciHTML(String(val))}</span>`;
+      return ok
+        ? `<button type="button" class="pcalc-kv" data-cv="${hEsc(String(exprVal))}" data-cl="${hEsc(`${lbl} = ${val}`)}">${inner}</button>`
+        : `<div class="pcalc-kv">${inner}</div>`;
+    }).join('')}</div>`;
+  };
+
+  const moreHTML = (en, rows = [], extra = '') => {
+    const inner = kvHTML(rows) + extra;
+    if (!inner) return '';
+    return `<details class="pcalc-more"><summary>${en ? 'More details' : 'លម្អិតបន្ថែម'}</summary><div class="pcalc-more-body">${inner}</div></details>`;
+  };
+
+  const errHTML = msg => `<p class="pcalc-err">${hEsc(msg)}</p>`;
 
   function getActiveKw() {
     if (PC.phKwKey === 'custom') { const v = parseNum(PC.phKwCustom); return v > 0 ? v : 1e-14; }
@@ -1312,270 +1401,338 @@
   // ---- TAB 1: CALC ----
   function histInner() {
     if (!PC.hist.length) return `<span class="text-[11px] text-slate-400">${isEn() ? 'No history yet' : 'មិនទាន់មានប្រវត្តិ'}</span>`;
-    return PC.hist.map(h => `<button type="button" class="pcalc-hi" data-hi="${hEsc(h.r)}">${hEsc(h.e)} = <b>${hEsc(h.r)}</b></button>`).join('');
+    return PC.hist.map(h => `<button type="button" class="pcalc-hi" data-hi="${hEsc(h.r)}">${sciHTML(h.e)} = <b>${sciHTML(h.d || h.r)}</b></button>`).join('');
   }
   function renderCalcTab(en) {
     return `
-      <div class="pcalc-disp">
-        <div class="pcalc-meta">
-          <span id="pcalc-ans" class="truncate">${(PC.mem ? `M=${hEsc(fmtDisp(PC.mem, 'NORM'))}  ` : '') + (PC.ans ? `Ans=${hEsc(fmtDisp(PC.ans, PC.fmtMode))}` : '')}</span>
-          <div class="pcalc-badges shrink-0">
-            <button type="button" id="pcalc-copy" class="pcalc-mini-btn" title="${en ? 'Copy' : 'ចម្លង'}" aria-label="${en ? 'Copy result' : 'ចម្លងលទ្ធផល'}"><i class="fa-solid fa-copy"></i></button>
-            <button type="button" id="pcalc-fmt" class="pcalc-mini-btn${PC.fmtMode !== 'NORM' ? ' on' : ''}" title="NORM / SCI / ENG">${PC.fmtMode}</button>
-            <span id="pcalc-mode" class="font-bold text-amber-400">${PC.deg ? 'DEG' : 'RAD'}</span>
+      <div class="pcalc-calcwrap">
+        <div class="pcalc-disp">
+          <div class="pcalc-meta">
+            <span id="pcalc-ans" class="truncate">${(PC.mem ? `M=${sciHTML(fmtDisp(PC.mem, 'NORM'))}  ` : '') + (PC.ans ? `Ans=${sciHTML(fmtDisp(PC.ans, PC.fmtMode))}` : '')}</span>
+            <div class="pcalc-badges shrink-0">
+              <button type="button" id="pcalc-copy" class="pcalc-mini-btn" title="${en ? 'Copy' : 'ចម្លង'}" aria-label="${en ? 'Copy result' : 'ចម្លងលទ្ធផល'}"><i class="fa-solid fa-copy"></i></button>
+              <button type="button" id="pcalc-fmt" class="pcalc-mini-btn${PC.fmtMode !== 'NORM' ? ' on' : ''}" title="NORM / SCI / ENG">${PC.fmtMode}</button>
+              <span id="pcalc-mode" class="pcalc-degbadge">${PC.deg ? 'DEG' : 'RAD'}</span>
+            </div>
           </div>
+          <input id="pcalc-in" type="text" inputmode="none" autocomplete="off" spellcheck="false" class="pcalc-in" value="${hEsc(PC.expr)}" placeholder="0" aria-label="${en ? 'Expression' : 'កន្សោមគណនា'}">
+          <div id="pcalc-prev" class="pcalc-prev"></div>
         </div>
-        <input id="pcalc-in" type="text" inputmode="none" autocomplete="off" spellcheck="false" class="pcalc-in" value="${hEsc(PC.expr)}" placeholder="0" aria-label="${en ? 'Expression' : 'កន្សោមគណនា'}">
-        <div id="pcalc-prev" class="pcalc-prev"></div>
-      </div>
-      <div class="pcalc-util pcalc-util7">
-        <button type="button" data-pu="shift" class="pck-u${PC.shift ? ' on' : ''}">2nd</button>
-        <button type="button" data-pu="exp10" class="pck-u pck-exp10" title="${en ? 'Scientific ×10^(n)' : 'ស្វ័យគុណ 10 ×10^(n)'}">×10ˣ</button>
-        <button type="button" data-pu="mp" class="pck-u">M+</button>
-        <button type="button" data-pu="mm" class="pck-u">M−</button>
-        <button type="button" data-pu="mr" class="pck-u">MR</button>
-        <button type="button" data-pu="mc" class="pck-u">MC</button>
-        <button type="button" data-pu="hist" class="pck-u${PC.showHist ? ' on' : ''}" aria-label="${en ? 'History' : 'ប្រវត្តិ'}"><i class="fa-solid fa-clock-rotate-left"></i></button>
-      </div>
-      ${PC.showHist ? `<div id="pcalc-hist" class="pcalc-hist">${histInner()}</div>` : ''}
-      <div class="pcalc-grid">
-        ${getKeys().map(([v, lbl, cls]) => `<button type="button" data-pk="${v}" class="pck ${cls}"${v === 'DEL' ? ` aria-label="${en ? 'Backspace' : 'លុបមួយតួ'}"` : ''}>${lbl}</button>`).join('')}
+        <div class="pcalc-util pcalc-util7">
+          <button type="button" data-pu="shift" class="pck-u${PC.shift ? ' on' : ''}">2nd</button>
+          <button type="button" data-pu="exp10" class="pck-u pck-exp10" title="${en ? 'Scientific ×10^(n)' : 'ស្វ័យគុណ 10 ×10^(n)'}">×10ˣ</button>
+          <button type="button" data-pu="mp" class="pck-u">M+</button>
+          <button type="button" data-pu="mm" class="pck-u">M−</button>
+          <button type="button" data-pu="mr" class="pck-u">MR</button>
+          <button type="button" data-pu="mc" class="pck-u">MC</button>
+          <button type="button" data-pu="hist" class="pck-u${PC.showHist ? ' on' : ''}" aria-label="${en ? 'History' : 'ប្រវត្តិ'}"><i class="fa-solid fa-clock-rotate-left"></i></button>
+        </div>
+        ${PC.showHist ? `<div id="pcalc-hist" class="pcalc-hist">${histInner()}</div>` : ''}
+        <div class="pcalc-grid">
+          ${getKeys().map(([v, lbl, cls]) => `<button type="button" data-pk="${v}" class="pck ${cls}"${v === 'DEL' ? ` aria-label="${en ? 'Backspace' : 'លុបមួយតួ'}"` : ''}>${lbl}</button>`).join('')}
+        </div>
       </div>`;
   }
 
-  // ---- TAB 2: PHYSICS ----
-  function renderPhysTab(en) {
-    const subs = [['gas', en ? 'Gas / Kinetic' : 'ឧស្ម័ន / ស៊ីនេទិច'], ['thermo', en ? '1st Law / Q' : 'ច្បាប់ទី១ / កម្ដៅ'], ['engine', en ? 'Heat Engine' : 'ម៉ាស៊ីនកម្ដៅ']];
+  // ---- TAB 2: SOLVE (1 subject bar + 1 tool dropdown + 1 focused tool) ----
+  function renderPhysTool(tool, en) {
     const pUnits = [['atm', 'atm'], ['Pa', 'Pa'], ['kPa', 'kPa'], ['mmHg', 'mmHg'], ['cmHg', 'cmHg']];
-    const vUnits = [['L', 'L (dm³)'], ['m³', 'm³'], ['mL', 'mL (cm³)']];
+    const vUnits = [['L', 'L'], ['m³', 'm³'], ['mL', 'mL']];
     const tUnits = [['°C', '°C'], ['K', 'K']];
-    let inner = '';
-    if (PC.phSub === 'gas') {
+    if (tool === 'ideal') {
       const ig = solveIdealGas({ solve: PC.igSolve, P: parseNum(PC.igP), pU: PC.igPU, V: parseNum(PC.igV), vU: PC.igVU, n: parseNum(PC.igN), T: parseNum(PC.igT), tU: PC.igTU, M: parseNum(PC.igM, 0) });
+      const hLbl = PC.igSolve === 'P' ? `P (${PC.igPU})` : PC.igSolve === 'V' ? `V (${PC.igVU})` : PC.igSolve === 'n' ? 'n (mol)' : `T (${PC.igTU})`;
+      const hVal = ig ? (PC.igSolve === 'P' ? ig.P_out : PC.igSolve === 'V' ? ig.V_out : PC.igSolve === 'n' ? ig.n : (PC.igTU === '°C' ? ig.T_C : ig.T_K)) : NaN;
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${sel(en ? 'Solve for' : 'រកតម្លៃ', 'igSolve', PC.igSolve, [['P', 'P (Pressure)'], ['V', 'V (Volume)'], ['n', 'n (moles)'], ['T', 'T (Temp)']])}${fld('M (g/mol)', 'igM', PC.igM, { ph: '28' })}</div>
+          <div class="pcalc-row2">
+            ${PC.igSolve !== 'P' ? combo('P', 'igP', PC.igP, 'igPU', PC.igPU, pUnits) : sel('P unit', 'igPU', PC.igPU, pUnits)}
+            ${PC.igSolve !== 'V' ? combo('V', 'igV', PC.igV, 'igVU', PC.igVU, vUnits) : sel('V unit', 'igVU', PC.igVU, vUnits)}
+            ${PC.igSolve !== 'n' ? fld('n (mol)', 'igN', PC.igN) : ''}
+            ${PC.igSolve !== 'T' ? combo('T', 'igT', PC.igT, 'igTU', PC.igTU, tUnits) : sel('T unit', 'igTU', PC.igTU, tUnits)}
+          </div>
+        </div>
+        ${ig ? heroHTML(hLbl, fmtPlain(hVal, 5), fmtExpr(hVal), 'R = 8.31 · T = t + 273') +
+          kvHTML([
+            ['P', `${fmtPlain(ig.P_out, 5)} ${ig.pU}`, fmtExpr(ig.P_out)],
+            ['V', `${fmtPlain(ig.V_L, 5)} L`, fmtExpr(ig.V_L)],
+            ['T', `${fmtPlain(ig.T_K, 5)} K (${fmtPlain(ig.T_C, 4)} °C)`, fmtExpr(ig.T_K)]
+          ]) +
+          moreHTML(en, [
+            ['n', `${fmtPlain(ig.n, 5)} mol`, fmtExpr(ig.n)],
+            ['N (molecules)', fmtPlain(ig.N, 4), fmtExpr(ig.N)],
+            ig.m_g != null ? ['Mass m', `${fmtPlain(ig.m_g, 4)} g`, fmtExpr(ig.m_g)] : null,
+            ig.rho != null ? ['Density ρ', `${fmtPlain(ig.rho, 4)} kg/m³`, fmtExpr(ig.rho)] : null
+          ]) : errHTML(en ? 'Enter valid positive values' : 'សូមបញ្ចូលតម្លៃវិជ្ជមានត្រឹមត្រូវ')}`;
+    }
+    if (tool === 'combined') {
       const cg = solveCombinedGas({ solve: PC.cgSolve, P1: parseNum(PC.cgP1), p1U: PC.cgP1U, V1: parseNum(PC.cgV1), v1U: PC.cgV1U, T1: parseNum(PC.cgT1), t1U: PC.cgT1U, P2: parseNum(PC.cgP2), p2U: PC.cgP2U, V2: parseNum(PC.cgV2), v2U: PC.cgV2U, T2: parseNum(PC.cgT2), t2U: PC.cgT2U });
+      const lbl = PC.cgSolve === 'V2' ? `V₂ (${PC.cgV2U})` : PC.cgSolve === 'P2' ? `P₂ (${PC.cgP2U})` : `T₂ (${PC.cgT2U})`;
+      return `
+        <div class="pcalc-inputs">
+          ${sel(en ? 'Solve for' : 'រកតម្លៃ', 'cgSolve', PC.cgSolve, [['V2', 'V₂'], ['P2', 'P₂'], ['T2', 'T₂']])}
+          <div class="pcalc-row2">
+            ${combo('P₁', 'cgP1', PC.cgP1, 'cgP1U', PC.cgP1U, pUnits)}
+            ${PC.cgSolve !== 'P2' ? combo('P₂', 'cgP2', PC.cgP2, 'cgP2U', PC.cgP2U, pUnits) : sel('P₂ unit', 'cgP2U', PC.cgP2U, pUnits)}
+            ${combo('V₁', 'cgV1', PC.cgV1, 'cgV1U', PC.cgV1U, vUnits)}
+            ${PC.cgSolve !== 'V2' ? combo('V₂', 'cgV2', PC.cgV2, 'cgV2U', PC.cgV2U, vUnits) : sel('V₂ unit', 'cgV2U', PC.cgV2U, vUnits)}
+            ${combo('T₁', 'cgT1', PC.cgT1, 'cgT1U', PC.cgT1U, tUnits)}
+            ${PC.cgSolve !== 'T2' ? combo('T₂', 'cgT2', PC.cgT2, 'cgT2U', PC.cgT2U, tUnits) : sel('T₂ unit', 'cgT2U', PC.cgT2U, tUnits)}
+          </div>
+        </div>
+        ${cg ? heroHTML(lbl, `${fmtPlain(cg.val, 5)} ${cg.unit}`, fmtExpr(cg.val)) +
+          kvHTML([
+            ['T₁ (K)', `${fmtPlain(cg.T1_K, 5)} K`, fmtExpr(cg.T1_K)],
+            ['T₂ (K)', `${fmtPlain(cg.T2_K, 5)} K`, fmtExpr(cg.T2_K)]
+          ]) : errHTML(en ? 'Enter valid gas state values' : 'បញ្ចូលតម្លៃត្រឹមត្រូវ')}`;
+    }
+    if (tool === 'kinetic') {
       const gp = GAS_PRESETS.find(g => g.id === PC.kinGas) || GAS_PRESETS[2];
       const spArr = PC.kinList.split(/[,;\s]+/).map(Number).filter(Number.isFinite);
       const kin = solveKinetic({ T: parseNum(PC.kinT), tU: PC.kinTU, M_g: gp.M, mono: gp.mono, n: parseNum(PC.kinN, 1), speeds: spArr });
-      inner = `
-        <div class="pcalc-card">
-          ${secHd('PV = nRT', 'R = 8.31 · T = t + 273')}
-          <div class="pcalc-row2">
-            ${sel(en ? 'Solve' : 'រក', 'igSolve', PC.igSolve, [['P', 'P'], ['V', 'V'], ['n', 'n'], ['T', 'T']])}
-            ${fld('M (g/mol)', 'igM', PC.igM, { ph: '28' })}
-          </div>
-          <div class="pcalc-grid3">
-            ${PC.igSolve !== 'P' ? `<div class="pcalc-combo">${fld('P', 'igP', PC.igP)}${sel('', 'igPU', PC.igPU, pUnits)}</div>` : sel('P unit', 'igPU', PC.igPU, pUnits)}
-            ${PC.igSolve !== 'V' ? `<div class="pcalc-combo">${fld('V', 'igV', PC.igV)}${sel('', 'igVU', PC.igVU, vUnits)}</div>` : sel('V unit', 'igVU', PC.igVU, vUnits)}
-            ${PC.igSolve !== 'n' ? fld('n (mol)', 'igN', PC.igN) : ''}
-            ${PC.igSolve !== 'T' ? `<div class="pcalc-combo">${fld('T', 'igT', PC.igT)}${sel('', 'igTU', PC.igTU, tUnits)}</div>` : sel('T unit', 'igTU', PC.igTU, tUnits)}
-          </div>
-          ${ig ? `<div class="pcalc-resgrid">
-            ${rcard(`P (${ig.pU})`, fmtPlain(ig.P_out, 5), fmtExpr(ig.P_out))}
-            ${rcard(`V (${ig.vU})`, `${fmtPlain(ig.V_out, 5)} (${fmtPlain(ig.V_L, 4)} L)`, fmtExpr(ig.V_out))}
-            ${rcard('n (mol)', fmtPlain(ig.n, 5), fmtExpr(ig.n))}
-            ${rcard('T (K / °C)', `${fmtPlain(ig.T_K, 5)} K (${fmtPlain(ig.T_C, 4)}°C)`, fmtExpr(ig.T_K))}
-            ${rcard('N (molecules)', fmtPlain(ig.N, 4), fmtExpr(ig.N))}
-            ${ig.rho != null ? rcard('ρ (kg/m³)', fmtPlain(ig.rho, 4), fmtExpr(ig.rho)) : ''}
-          </div>` : `<p class="pcalc-err">${en ? 'Enter valid positive values' : 'បញ្ចូលតម្លៃវិជ្ជមានត្រឹមត្រូវ'}</p>`}
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${sel(en ? 'Gas' : 'ឧស្ម័ន', 'kinGas', PC.kinGas, GAS_PRESETS.map(g => [g.id, g.label]))}${combo('T', 'kinT', PC.kinT, 'kinTU', PC.kinTU, tUnits)}</div>
+          <div class="pcalc-row2">${fld('n (mol)', 'kinN', PC.kinN)}${fld(en ? 'Speeds vᵢ (m/s)' : 'ល្បឿន vᵢ (m/s)', 'kinList', PC.kinList)}</div>
         </div>
-        <div class="pcalc-card">
-          ${secHd('P₁V₁/T₁ = P₂V₂/T₂', en ? 'Combined gas' : 'ច្បាប់ឧស្ម័នរួម')}
-          <div class="pcalc-row2">${sel(en ? 'Solve' : 'រក', 'cgSolve', PC.cgSolve, [['V2', 'V₂'], ['P2', 'P₂'], ['T2', 'T₂']])}</div>
-          <div class="pcalc-grid3">
-            <div class="pcalc-combo">${fld('P₁', 'cgP1', PC.cgP1)}${sel('', 'cgP1U', PC.cgP1U, pUnits)}</div>
-            <div class="pcalc-combo">${fld('V₁', 'cgV1', PC.cgV1)}${sel('', 'cgV1U', PC.cgV1U, vUnits)}</div>
-            <div class="pcalc-combo">${fld('T₁', 'cgT1', PC.cgT1)}${sel('', 'cgT1U', PC.cgT1U, tUnits)}</div>
-            ${PC.cgSolve !== 'P2' ? `<div class="pcalc-combo">${fld('P₂', 'cgP2', PC.cgP2)}${sel('', 'cgP2U', PC.cgP2U, pUnits)}</div>` : sel('P₂ unit', 'cgP2U', PC.cgP2U, pUnits)}
-            ${PC.cgSolve !== 'V2' ? `<div class="pcalc-combo">${fld('V₂', 'cgV2', PC.cgV2)}${sel('', 'cgV2U', PC.cgV2U, vUnits)}</div>` : sel('V₂ unit', 'cgV2U', PC.cgV2U, vUnits)}
-            ${PC.cgSolve !== 'T2' ? `<div class="pcalc-combo">${fld('T₂', 'cgT2', PC.cgT2)}${sel('', 'cgT2U', PC.cgT2U, tUnits)}</div>` : sel('T₂ unit', 'cgT2U', PC.cgT2U, tUnits)}
-          </div>
-          ${cg ? `<div class="pcalc-resgrid">${rcard(PC.cgSolve === 'V2' ? `V₂ (${cg.unit})` : PC.cgSolve === 'P2' ? `P₂ (${cg.unit})` : `T₂ (${cg.unit})`, fmtPlain(cg.val, 5), fmtExpr(cg.val), 'pcalc-hi-card')}</div>` : ''}
-        </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Kinetic Theory' : 'ទ្រឹស្តីស៊ីនេទិច', 'K_av = ³⁄₂k_B T · v_rms')}
-          <div class="pcalc-grid3">
-            ${sel(en ? 'Gas' : 'ឧស្ម័ន', 'kinGas', PC.kinGas, GAS_PRESETS.map(g => [g.id, g.label]))}
-            <div class="pcalc-combo">${fld('T', 'kinT', PC.kinT)}${sel('', 'kinTU', PC.kinTU, tUnits)}</div>
-            ${fld('n (mol)', 'kinN', PC.kinN)}
-          </div>
-          ${fld(en ? 'Speeds vᵢ (m/s, comma-sep)' : 'ល្បឿន vᵢ (m/s, ញែកដោយក្បៀស)', 'kinList', PC.kinList)}
-          ${kin ? `<div class="pcalc-resgrid">
-            ${rcard('K_av (J)', fmtPlain(kin.Kav, 4), fmtExpr(kin.Kav))}
-            ${rcard('v_rms (m/s)', fmtPlain(kin.v_rms, 5), fmtExpr(kin.v_rms))}
-            ${rcard('K_total (J)', fmtPlain(kin.Ktotal, 5), fmtExpr(kin.Ktotal))}
-            ${rcard(`γ / C_v / C_p`, `${fmtPlain(kin.gamma, 3)} | ${fmtPlain(kin.Cv, 3)} | ${fmtPlain(kin.Cp, 3)}`, fmtExpr(kin.gamma))}
-            ${kin.speedStats ? rcard('v_av / v_rms (list)', `${fmtPlain(kin.speedStats.v_av, 4)} / ${fmtPlain(kin.speedStats.v_rms, 5)}`, fmtExpr(kin.speedStats.v_rms)) : ''}
-          </div>` : ''}
-        </div>`;
-    } else if (PC.phSub === 'thermo') {
+        ${kin ? heroHTML('v_rms (m/s)', `${fmtPlain(kin.v_rms, 5)} m/s`, fmtExpr(kin.v_rms), `T = ${fmtPlain(kin.T_K, 5)} K · M = ${gp.M} g/mol`) +
+          kvHTML([
+            ['K_av', `${fmtPlain(kin.Kav, 4)} J`, fmtExpr(kin.Kav)],
+            ['K_total', `${fmtPlain(kin.Ktotal, 5)} J`, fmtExpr(kin.Ktotal)],
+            kin.speedStats ? ['v_av / v_rms (list)', `${fmtPlain(kin.speedStats.v_av, 4)} / ${fmtPlain(kin.speedStats.v_rms, 5)} m/s`, fmtExpr(kin.speedStats.v_rms)] : null
+          ]) +
+          moreHTML(en, [
+            ['C_v', `${fmtPlain(kin.Cv, 4)} J/(mol·K)`, fmtExpr(kin.Cv)],
+            ['C_p', `${fmtPlain(kin.Cp, 4)} J/(mol·K)`, fmtExpr(kin.Cp)],
+            ['γ = C_p / C_v', fmtPlain(kin.gamma, 4), fmtExpr(kin.gamma)],
+            ['m₀ (1 molecule)', `${fmtPlain(kin.m0, 4)} kg`, fmtExpr(kin.m0)]
+          ]) : errHTML(en ? 'Enter T > 0' : 'បញ្ចូល T > 0')}`;
+    }
+    if (tool === 'firstlaw') {
       const tp = solveThermoProcess({ process: PC.thProc, mono: PC.thMono, n: parseNum(PC.thN), T1: parseNum(PC.thT1), T2: parseNum(PC.thT2), P1: parseNum(PC.thP1), P2: parseNum(PC.thP2), V1: parseNum(PC.thV1), V2: parseNum(PC.thV2) });
-      const qJ = convVal('energy', parseNum(PC.flQ), PC.flQU, 'J');
-      const wJ = convVal('energy', parseNum(PC.flW), PC.flWU, 'J');
-      const dUJ = qJ - wJ;
-      const Qcal = parseNum(PC.calM) * parseNum(PC.calC) * parseNum(PC.calDT);
-      const pw = parseNum(PC.powW) / Math.max(1e-9, parseNum(PC.powT, 1));
-      inner = `
-        <div class="pcalc-card">
-          ${secHd('ΔU = Q − W', en ? 'Process Work / Heat' : 'លំនាំទែម៉ូឌីណាមិច')}
+      const dUJ = convVal('energy', parseNum(PC.flQ), PC.flQU, 'J') - convVal('energy', parseNum(PC.flW), PC.flWU, 'J');
+      return `
+        <div class="pcalc-inputs">
           <div class="pcalc-row2">
             ${sel(en ? 'Process' : 'លំនាំ', 'thProc', PC.thProc, [['isobaric', 'Isobaric (P=const)'], ['linear', 'Linear P (Trapezoid)'], ['isothermal', 'Isothermal (T=const)'], ['isochoric', 'Isochoric (V=const)'], ['adiabatic', 'Adiabatic (Q=0)']])}
-            ${sel(en ? 'Gas type' : 'ប្រភេទ', 'thMono', PC.thMono ? '1' : '0', [['1', 'Monatomic (3R/2)'], ['0', 'Diatomic (5R/2)']])}
+            ${sel(en ? 'Gas' : 'ប្រភេទ', 'thMono', PC.thMono ? '1' : '0', [['1', 'Mono (3R/2)'], ['0', 'Diatomic (5R/2)']])}
           </div>
-          <div class="pcalc-grid3">
-            ${['isothermal', 'isochoric', 'adiabatic'].includes(PC.thProc) ? fld('n (mol)', 'thN', PC.thN) : ''}
-            ${['isothermal', 'isochoric', 'adiabatic'].includes(PC.thProc) ? fld('T₁ (K)', 'thT1', PC.thT1) : ''}
+          <div class="pcalc-row2">
+            ${['isothermal', 'isochoric', 'adiabatic'].includes(PC.thProc) ? fld('n (mol)', 'thN', PC.thN) + fld('T₁ (K)', 'thT1', PC.thT1) : ''}
             ${['isochoric', 'adiabatic'].includes(PC.thProc) ? fld('T₂ (K)', 'thT2', PC.thT2) : ''}
             ${['isobaric', 'linear'].includes(PC.thProc) ? fld('P₁ (Pa)', 'thP1', PC.thP1) : ''}
             ${PC.thProc === 'linear' ? fld('P₂ (Pa)', 'thP2', PC.thP2) : ''}
             ${['isobaric', 'linear', 'isothermal'].includes(PC.thProc) ? fld('V₁ (m³)', 'thV1', PC.thV1) + fld('V₂ (m³)', 'thV2', PC.thV2) : ''}
           </div>
-          ${tp ? `<div class="pcalc-resgrid">
-            ${rcard('W (J)', fmtPlain(tp.W, 5), fmtExpr(tp.W))}
-            ${rcard('ΔU (J)', fmtPlain(tp.dU, 5), fmtExpr(tp.dU))}
-            ${rcard('Q (J)', fmtPlain(tp.Q, 5), fmtExpr(tp.Q))}
-            ${tp.Pavg != null ? rcard('P_avg (Pa)', fmtPlain(tp.Pavg, 5), fmtExpr(tp.Pavg)) : ''}
-          </div>` : ''}
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Quick Balance: ΔU = Q − W' : 'គណនារហ័ស ΔU = Q − W', '1 cal = 4.2 J')}
-          <div class="pcalc-row2">
-            <div class="pcalc-combo">${fld('Q (+in/−out)', 'flQ', PC.flQ)}${sel('', 'flQU', PC.flQU, [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']])}</div>
-            <div class="pcalc-combo">${fld('W (+by/−on)', 'flW', PC.flW)}${sel('', 'flWU', PC.flWU, [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']])}</div>
-          </div>
-          <div class="pcalc-resgrid">${rcard('ΔU (J)', fmtPlain(dUJ, 5), fmtExpr(dUJ), 'pcalc-hi-card')}${rcard('ΔU (cal)', fmtPlain(dUJ / 4.2, 5), fmtExpr(dUJ / 4.2))}</div>
+        ${tp ? heroHTML('ΔU = Q − W', `${fmtPlain(tp.dU, 5)} J`, fmtExpr(tp.dU)) +
+          kvHTML([
+            ['Work W', `${fmtPlain(tp.W, 5)} J`, fmtExpr(tp.W)],
+            ['Heat Q', `${fmtPlain(tp.Q, 5)} J`, fmtExpr(tp.Q)],
+            tp.Pavg != null ? ['P_avg', `${fmtPlain(tp.Pavg, 5)} Pa`, fmtExpr(tp.Pavg)] : null
+          ]) : ''}
+        ${moreHTML(en, [
+          ['Quick ΔU (J)', `${fmtPlain(dUJ, 5)} J`, fmtExpr(dUJ)],
+          ['Quick ΔU (cal)', `${fmtPlain(dUJ / 4.2, 5)} cal`, fmtExpr(dUJ / 4.2)]
+        ], `<div class="pcalc-row2 mt-2">${combo('Q', 'flQ', PC.flQ, 'flQU', PC.flQU, [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']])}${combo('W', 'flW', PC.flW, 'flWU', PC.flWU, [['J', 'J'], ['kJ', 'kJ'], ['cal', 'cal'], ['kcal', 'kcal']])}</div>`)}`;
+    }
+    if (tool === 'heat') {
+      const Qcal = parseNum(PC.calM) * parseNum(PC.calC) * parseNum(PC.calDT);
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('m (kg)', 'calM', PC.calM)}${fld('ΔT (K or °C)', 'calDT', PC.calDT)}</div>
+          ${fld('c (J/kg·K) · water = 4200', 'calC', PC.calC)}
         </div>
-        <div class="pcalc-card">
-          ${secHd('Q = mcΔT & P = W/t', 'c_water=4200 · 1 hp=750 W')}
-          <div class="pcalc-grid3">${fld('m (kg)', 'calM', PC.calM)}${fld('c (J/kg·K)', 'calC', PC.calC)}${fld('ΔT (K)', 'calDT', PC.calDT)}</div>
-          <div class="pcalc-resgrid">${rcard('Q (J)', fmtPlain(Qcal, 5), fmtExpr(Qcal))}${rcard('Q (kcal)', fmtPlain(Qcal / 4200, 5), fmtExpr(Qcal / 4200))}</div>
+        ${heroHTML('Q = mcΔT', `${fmtPlain(Qcal, 5)} J`, fmtExpr(Qcal), '1 cal = 4.2 J') +
+          kvHTML([
+            ['Q (kJ)', `${fmtPlain(Qcal / 1e3, 5)} kJ`, fmtExpr(Qcal / 1e3)],
+            ['Q (cal)', `${fmtPlain(Qcal / 4.2, 5)} cal`, fmtExpr(Qcal / 4.2)],
+            ['Q (kcal)', `${fmtPlain(Qcal / 4200, 5)} kcal`, fmtExpr(Qcal / 4200)]
+          ])}`;
+    }
+    if (tool === 'power') {
+      const pw = parseNum(PC.powW) / Math.max(1e-9, parseNum(PC.powT, 1));
+      return `
+        <div class="pcalc-inputs">
           <div class="pcalc-row2">${fld('W (J)', 'powW', PC.powW)}${fld('t (s)', 'powT', PC.powT)}</div>
-          <div class="pcalc-resgrid">${rcard('P (W)', fmtPlain(pw, 5), fmtExpr(pw))}${rcard('P (hp / ch)', fmtPlain(pw / 750, 5), fmtExpr(pw / 750))}</div>
-        </div>`;
-    } else {
+        </div>
+        ${heroHTML('P = W / t', `${fmtPlain(pw, 5)} W`, fmtExpr(pw), '1 hp (1 ch) = 750 W') +
+          kvHTML([
+            ['P (kW)', `${fmtPlain(pw / 1e3, 5)} kW`, fmtExpr(pw / 1e3)],
+            ['P (hp / ch)', `${fmtPlain(pw / 750, 5)} hp`, fmtExpr(pw / 750)]
+          ])}`;
+    }
+    if (tool === 'engine') {
       const he = solveHeatEngine({
         mode: PC.heMode, Th: parseNum(PC.heTh), Tc: parseNum(PC.heTc), Qh: parseNum(PC.heQh), Qc: parseNum(PC.heQc),
         W: parseNum(PC.heW), e: parseNum(PC.heE), targetE: parseNum(PC.heTargetE), eRealFrac: parseNum(PC.heRealF, 1),
-        eM: parseNum(PC.heEM, 1), L_Jkg: parseNum(PC.heL, 0), time_s: parseNum(PC.heTime, 1), freq: parseNum(PC.heFreq, 0), dT_cool: parseNum(PC.heDTc, 0)
+        eM: parseNum(PC.heEM, 1), L_Jkg: parseNum(PC.heL, 0), time_s: parseNum(PC.heTime, 1), dT_cool: parseNum(PC.heDTc, 0)
       });
-      const se = solveSeriesEngine({ T1: parseNum(PC.seT1), T2: parseNum(PC.seT2), T3: parseNum(PC.seT3) });
-      const di = solveDieselCycle({ gamma: parseNum(PC.dGam, 1.4), TA: parseNum(PC.dTA), TB: parseNum(PC.dTB), TC: parseNum(PC.dTC), TD: parseNum(PC.dTD) });
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? 'Carnot & Real Engine' : 'ម៉ាស៊ីនកាណូ & ជាក់ស្តែង', 'T in Kelvin (t+273)')}
-          <div class="pcalc-row2">${sel(en ? 'Mode' : 'របៀប', 'heMode', PC.heMode, [['carnot', 'Carnot (T_h, T_c, Q_h)'], ['real', 'Real (W, e / Q_h, Q_c)'], ['raiseTh', "Raise T_h → e_c'"]])}</div>
-          <div class="pcalc-grid3">
+      return `
+        <div class="pcalc-inputs">
+          ${sel(en ? 'Mode' : 'របៀប', 'heMode', PC.heMode, [['carnot', 'Carnot (T_h, T_c, Q_h)'], ['real', 'Real (W, e / Q_h, Q_c)'], ['raiseTh', "Raise T_h → target e_c'"]])}
+          <div class="pcalc-row2">
             ${PC.heMode !== 'real' ? fld('T_h (K)', 'heTh', PC.heTh) + fld('T_c (K)', 'heTc', PC.heTc) : ''}
-            ${PC.heMode === 'raiseTh' ? fld("Target e_c'", 'heTargetE', PC.heTargetE) : fld('Q_h (J)', 'heQh', PC.heQh) + fld('W (J)', 'heW', PC.heW)}
+            ${PC.heMode === 'raiseTh' ? fld("Target e_c' (0–1)", 'heTargetE', PC.heTargetE) : fld('Q_h (J)', 'heQh', PC.heQh) + fld('W (J)', 'heW', PC.heW)}
             ${PC.heMode === 'real' ? fld('Q_c (J)', 'heQc', PC.heQc) + fld('e (0–1)', 'heE', PC.heE) : ''}
-            ${PC.heMode === 'carnot' ? fld('e_real/e_c', 'heRealF', PC.heRealF) + fld('e_M', 'heEM', PC.heEM) + fld('Δt (s)', 'heTime', PC.heTime) + fld('ΔT_cool (K)', 'heDTc', PC.heDTc) : ''}
-            ${PC.heMode !== 'raiseTh' ? fld('L (J/kg)', 'heL', PC.heL) : ''}
           </div>
-          ${he && PC.heMode !== 'raiseTh' ? `<div class="pcalc-resgrid">
-            ${rcard('e_c / e_real', `${fmtPlain(he.ec * 100, 4)}% / ${fmtPlain(he.er * 100, 4)}%`, fmtExpr(he.er), 'pcalc-hi-card')}
-            ${rcard('W (J)', fmtPlain(he.W, 5), fmtExpr(he.W))}
-            ${rcard('Q_h (J)', fmtPlain(he.Qh, 5), fmtExpr(he.Qh))}
-            ${rcard('Q_c (J)', fmtPlain(he.Qc, 5), fmtExpr(he.Qc))}
-            ${Number.isFinite(he.Pu_hp) ? rcard('P_u (W / hp)', `${fmtPlain(he.Pu, 4)} W / ${fmtPlain(he.Pu_hp, 4)} hp`, fmtExpr(he.Pu_hp)) : ''}
-            ${Number.isFinite(he.m_cool_rate) ? rcard('m/Δt (kg/s)', fmtPlain(he.m_cool_rate, 4), fmtExpr(he.m_cool_rate)) : ''}
-            ${Number.isFinite(he.m_fuel) ? rcard('Fuel m (kg)', fmtPlain(he.m_fuel, 4), fmtExpr(he.m_fuel)) : ''}
-          </div>` : he && PC.heMode === 'raiseTh' ? `<div class="pcalc-resgrid">
-            ${rcard("T_h' (K / °C)", `${fmtPlain(he.Th_new, 5)} K (${fmtPlain(he.Th_new_C, 4)}°C)`, fmtExpr(he.Th_new), 'pcalc-hi-card')}
-            ${rcard('ΔT_h (K)', fmtPlain(he.dTh, 4), fmtExpr(he.dTh))}
-          </div>` : ''}
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Series 2-Stage Engine' : 'ម៉ាស៊ីន ២ ដំណាក់តគ្នា', 'e = (T₁−T₃)/T₁')}
-          <div class="pcalc-grid3">${fld('T₁ (K)', 'seT1', PC.seT1)}${fld('T₂ (K)', 'seT2', PC.seT2)}${fld('T₃ (K)', 'seT3', PC.seT3)}</div>
-          ${se ? `<div class="pcalc-resgrid">${rcard('e_total', `${fmtPlain(se.e_total * 100, 4)}%`, fmtExpr(se.e_total), 'pcalc-hi-card')}${Number.isFinite(se.e1) ? rcard('e₁ / e₂', `${fmtPlain(se.e1 * 100, 3)}% / ${fmtPlain(se.e2 * 100, 3)}%`, fmtExpr(se.e1)) : ''}</div>` : ''}
-        </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Diesel Cycle' : 'វដ្តឌីហ្សែល', '1 − (1/γ)(T_D−T_A)/(T_C−T_B)')}
-          <div class="pcalc-grid3">${fld('γ', 'dGam', PC.dGam)}${fld('T_A', 'dTA', PC.dTA)}${fld('T_B', 'dTB', PC.dTB)}${fld('T_C', 'dTC', PC.dTC)}${fld('T_D', 'dTD', PC.dTD)}</div>
-          ${di ? `<div class="pcalc-resgrid">${rcard('e_Diesel', `${fmtPlain(di.e * 100, 4)}%`, fmtExpr(di.e), 'pcalc-hi-card')}</div>` : ''}
-        </div>`;
+        ${he && PC.heMode === 'raiseTh'
+          ? heroHTML("T_h' (K)", `${fmtPlain(he.Th_new, 5)} K`, fmtExpr(he.Th_new), `${fmtPlain(he.Th_new_C, 4)} °C`) +
+            kvHTML([['ΔT_h', `${fmtPlain(he.dTh, 4)} K`, fmtExpr(he.dTh)], ['Old e_c', `${fmtPlain(he.ec_old * 100, 4)}%`, fmtExpr(he.ec_old)]])
+          : he ? heroHTML(en ? 'Efficiency' : 'ទិន្នផល', `${fmtPlain(he.er * 100, 4)}%`, fmtExpr(he.er), `Carnot max: ${fmtPlain(he.ec * 100, 4)}%`) +
+            kvHTML([
+              ['Work W', `${fmtPlain(he.W, 5)} J`, fmtExpr(he.W)],
+              ['Q_h / Q_c', `${fmtPlain(he.Qh, 4)} / ${fmtPlain(he.Qc, 4)} J`, fmtExpr(he.Qh)],
+              Number.isFinite(he.Pu_hp) ? ['P_u', `${fmtPlain(he.Pu, 4)} W (${fmtPlain(he.Pu_hp, 4)} hp)`, fmtExpr(he.Pu_hp)] : null
+            ]) +
+            moreHTML(en, [
+              Number.isFinite(he.m_cool_rate) ? ['Cooling m/Δt', `${fmtPlain(he.m_cool_rate, 4)} kg/s`, fmtExpr(he.m_cool_rate)] : null,
+              Number.isFinite(he.m_fuel) ? ['Fuel m', `${fmtPlain(he.m_fuel, 4)} kg`, fmtExpr(he.m_fuel)] : null
+            ], PC.heMode === 'carnot' ? `<div class="pcalc-row2 mt-2">${fld('e_real/e_c', 'heRealF', PC.heRealF)}${fld('e_M', 'heEM', PC.heEM)}${fld('Δt (s)', 'heTime', PC.heTime)}${fld('ΔT_cool (K)', 'heDTc', PC.heDTc)}${fld('L (J/kg)', 'heL', PC.heL)}</div>` : '')
+          : errHTML(en ? 'Check T_h > T_c ≥ 0' : 'ពិនិត្យ T_h > T_c ≥ 0')}`;
     }
-    return `<div class="pcalc-panel">${pills('phsub', PC.phSub, subs)}${inner}</div>`;
+    if (tool === 'series') {
+      const se = solveSeriesEngine({ T1: parseNum(PC.seT1), T2: parseNum(PC.seT2), T3: parseNum(PC.seT3) });
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('T₁ (K)', 'seT1', PC.seT1)}${fld('T₃ (K)', 'seT3', PC.seT3)}</div>
+          ${fld('T₂ (K, optional)', 'seT2', PC.seT2)}
+        </div>
+        ${se ? heroHTML('e_total = (T₁−T₃)/T₁', `${fmtPlain(se.e_total * 100, 4)}%`, fmtExpr(se.e_total)) +
+          kvHTML([
+            Number.isFinite(se.e1) ? ['e₁', `${fmtPlain(se.e1 * 100, 4)}%`, fmtExpr(se.e1)] : null,
+            Number.isFinite(se.e2) ? ['e₂', `${fmtPlain(se.e2 * 100, 4)}%`, fmtExpr(se.e2)] : null
+          ]) : errHTML(en ? 'Requires T₁ > T₃ ≥ 0' : 'ត្រូវការ T₁ > T₃ ≥ 0')}`;
+    }
+    // diesel
+    const di = solveDieselCycle({ gamma: parseNum(PC.dGam, 1.4), TA: parseNum(PC.dTA), TB: parseNum(PC.dTB), TC: parseNum(PC.dTC), TD: parseNum(PC.dTD) });
+    return `
+      <div class="pcalc-inputs">
+        ${fld('γ (default 1.4)', 'dGam', PC.dGam)}
+        <div class="pcalc-row2">${fld('T_A', 'dTA', PC.dTA)}${fld('T_B', 'dTB', PC.dTB)}${fld('T_C', 'dTC', PC.dTC)}${fld('T_D', 'dTD', PC.dTD)}</div>
+      </div>
+      ${di ? heroHTML('e_Diesel', `${fmtPlain(di.e * 100, 4)}%`, fmtExpr(di.e), '1 − (1/γ)·(T_D−T_A)/(T_C−T_B)') : ''}`;
   }
 
-  // ---- TAB 3: CHEMISTRY ----
-  function renderChemTab(en) {
-    const subs = [['ph', 'pH / T'], ['mix', en ? 'Dilute/Titrate' : 'ពង្រាវ/អត្រាកម្ម'], ['rate', en ? 'Rate/Stoich' : 'ល្បឿន/M'], ['eq', en ? 'Redox / Eq' : 'រេដុក/លំនឹង']];
+  function renderChemTool(tool, en) {
     const kw = getActiveKw();
-    let inner = '';
-    if (PC.chSub === 'ph') {
+    if (tool === 'ph') {
       const r = calcPHAdv({ mode: PC.phMode, val: parseNum(PC.phVal), kw, k: Number(PC.phK) || 1, pHWeak: parseNum(PC.phWeakP) });
       const ind = r ? getIndicatorInfo(r.ph, en) : null;
-      const clsLbl = r ? (r.kind === 'acid' ? (en ? `Acidic (< ${fmtPlain(r.pHNeu, 3)})` : `អាស៊ីត (< ${fmtPlain(r.pHNeu, 3)})`) : r.kind === 'base' ? (en ? `Basic (> ${fmtPlain(r.pHNeu, 3)})` : `បាស (> ${fmtPlain(r.pHNeu, 3)})`) : (en ? `Neutral (= ${fmtPlain(r.pHNeu, 3)})` : `ណឺត (= ${fmtPlain(r.pHNeu, 3)})`)) : '';
-      const clsCol = r ? (r.kind === 'acid' ? 'text-red-400' : r.kind === 'base' ? 'text-sky-400' : 'text-emerald-400') : '';
-      inner = `
-        <div class="pcalc-card">
-          ${secHd('pH / pOH / Kw(T)', `Kw = ${fmtPlain(kw, 3)}`)}
+      const clsTxt = r ? (r.kind === 'acid' ? (en ? 'Acidic' : 'អាស៊ីត') : r.kind === 'base' ? (en ? 'Basic' : 'បាស') : (en ? 'Neutral' : 'ណឺត')) : '';
+      return `
+        <div class="pcalc-inputs">
           ${pills('kwk', PC.phKwKey, [...KW_PRESETS.map(p => [p.key, p.label]), ['custom', en ? 'Custom' : 'ផ្ទាល់']])}
           ${PC.phKwKey === 'custom' ? fld('Kw', 'phKwCustom', PC.phKwCustom, { ph: '1×10^(-14)' }) : ''}
-          ${pills('phm', PC.phMode, [['ph', 'pH'], ['poh', 'pOH'], ['h', '[H₃O⁺]'], ['oh', '[OH⁻]'], ['strongA', 'Strong A'], ['strongB', 'Strong B'], ['weakA', 'Weak A'], ['weakB', 'Weak B']])}
           <div class="pcalc-row2">
-            ${fld(PC.phMode === 'ph' ? 'pH' : PC.phMode === 'poh' ? 'pOH' : PC.phMode === 'h' ? '[H₃O⁺] (M)' : PC.phMode === 'oh' ? '[OH⁻] (M)' : 'C (mol/L)', 'phVal', PC.phVal, { ph: '3 or 2.5×10^(-4)' })}
-            ${['strongA', 'strongB'].includes(PC.phMode) ? sel('k (H⁺/OH⁻)', 'phK', PC.phK, [['1', '1 (mono)'], ['2', '2 (di: H₂SO₄/Ba(OH)₂)']]) : ''}
-            ${['weakA', 'weakB'].includes(PC.phMode) ? fld('pH', 'phWeakP', PC.phWeakP, { ph: '2.5' }) : ''}
+            ${sel(en ? 'Input' : 'បញ្ចូល', 'phMode', PC.phMode, [['ph', 'pH'], ['poh', 'pOH'], ['h', '[H₃O⁺]'], ['oh', '[OH⁻]'], ['strongA', 'Strong Acid'], ['strongB', 'Strong Base'], ['weakA', 'Weak Acid'], ['weakB', 'Weak Base']])}
+            ${fld(PC.phMode === 'ph' ? 'pH' : PC.phMode === 'poh' ? 'pOH' : PC.phMode === 'h' ? '[H₃O⁺] (M)' : PC.phMode === 'oh' ? '[OH⁻] (M)' : 'C (M)', 'phVal', PC.phVal)}
           </div>
-          ${r ? `<div class="text-center text-xs font-extrabold ${clsCol} py-0.5">${clsLbl} · pKw = ${fmtPlain(r.pKw, 4)}</div>
-          <div class="pcalc-resgrid">
-            ${rcard('pH', fmtPlain(r.ph, 4), fmtExpr(r.ph))}
-            ${rcard('pOH', fmtPlain(r.poh, 4), fmtExpr(r.poh))}
-            ${rcard('[H₃O⁺] (M)', fmtPlain(r.h, 4), fmtExpr(r.h))}
-            ${rcard('[OH⁻] (M)', fmtPlain(r.oh, 4), fmtExpr(r.oh))}
-            ${r.weak ? rcard('[HA]/[B] rem (M)', fmtPlain(r.weak.rem, 4), fmtExpr(r.weak.rem)) + rcard(r.weak.type === 'acid' ? 'α% · Ka (ext.)' : 'α% · Kb (ext.)', `${fmtPlain(r.weak.alphaPct, 3)}% · ${fmtPlain(r.weak.Ka ?? r.weak.Kb, 3)}`, fmtExpr(r.weak.Ka ?? r.weak.Kb)) : ''}
-          </div>
-          <div class="pcalc-note">
-            <b>${en ? 'Indicators' : 'អង្គធាតុចង្អុលពណ៌'}:</b>
-            H (3.1–4.4): ${ind.H} · BBT (6.0–7.6): ${ind.BBT} · PPT (8.2–10.0): ${ind.PPT}
-          </div>` : `<p class="pcalc-err">${en ? 'Enter valid positive value' : 'បញ្ចូលតម្លៃត្រឹមត្រូវ'}</p>`}
-        </div>`;
-    } else if (PC.chSub === 'mix') {
+          ${['strongA', 'strongB'].includes(PC.phMode) ? sel('k (H⁺/OH⁻)', 'phK', PC.phK, [['1', '1 (mono)'], ['2', '2 (di: H₂SO₄ / Ba(OH)₂)']]) : ''}
+          ${['weakA', 'weakB'].includes(PC.phMode) ? fld('pH', 'phWeakP', PC.phWeakP) : ''}
+        </div>
+        ${r ? heroHTML(`${clsTxt} · pKw = ${fmtPlain(r.pKw, 4)}`, `pH = ${fmtPlain(r.ph, 4)}`, fmtExpr(r.ph), `Neutral = ${fmtPlain(r.pHNeu, 3)}`) +
+          kvHTML([
+            ['pOH', fmtPlain(r.poh, 4), fmtExpr(r.poh)],
+            ['[H₃O⁺]', `${fmtPlain(r.h, 4)} M`, fmtExpr(r.h)],
+            ['[OH⁻]', `${fmtPlain(r.oh, 4)} M`, fmtExpr(r.oh)]
+          ]) +
+          moreHTML(en, [
+            r.weak ? ['[HA]/[B] rem', `${fmtPlain(r.weak.rem, 4)} M`, fmtExpr(r.weak.rem)] : null,
+            r.weak ? ['α (ionization)', `${fmtPlain(r.weak.alphaPct, 3)}%`, fmtExpr(r.weak.alphaPct)] : null,
+            r.weak ? [r.weak.type === 'acid' ? 'Ka (ext.)' : 'Kb (ext.)', fmtPlain(r.weak.Ka ?? r.weak.Kb, 3), fmtExpr(r.weak.Ka ?? r.weak.Kb)] : null,
+            ['H (3.1–4.4)', ind.H, ''],
+            ['BBT (6.0–7.6)', ind.BBT, ''],
+            ['PPT (8.2–10.0)', ind.PPT, '']
+          ]) : errHTML(en ? 'Enter valid positive value' : 'បញ្ចូលតម្លៃត្រឹមត្រូវ')}`;
+    }
+    if (tool === 'dil') {
       const dil = calcDilution({ Ci: parseNum(PC.dilCi), Vi: parseNum(PC.dilVi), Vf: parseNum(PC.dilVf), type: PC.dilType, kw });
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${sel('Type', 'dilType', PC.dilType, [['acid', 'Acid'], ['base', 'Base']])}${fld('Cᵢ (M)', 'dilCi', PC.dilCi)}</div>
+          <div class="pcalc-row2">${fld('Vᵢ (mL)', 'dilVi', PC.dilVi)}${fld('V_f (mL)', 'dilVf', PC.dilVf)}</div>
+        </div>
+        ${dil ? heroHTML('C_f (final)', `${fmtPlain(dil.Cf, 4)} M`, fmtExpr(dil.Cf), `×${fmtPlain(dil.x, 4)} dilution`) +
+          kvHTML([
+            ['V_H₂O added', `${fmtPlain(dil.VH2O, 4)} mL`, fmtExpr(dil.VH2O)],
+            ['pHᵢ → pH_f', `${fmtPlain(dil.pHi, 4)} → ${fmtPlain(dil.pHf, 4)}`, fmtExpr(dil.pHf)]
+          ]) : errHTML(en ? 'Enter positive values' : 'បញ្ចូលតម្លៃវិជ្ជមាន')}`;
+    }
+    if (tool === 'mixsame') {
       const mx = calcMixSame({ type: PC.mixType, C1: parseNum(PC.mixC1), V1: parseNum(PC.mixV1), k1: Number(PC.mixK1) || 1, C2: parseNum(PC.mixC2), V2: parseNum(PC.mixV2), k2: Number(PC.mixK2) || 1, kw });
-      const tt = calcTitrationMix({ kA: Number(PC.titKA) || 1, CA: parseNum(PC.titCA), VA: parseNum(PC.titVA), kB: Number(PC.titKB) || 1, CB: parseNum(PC.titCB), VB: parseNum(PC.titVB), kw });
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? 'Dilution' : 'ពង្រាវ', 'CᵢVᵢ = C_f V_f')}
-          <div class="pcalc-grid3">${sel('Type', 'dilType', PC.dilType, [['acid', 'Acid'], ['base', 'Base']])}${fld('Cᵢ (M)', 'dilCi', PC.dilCi)}${fld('Vᵢ (mL)', 'dilVi', PC.dilVi)}${fld('V_f (mL)', 'dilVf', PC.dilVf)}</div>
-          ${dil ? `<div class="pcalc-resgrid">
-            ${rcard('C_f (M)', fmtPlain(dil.Cf, 4), fmtExpr(dil.Cf), 'pcalc-hi-card')}
-            ${rcard('V_H₂O (mL)', fmtPlain(dil.VH2O, 4), fmtExpr(dil.VH2O))}
-            ${rcard('Factor x = V_f/Vᵢ', fmtPlain(dil.x, 4), fmtExpr(dil.x))}
-            ${rcard('pHᵢ → pH_f', `${fmtPlain(dil.pHi, 4)} → ${fmtPlain(dil.pHf, 4)}`, fmtExpr(dil.pHf))}
-          </div>` : ''}
+      return `
+        <div class="pcalc-inputs">
+          ${sel('Type', 'mixType', PC.mixType, [['acid', 'Acid + Acid'], ['base', 'Base + Base']])}
+          <div class="pcalc-row2">${fld('C₁ (M)', 'mixC1', PC.mixC1)}${fld('V₁ (mL)', 'mixV1', PC.mixV1)}${fld('C₂ (M)', 'mixC2', PC.mixC2)}${fld('V₂ (mL)', 'mixV2', PC.mixV2)}${sel('k₁', 'mixK1', PC.mixK1, [['1', '1 (mono)'], ['2', '2 (di)']])}${sel('k₂', 'mixK2', PC.mixK2, [['1', '1 (mono)'], ['2', '2 (di)']])}</div>
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Titration / Strong A + B' : 'អត្រាកម្ម / ល្បាយ A + B', 'k_A C_A V_A = k_B C_B V_B')}
-          <div class="pcalc-grid3">
-            ${sel('k_A', 'titKA', PC.titKA, [['1', '1'], ['2', '2']])}${fld('C_A (M)', 'titCA', PC.titCA)}${fld('V_A (mL)', 'titVA', PC.titVA)}
-            ${sel('k_B', 'titKB', PC.titKB, [['1', '1'], ['2', '2']])}${fld('C_B (M)', 'titCB', PC.titCB)}${fld('V_B (mL)', 'titVB', PC.titVB)}
+        ${mx ? heroHTML('pH', fmtPlain(mx.ph, 4), fmtExpr(mx.ph)) +
+          kvHTML([
+            [mx.type === 'acid' ? '[H₃O⁺]' : '[OH⁻]', `${fmtPlain(mx.conc, 4)} M`, fmtExpr(mx.conc)],
+            ['V_total', `${fmtPlain(mx.Vtot, 4)} mL`, fmtExpr(mx.Vtot)]
+          ]) : ''}`;
+    }
+    if (tool === 'titrate') {
+      const kA = Number(PC.titKA) || 1, kB = Number(PC.titKB) || 1;
+      const CA = parseNum(PC.titCA), VA = parseNum(PC.titVA), CB = parseNum(PC.titCB), VB = parseNum(PC.titVB);
+      let val = NaN, unit = 'M';
+      if (PC.titSolve === 'CA' && kA * VA > 0) val = (kB * CB * VB) / (kA * VA);
+      else if (PC.titSolve === 'CB' && kB * VB > 0) val = (kA * CA * VA) / (kB * VB);
+      else if (PC.titSolve === 'VA' && kA * CA > 0) { val = (kB * CB * VB) / (kA * CA); unit = 'mL'; }
+      else if (PC.titSolve === 'VB' && kB * CB > 0) { val = (kA * CA * VA) / (kB * CB); unit = 'mL'; }
+      return `
+        <div class="pcalc-inputs">
+          ${sel(en ? 'Solve for' : 'រកតម្លៃ', 'titSolve', PC.titSolve, [['CA', 'C_A (M)'], ['CB', 'C_B (M)'], ['VA', 'V_A (mL)'], ['VB', 'V_B (mL)']])}
+          <div class="pcalc-row2">
+            ${sel('k_A', 'titKA', PC.titKA, [['1', '1 (mono)'], ['2', '2 (di)']])}
+            ${sel('k_B', 'titKB', PC.titKB, [['1', '1 (mono)'], ['2', '2 (di)']])}
+            ${PC.titSolve !== 'CA' ? fld('C_A (M)', 'titCA', PC.titCA) : ''}
+            ${PC.titSolve !== 'VA' ? fld('V_A (mL)', 'titVA', PC.titVA) : ''}
+            ${PC.titSolve !== 'CB' ? fld('C_B (M)', 'titCB', PC.titCB) : ''}
+            ${PC.titSolve !== 'VB' ? fld('V_B (mL)', 'titVB', PC.titVB) : ''}
           </div>
-          ${tt ? `<div class="pcalc-resgrid">
-            ${rcard(en ? 'Result' : 'លទ្ធផល', tt.state === 'eq' ? (en ? 'Equivalent!' : 'សមមូល!') : tt.state === 'acid' ? (en ? 'Excess H₃O⁺' : 'លើស H₃O⁺') : (en ? 'Excess OH⁻' : 'លើស OH⁻'), fmtExpr(tt.ph), 'pcalc-hi-card')}
-            ${rcard('pH', fmtPlain(tt.ph, 4), fmtExpr(tt.ph))}
-            ${tt.remConc > 0 ? rcard(tt.state === 'acid' ? '[H₃O⁺] rem (M)' : '[OH⁻] rem (M)', fmtPlain(tt.remConc, 4), fmtExpr(tt.remConc)) : ''}
-            ${tt.addKind !== 'none' ? rcard(`V_${tt.addKind},add (neut.)`, `${fmtPlain(tt.V_add, 4)} mL`, fmtExpr(tt.V_add)) : ''}
-          </div>` : ''}
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Same-Type Mix (A+A / B+B)' : 'លាយប្រភេទដូចគ្នា (A+A / B+B)', 'Σn / V_total')}
-          <div class="pcalc-grid3">
-            ${sel('Type', 'mixType', PC.mixType, [['acid', 'A + A'], ['base', 'B + B']])}
-            ${fld('C₁ (M)', 'mixC1', PC.mixC1, { ph: '10^(-3.1)' })}${fld('V₁ (mL)', 'mixV1', PC.mixV1)}
-            ${sel('k₁', 'mixK1', PC.mixK1, [['1', '1'], ['2', '2']])}
-            ${fld('C₂ (M)', 'mixC2', PC.mixC2, { ph: '10^(-2.3)' })}${fld('V₂ (mL)', 'mixV2', PC.mixV2)}
-            ${sel('k₂', 'mixK2', PC.mixK2, [['1', '1'], ['2', '2']])}
+        ${Number.isFinite(val) ? heroHTML(`${PC.titSolve} (at eq.)`, `${fmtPlain(val, 4)} ${unit}`, fmtExpr(val), 'k_A·C_A·V_A = k_B·C_B·V_B') : errHTML(en ? 'Enter valid positive values' : 'បញ្ចូលតម្លៃវិជ្ជមាន')}`;
+    }
+    if (tool === 'abmix') {
+      const tt = calcTitrationMix({ kA: Number(PC.abKA) || 1, CA: parseNum(PC.abCA), VA: parseNum(PC.abVA), kB: Number(PC.abKB) || 1, CB: parseNum(PC.abCB), VB: parseNum(PC.abVB), kw });
+      const stateLbl = tt ? (tt.state === 'eq' ? (en ? 'Equivalent' : 'សមមូល') : tt.state === 'acid' ? (en ? 'Excess H₃O⁺' : 'លើស H₃O⁺') : (en ? 'Excess OH⁻' : 'លើស OH⁻')) : '';
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">
+            ${sel('k_A', 'abKA', PC.abKA, [['1', '1'], ['2', '2']])}${sel('k_B', 'abKB', PC.abKB, [['1', '1'], ['2', '2']])}
+            ${fld('C_A (M)', 'abCA', PC.abCA)}${fld('V_A (mL)', 'abVA', PC.abVA)}${fld('C_B (M)', 'abCB', PC.abCB)}${fld('V_B (mL)', 'abVB', PC.abVB)}
           </div>
-          ${mx ? `<div class="pcalc-resgrid">${rcard(mx.type === 'acid' ? '[H₃O⁺] (M)' : '[OH⁻] (M)', fmtPlain(mx.conc, 4), fmtExpr(mx.conc))}${rcard('pH', fmtPlain(mx.ph, 4), fmtExpr(mx.ph), 'pcalc-hi-card')}</div>` : ''}
-        </div>`;
-    } else if (PC.chSub === 'rate') {
+        </div>
+        ${tt ? heroHTML(stateLbl, `pH = ${fmtPlain(tt.ph, 4)}`, fmtExpr(tt.ph), `V_total = ${fmtPlain(tt.Vtot, 4)} mL`) +
+          kvHTML([
+            tt.remConc > 0 ? [tt.state === 'acid' ? '[H₃O⁺] rem' : '[OH⁻] rem', `${fmtPlain(tt.remConc, 4)} M`, fmtExpr(tt.remConc)] : null,
+            tt.addKind !== 'none' ? [`V_${tt.addKind},add (to neutralize)`, `${fmtPlain(tt.V_add, 4)} mL`, fmtExpr(tt.V_add)] : null,
+            ['pOH', fmtPlain(tt.poh, 4), fmtExpr(tt.poh)]
+          ]) : ''}`;
+    }
+    if (tool === 'rate') {
       const dt = parseNum(PC.rtT2) - parseNum(PC.rtT1);
       const dC = parseNum(PC.rtC2) - parseNum(PC.rtC1);
       const vm = dt !== 0 ? (PC.rtKind === 'prod' ? dC / dt : -dC / dt) : NaN;
       const vB = parseNum(PC.stA) > 0 ? parseNum(PC.stVA) * (parseNum(PC.stB) / parseNum(PC.stA)) : NaN;
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${sel('Species', 'rtKind', PC.rtKind, [['prod', '+ Product'], ['reac', '− Reactant']])}${sel('Time unit', 'rtUnit', PC.rtUnit, [['s', 's'], ['min', 'min'], ['h', 'h']])}${fld('t₁', 'rtT1', PC.rtT1)}${fld('[X]₁ (M)', 'rtC1', PC.rtC1)}${fld('t₂', 'rtT2', PC.rtT2)}${fld('[X]₂ (M)', 'rtC2', PC.rtC2)}</div>
+        </div>
+        ${heroHTML(`Vm (M·${PC.rtUnit}⁻¹)`, fmtPlain(vm, 4), fmtExpr(vm))}
+        ${moreHTML(en, [['V(B) = V(A)·b/a', fmtPlain(vB, 4), fmtExpr(vB)]], `<div class="pcalc-row2 mt-2">${fld('a', 'stA', PC.stA)}${fld('b', 'stB', PC.stB)}${fld('V(A)', 'stVA', PC.stVA)}</div>`)}`;
+    }
+    if (tool === 'molar') {
       const mm = parseFormula(PC.mmFormula);
+      return `
+        <div class="pcalc-inputs">${fld(en ? 'Formula (e.g. BaSO₄, Al2(SO4)3)' : 'រូបមន្ត (ឧ. BaSO₄, Al2(SO4)3)', 'mmFormula', PC.mmFormula)}</div>
+        ${mm.ok ? heroHTML(`M(${PC.mmFormula})`, `${fmtPlain(mm.M, 5)} g/mol`, fmtExpr(mm.M), 'Drive Ch.2 atomic masses') +
+          kvHTML(Object.entries(mm.counts).map(([e, c]) => [`${e} (×${c})`, `${fmtPlain(ATOMIC_MASS[e] * c, 4)} g/mol`, ''])) : errHTML(mm.err)}`;
+    }
+    if (tool === 'icf') {
       const Vtot_L = (parseNum(PC.icfVA, 0) + parseNum(PC.icfVB, 0)) / 1000;
       const icf = calcICF({
         a: parseNum(PC.icfA, 1), b: parseNum(PC.icfB, 1), c: parseNum(PC.icfC, 1),
@@ -1583,319 +1740,345 @@
         nB: parseNum(PC.icfCB, 0) * parseNum(PC.icfVB, 0) / 1000,
         Vtot_L, M_C: parseNum(PC.icfMC, 0)
       });
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? 'Molar Mass Calculator' : 'គណនាម៉ាសម៉ូល', en ? 'Drive Ch.2 masses' : 'ម៉ាសអាតូម Drive Ch.2')}
-          ${fld(en ? 'Formula (e.g. BaSO₄, Al2(SO4)3)' : 'រូបមន្ត (ឧ. BaSO₄, Al2(SO4)3)', 'mmFormula', PC.mmFormula)}
-          ${mm.ok ? `<div class="pcalc-resgrid">${rcard(`M(${PC.mmFormula})`, `${fmtPlain(mm.M, 5)} g/mol`, fmtExpr(mm.M), 'pcalc-hi-card')}${rcard(en ? 'Composition' : 'ធាតុផ្សំ', Object.entries(mm.counts).map(([e, c]) => `${e}:${c}`).join(' · '), '')}</div>` : `<p class="pcalc-err">${hEsc(mm.err)}</p>`}
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('a (coeff A)', 'icfA', PC.icfA)}${fld('b (coeff B)', 'icfB', PC.icfB)}${fld('V_A (mL)', 'icfVA', PC.icfVA)}${fld('C_A (M)', 'icfCA', PC.icfCA)}${fld('V_B (mL)', 'icfVB', PC.icfVB)}${fld('C_B (M)', 'icfCB', PC.icfCB)}${fld('c (coeff C)', 'icfC', PC.icfC)}${fld('M_C (g/mol)', 'icfMC', PC.icfMC)}</div>
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Rate & Stoich Converter' : 'ល្បឿនប្រតិកម្ម', 'Vm = ±Δ[X]/Δt')}
-          <div class="pcalc-grid3">${sel('Type', 'rtKind', PC.rtKind, [['prod', '+ Product'], ['reac', '− Reactant']])}${fld('t₁', 'rtT1', PC.rtT1)}${fld('[X]₁ (M)', 'rtC1', PC.rtC1)}${fld('t₂', 'rtT2', PC.rtT2)}${fld('[X]₂ (M)', 'rtC2', PC.rtC2)}${sel('Unit', 'rtUnit', PC.rtUnit, [['s', 's'], ['min', 'min'], ['h', 'h']])}</div>
-          <div class="pcalc-resgrid">${rcard(`Vm (M·${PC.rtUnit}⁻¹)`, fmtPlain(vm, 4), fmtExpr(vm), 'pcalc-hi-card')}</div>
-          <div class="pcalc-grid3">${fld('a', 'stA', PC.stA)}${fld('b', 'stB', PC.stB)}${fld('V(A)', 'stVA', PC.stVA)}</div>
-          <div class="pcalc-resgrid">${rcard('V(B) = V(A)·b/a', fmtPlain(vB, 4), fmtExpr(vB))}</div>
-        </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Limiting Reagent / ICF' : 'រ៉េអាក់ទ័រកំណត់ / ICF', 'aA + bB → cC (mL, M)')}
-          <div class="pcalc-grid3">${fld('a', 'icfA', PC.icfA)}${fld('b', 'icfB', PC.icfB)}${fld('c', 'icfC', PC.icfC)}${fld('V_A (mL)', 'icfVA', PC.icfVA)}${fld('C_A (M)', 'icfCA', PC.icfCA)}${fld('V_B (mL)', 'icfVB', PC.icfVB)}${fld('C_B (M)', 'icfCB', PC.icfCB)}${fld('M_C (g/mol)', 'icfMC', PC.icfMC)}</div>
-          ${icf ? `<div class="pcalc-resgrid">
-            ${rcard(en ? 'Limiting' : 'កំណត់', icf.lim === 'stoich' ? 'Stoich!' : icf.lim, '', 'pcalc-hi-card')}
-            ${rcard('m_C / n_C', `${icf.mC_g != null ? fmtPlain(icf.mC_g, 4) + ' g' : fmtPlain(icf.formC, 4) + ' mol'}`, fmtExpr(icf.mC_g ?? icf.formC))}
-            ${rcard('[A] rem (M)', fmtPlain(icf.cA_rem, 4), fmtExpr(icf.cA_rem))}
-            ${rcard('[B] rem (M)', fmtPlain(icf.cB_rem, 4), fmtExpr(icf.cB_rem))}
-          </div>` : ''}
-        </div>`;
-    } else {
+        ${icf ? heroHTML(en ? 'Limiting Reagent' : 'រ៉េអាក់ទ័រកំណត់', icf.lim === 'stoich' ? 'Stoichiometric' : icf.lim, '', icf.mC_g != null ? `m_C = ${fmtPlain(icf.mC_g, 4)} g` : `n_C = ${fmtPlain(icf.formC, 4)} mol`) +
+          kvHTML([
+            ['n_rxn (x)', `${fmtPlain(icf.x, 4)} mol`, fmtExpr(icf.x)],
+            ['[A] remaining', `${fmtPlain(icf.cA_rem, 4)} M`, fmtExpr(icf.cA_rem)],
+            ['[B] remaining', `${fmtPlain(icf.cB_rem, 4)} M`, fmtExpr(icf.cB_rem)]
+          ]) : ''}`;
+    }
+    if (tool === 'redox') {
       const c1 = REDOX_COUPLES.find(c => c.id === PC.rdC1) || REDOX_COUPLES[1];
       const c2 = REDOX_COUPLES.find(c => c.id === PC.rdC2) || REDOX_COUPLES[5];
       const cat = PC.rdCat === 'none' ? null : REDOX_COUPLES.find(c => c.id === PC.rdCat);
       const rd = calcRedox(c1, c2, cat);
-      const tk = transformK(parseNum(PC.eqK), parseNum(PC.eqScale, 1), PC.eqRev);
-      const ice = solveICE({ pattern: PC.icePat, K: parseNum(PC.iceK), A0: parseNum(PC.iceA0), B0: parseNum(PC.iceB0), C0: parseNum(PC.iceC0), D0: parseNum(PC.iceD0) });
       const rdOpts = REDOX_COUPLES.map(c => [c.id, `${c.label} (${c.E >= 0 ? '+' : '−'}${Math.abs(c.E).toFixed(2)} V)`]);
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? 'Redox γ-rule & E°_cell' : 'វិធាន γ និង E°_cell', '10 Drive couples')}
-          <div class="pcalc-row2">${sel(en ? 'Couple 1' : 'គូទី១', 'rdC1', PC.rdC1, rdOpts)}${sel(en ? 'Couple 2' : 'គូទី២', 'rdC2', PC.rdC2, rdOpts)}</div>
+      return `
+        <div class="pcalc-inputs">
+          ${sel(en ? 'Couple 1' : 'គូទី១', 'rdC1', PC.rdC1, rdOpts)}
+          ${sel(en ? 'Couple 2' : 'គូទី២', 'rdC2', PC.rdC2, rdOpts)}
           ${sel(en ? 'Catalyst check (optional)' : 'ពិនិត្យកាតាលីករ', 'rdCat', PC.rdCat, [['none', en ? 'None' : 'គ្មាន'], ...rdOpts])}
-          ${rd ? `<div class="pcalc-note text-center"><b>${hEsc(rd.rxn)}</b></div>
-          <div class="pcalc-resgrid">
-            ${rcard('E°_cell = E°₁ − E°₂', `${fmtPlain(rd.Ecell, 3)} V`, fmtExpr(rd.Ecell), 'pcalc-hi-card')}
-            ${cat ? rcard(en ? 'Catalyst?' : 'កាតាលីករ?', rd.catOk ? (en ? '✓ Yes (in range)' : '✓ បាន (នៅចន្លោះ)') : (en ? '✗ No' : '✗ មិនបាន'), '') : rcard(en ? 'Cathode / Anode' : 'អុកស៊ីតករ/រេដុកករ', `${rd.high.ox} / ${rd.low.red}`, '')}
-          </div>` : ''}
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Equilibrium K Transform' : 'បម្លែងថេរលំនឹង K', 'K₂ = K₁ⁿ or 1/K₁ⁿ')}
-          <div class="pcalc-grid3">${fld('K₁', 'eqK', PC.eqK)}${fld('Scale n', 'eqScale', PC.eqScale)}${sel('Reverse?', 'eqRev', PC.eqRev ? '1' : '0', [['0', 'No'], ['1', 'Yes (1/K)']])}</div>
-          ${tk ? `<div class="pcalc-resgrid">${rcard('K₂', fmtPlain(tk.K2, 4), fmtExpr(tk.K2), 'pcalc-hi-card')}${rcard(en ? 'Direction' : 'ទិសដៅ', tk.dir === 'forward' ? (en ? 'Forward (≥10³)' : 'ទៅមុខ (≥10³)') : tk.dir === 'reverse' ? (en ? 'Reverse (≤10⁻³)' : 'ត្រឡប់ (≤10⁻³)') : (en ? 'Intermediate' : 'មធ្យម'), '')}</div>` : ''}
-        </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'ICE Table Solver' : 'ដោះស្រាយតារាង ICE', en ? 'Exact & small-x' : 'ច្បាស់ & small-x')}
-          ${sel(en ? 'Reaction pattern' : 'ទម្រង់ប្រតិកម្ម', 'icePat', PC.icePat, Object.entries(ICE_PATTERNS).map(([k, v]) => [k, v.label]))}
-          <div class="pcalc-grid3">${fld('K', 'iceK', PC.iceK)}${fld('[A]₀', 'iceA0', PC.iceA0)}${ICE_PATTERNS[PC.icePat].b ? fld('[B]₀', 'iceB0', PC.iceB0) : ''}${fld('[C]₀', 'iceC0', PC.iceC0)}${ICE_PATTERNS[PC.icePat].d ? fld('[D]₀', 'iceD0', PC.iceD0) : ''}</div>
-          ${ice ? `<div class="pcalc-resgrid">
-            ${rcard('x (exact)', fmtPlain(ice.x, 4), fmtExpr(ice.x), 'pcalc-hi-card')}
-            ${rcard('[A]eq', fmtPlain(ice.eq.A, 4), fmtExpr(ice.eq.A))}
-            ${ice.eq.B != null ? rcard('[B]eq', fmtPlain(ice.eq.B, 4), fmtExpr(ice.eq.B)) : ''}
-            ${rcard('[C]eq', fmtPlain(ice.eq.C, 4), fmtExpr(ice.eq.C))}
-            ${ice.eq.D != null ? rcard('[D]eq', fmtPlain(ice.eq.D, 4), fmtExpr(ice.eq.D)) : ''}
-            ${ice.smallX != null ? rcard('x (small-x approx)', fmtPlain(ice.smallX, 4), fmtExpr(ice.smallX)) : ''}
-            ${ice.Q_ext != null ? rcard('Q (ext.)', fmtPlain(ice.Q_ext, 4), fmtExpr(ice.Q_ext)) : ''}
-          </div>` : `<p class="pcalc-err">${en ? 'Check K > 0 and initial concentrations' : 'ពិនិត្យ K > 0 និងកំហាប់ដើម'}</p>`}
-        </div>`;
+        ${rd ? heroHTML('E°_cell = E°₁ − E°₂', `${fmtPlain(rd.Ecell, 3)} V`, fmtExpr(rd.Ecell), rd.rxn) +
+          kvHTML([
+            ['Oxidizer / Reducer', `${rd.high.ox} / ${rd.low.red}`, ''],
+            cat ? [en ? 'Catalyst valid?' : 'កាតាលីករ?', rd.catOk ? (en ? '✓ Yes (in range)' : '✓ បាន') : (en ? '✗ No' : '✗ មិនបាន'), ''] : null
+          ]) : ''}`;
     }
-    return `<div class="pcalc-panel">${pills('chsub', PC.chSub, subs)}${inner}</div>`;
+    // eq
+    const tk = transformK(parseNum(PC.eqK), parseNum(PC.eqScale, 1), PC.eqRev);
+    const ice = solveICE({ pattern: PC.icePat, K: parseNum(PC.iceK), A0: parseNum(PC.iceA0), B0: parseNum(PC.iceB0), C0: parseNum(PC.iceC0), D0: parseNum(PC.iceD0) });
+    return `
+      <div class="pcalc-inputs">
+        ${sel(en ? 'ICE Pattern' : 'ទម្រង់ប្រតិកម្ម', 'icePat', PC.icePat, Object.entries(ICE_PATTERNS).map(([k, v]) => [k, v.label]))}
+        <div class="pcalc-row2">${fld('K', 'iceK', PC.iceK)}${fld('[A]₀', 'iceA0', PC.iceA0)}${ICE_PATTERNS[PC.icePat].b ? fld('[B]₀', 'iceB0', PC.iceB0) : ''}${fld('[C]₀', 'iceC0', PC.iceC0)}${ICE_PATTERNS[PC.icePat].d ? fld('[D]₀', 'iceD0', PC.iceD0) : ''}</div>
+      </div>
+      ${ice ? heroHTML('x (exact ICE)', `${fmtPlain(ice.x, 4)} M`, fmtExpr(ice.x)) +
+        kvHTML([
+          ['[A]eq', `${fmtPlain(ice.eq.A, 4)} M`, fmtExpr(ice.eq.A)],
+          ice.eq.B != null ? ['[B]eq', `${fmtPlain(ice.eq.B, 4)} M`, fmtExpr(ice.eq.B)] : null,
+          ['[C]eq', `${fmtPlain(ice.eq.C, 4)} M`, fmtExpr(ice.eq.C)],
+          ice.eq.D != null ? ['[D]eq', `${fmtPlain(ice.eq.D, 4)} M`, fmtExpr(ice.eq.D)] : null
+        ]) : errHTML(en ? 'Check K > 0 and initial concentrations' : 'ពិនិត្យ K > 0 និងកំហាប់ដើម')}
+      ${moreHTML(en, [
+        ice?.smallX != null ? ['x (small-x approx)', fmtPlain(ice.smallX, 4), fmtExpr(ice.smallX)] : null,
+        ice?.Q_ext != null ? ['Q (ext.)', fmtPlain(ice.Q_ext, 4), fmtExpr(ice.Q_ext)] : null,
+        tk ? ['K₂ transform', `${fmtPlain(tk.K2, 4)} (${tk.dir})`, fmtExpr(tk.K2)] : null
+      ], `<div class="pcalc-row2 mt-2">${fld('K₁', 'eqK', PC.eqK)}${fld('Scale n', 'eqScale', PC.eqScale)}${sel('Reverse?', 'eqRev', PC.eqRev ? '1' : '0', [['0', 'No'], ['1', 'Yes (1/K)']])}</div>`)}`;
   }
 
-  // ---- TAB 4: MATH ----
-  function renderMathTab(en) {
-    const subs = [['cpx', en ? 'Complex ℂ' : 'កុំផ្លិច ℂ'], ['calc', en ? 'Limit / Deriv' : 'លីមីត / ដេរីវេ'], ['vec', en ? '3D Vector' : 'វ៉ិចទ័រ 3D']];
-    let inner = '';
-    if (PC.maSub === 'cpx') {
+  function renderMathTool(tool, en) {
+    if (tool === 'cpx') {
       const cx = calcComplex({ a: parseNum(PC.cxA), b: parseNum(PC.cxB), c: parseNum(PC.cxC), d: parseNum(PC.cxD), n: parseNum(PC.cxN, 2), rotDeg: parseNum(PC.cxRot, 0) });
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('z₁ Re (a)', 'cxA', PC.cxA)}${fld('z₁ Im (b)', 'cxB', PC.cxB)}${fld('z₂ Re (c)', 'cxC', PC.cxC)}${fld('z₂ Im (d)', 'cxD', PC.cxD)}</div>
+          <div class="pcalc-row2">${fld('n (power/roots)', 'cxN', PC.cxN)}${fld('rot θ (°)', 'cxRot', PC.cxRot)}</div>
+        </div>
+        ${heroHTML(`Polar (${cx.quad})`, `${fmtPlain(cx.r, 4)} cis(${fmtPlain(cx.argDeg, 3)}°)`, fmtExpr(cx.r), `|z₁| = ${fmtPlain(cx.r, 4)} · arg = ${fmtPlain(cx.argRad, 4)} rad`) +
+          kvHTML([
+            ['z₁ + z₂', fmtCpx(cx.add.re, cx.add.im), ''],
+            ['z₁ · z₂', fmtCpx(cx.mul.re, cx.mul.im), ''],
+            ['z₁ ÷ z₂', cx.div ? fmtCpx(cx.div.re, cx.div.im) : '—', ''],
+            [`z₁^${cx.pow.n}`, fmtCpx(cx.pow.re, cx.pow.im, 4), '']
+          ]) +
+          moreHTML(en, [
+            ['z₁ − z₂', fmtCpx(cx.sub.re, cx.sub.im), ''],
+            ['Conjugate z̄₁', fmtCpx(cx.conj.re, cx.conj.im), ''],
+            ['Algebraic √z₁', `±(${fmtCpx(cx.sqrt.re, cx.sqrt.im, 4)})`, ''],
+            [`Rotate ${PC.cxRot}°`, fmtCpx(cx.rot.re, cx.rot.im, 4), ''],
+            [`${cx.roots.length}-th roots`, cx.roots.slice(0, 4).map(r => fmtCpx(r.re, r.im, 3)).join(', ') + (cx.roots.length > 4 ? '…' : ''), '']
+          ])}`;
+    }
+    if (tool === 'quad') {
       const pi = powI(parseNum(PC.cxPowI, 0));
       const qd = solveQuad(parseNum(PC.qA), parseNum(PC.qB), parseNum(PC.qC));
-      inner = `
-        <div class="pcalc-card">
-          ${secHd('z₁ = a+bi, z₂ = c+di', 'De Moivre · Roots · Rotation')}
-          <div class="pcalc-grid4">${fld('a', 'cxA', PC.cxA)}${fld('b', 'cxB', PC.cxB)}${fld('c', 'cxC', PC.cxC)}${fld('d', 'cxD', PC.cxD)}</div>
-          <div class="pcalc-row2">${fld('n (power/roots)', 'cxN', PC.cxN)}${fld('rot θ (°)', 'cxRot', PC.cxRot)}</div>
-          <div class="pcalc-resgrid">
-            ${rcard('|z₁| · arg (deg / rad)', `${fmtPlain(cx.r, 4)} · ${fmtPlain(cx.argDeg, 4)}° (${fmtPlain(cx.argRad, 4)})`, fmtExpr(cx.r), 'pcalc-hi-card')}
-            ${rcard(`Polar (${cx.quad})`, `${fmtPlain(cx.r, 4)} cis(${fmtPlain(cx.argDeg, 3)}°)`, '')}
-            ${rcard('z₁ + z₂', fmtCpx(cx.add.re, cx.add.im), '')}
-            ${rcard('z₁ − z₂', fmtCpx(cx.sub.re, cx.sub.im), '')}
-            ${rcard('z₁ · z₂', fmtCpx(cx.mul.re, cx.mul.im), '')}
-            ${rcard('z₁ ÷ z₂', cx.div ? fmtCpx(cx.div.re, cx.div.im) : '—', '')}
-            ${rcard('z̄₁ / √z₁', `${fmtCpx(cx.conj.re, cx.conj.im)} | ±(${fmtCpx(cx.sqrt.re, cx.sqrt.im, 4)})`, '')}
-            ${rcard(`z₁^${cx.pow.n}`, fmtCpx(cx.pow.re, cx.pow.im, 4), '')}
-            ${rcard(`Rot ${PC.cxRot}°`, fmtCpx(cx.rot.re, cx.rot.im, 4), '')}
-            ${rcard(`${cx.roots.length}-th roots`, cx.roots.slice(0, 4).map(r => fmtCpx(r.re, r.im, 3)).join(', ') + (cx.roots.length > 4 ? '…' : ''), '')}
-          </div>
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('a', 'qA', PC.qA)}${fld('b', 'qB', PC.qB)}${fld('c', 'qC', PC.qC)}${fld('iⁿ exponent n', 'cxPowI', PC.cxPowI)}</div>
         </div>
-        <div class="pcalc-card">
-          ${secHd('iⁿ & ax² + bx + c = 0', en ? 'Complex Δ < 0' : 'សមីការដឺក្រេទី២')}
-          <div class="pcalc-grid4">${fld('iⁿ (n)', 'cxPowI', PC.cxPowI)}${fld('a', 'qA', PC.qA)}${fld('b', 'qB', PC.qB)}${fld('c', 'qC', PC.qC)}</div>
-          <div class="pcalc-resgrid">
-            ${pi ? rcard(`i^${pi.n} = i^(4k+${pi.r})`, pi.val, '') : ''}
-            ${qd ? rcard(`Δ = ${fmtPlain(qd.D, 4)}`, qd.real ? `x₁=${qd.x1}, x₂=${qd.x2}` : `${qd.x1} ; ${qd.x2}`, '', 'pcalc-hi-card') : ''}
-          </div>
-        </div>`;
-    } else if (PC.maSub === 'calc') {
+        ${qd ? heroHTML(`Δ = ${fmtPlain(qd.D, 4)}`, qd.real ? `x₁ = ${qd.x1}, x₂ = ${qd.x2}` : `${qd.x1} ; ${qd.x2}`, '', qd.real ? 'Real roots' : 'Complex conjugate roots') : errHTML('a must not be 0')}
+        ${pi ? kvHTML([[`i^${pi.n} = i^(4k+${pi.r})`, pi.val, '']]) : ''}`;
+    }
+    if (tool === 'lim') {
       const lm = calcLimit(PC.limExpr, PC.limX0);
-      const ivt = calcIVT(PC.limExpr, parseNum(PC.ivtA), parseNum(PC.ivtB), parseNum(PC.ivtK, 0));
-      const dr = calcDeriv(PC.derExpr, parseNum(PC.derX0), parseNum(PC.derSA, -3), parseNum(PC.derSB, 3));
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? 'Limit & Continuity' : 'លីមីត និងភាពជាប់', 'RAD mode')}
-          ${fld('f(x)', 'limExpr', PC.limExpr)}
-          <div class="pcalc-row2">${fld('x → (num, +inf, -inf)', 'limX0', PC.limX0)}</div>
-          ${lm ? `<div class="pcalc-resgrid">
-            ${rcard('Limit L', lm.L !== null ? (typeof lm.L === 'string' ? lm.L : fmtPlain(lm.L, 6)) : (en ? 'DNE (L⁻ ≠ L⁺)' : 'គ្មានលីមីត'), typeof lm.L === 'number' ? fmtExpr(lm.L) : '', 'pcalc-hi-card')}
-            ${lm.x0 != null ? rcard('L⁻ / L⁺', `${fmtPlain(lm.Lm, 5)} / ${fmtPlain(lm.Lp, 5)}`, '') : ''}
-            ${lm.x0 != null ? rcard(en ? 'Continuity' : 'ភាពជាប់', lm.cont ? (en ? '✓ Continuous' : '✓ ជាប់') : (en ? '✗ Discontinuous' : '✗ ដាច់'), '') : ''}
-            ${lm.indForm ? rcard(en ? 'Form hint' : 'ទម្រង់', lm.indForm, '') : ''}
-          </div>` : `<p class="pcalc-err">${en ? 'Invalid expression' : 'កន្សោមមិនត្រឹមត្រូវ'}</p>`}
-          <div class="pcalc-grid3">${fld('IVT a', 'ivtA', PC.ivtA)}${fld('IVT b', 'ivtB', PC.ivtB)}${fld('k (f(x)=k)', 'ivtK', PC.ivtK)}</div>
-          ${ivt ? `<div class="pcalc-resgrid">${rcard('f(a) / f(b)', `${fmtPlain(ivt.fa, 4)} / ${fmtPlain(ivt.fb, 4)}`, '')}${rcard('IVT root c', ivt.bracket && ivt.root != null ? fmtPlain(ivt.root, 6) : (en ? 'No sign change' : 'គ្មានប្តូរសញ្ញា'), ivt.root != null ? fmtExpr(ivt.root) : '')}</div>` : ''}
+      return `
+        <div class="pcalc-inputs">
+          ${fld('f(x) — RAD mode', 'limExpr', PC.limExpr)}
+          ${fld('x → (number, +inf, -inf)', 'limX0', PC.limX0)}
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Derivative · Tangent · Extrema' : 'ដេរីវេ · បន្ទាត់ប៉ះ · បរមា', 'RAD mode')}
-          ${fld('f(x)', 'derExpr', PC.derExpr)}
-          <div class="pcalc-grid3">${fld('x₀', 'derX0', PC.derX0)}${fld('scan a', 'derSA', PC.derSA)}${fld('scan b', 'derSB', PC.derSB)}</div>
-          ${dr ? `<div class="pcalc-resgrid">
-            ${rcard("f'(x₀)", dr.diff ? fmtPlain(dr.d1, 5) : (en ? `Non-diff (${fmtPlain(dr.dL, 3)} / ${fmtPlain(dr.dR, 3)})` : 'គ្មានដេរីវេ'), dr.diff ? fmtExpr(dr.d1) : '', 'pcalc-hi-card')}
-            ${rcard("f(x₀) / f''(x₀)", `${fmtPlain(dr.y0, 4)} / ${fmtPlain(dr.d2, 4)}`, '')}
-            ${rcard('Tangent (T)', dr.tangent, '')}
-            ${rcard('Normal (N)', dr.normal, '')}
-          </div>
-          ${dr.extrema.length ? `<div class="pcalc-note"><b>${en ? 'Extrema' : 'បរមា'}:</b> ${dr.extrema.map(e => `${e.kind}(${fmtPlain(e.x, 3)}, ${fmtPlain(e.y, 3)})`).join(' · ')}</div>` : ''}` : ''}
-        </div>`;
-    } else {
+        ${lm ? heroHTML('Limit L', lm.L !== null ? (typeof lm.L === 'string' ? lm.L : fmtPlain(lm.L, 6)) : (en ? 'DNE (L⁻ ≠ L⁺)' : 'គ្មានលីមីត'), typeof lm.L === 'number' ? fmtExpr(lm.L) : '', lm.indForm ? `Form: ${lm.indForm}` : '') +
+          kvHTML([
+            lm.x0 != null ? ['L⁻ / L⁺', `${fmtPlain(lm.Lm, 5)} / ${fmtPlain(lm.Lp, 5)}`, ''] : null,
+            lm.x0 != null ? [en ? 'Continuity' : 'ភាពជាប់', lm.cont ? (en ? '✓ Continuous' : '✓ ជាប់') : (en ? '✗ Discontinuous' : '✗ ដាច់'), ''] : null
+          ]) : errHTML(en ? 'Invalid expression' : 'កន្សោមមិនត្រឹមត្រូវ')}`;
+    }
+    if (tool === 'ivt') {
+      const ivt = calcIVT(PC.limExpr, parseNum(PC.ivtA), parseNum(PC.ivtB), parseNum(PC.ivtK, 0));
+      return `
+        <div class="pcalc-inputs">
+          ${fld('f(x)', 'limExpr', PC.limExpr)}
+          <div class="pcalc-row2">${fld('a', 'ivtA', PC.ivtA)}${fld('b', 'ivtB', PC.ivtB)}</div>
+          ${fld('k (solve f(x) = k)', 'ivtK', PC.ivtK)}
+        </div>
+        ${ivt ? heroHTML('IVT Root c', ivt.bracket && ivt.root != null ? fmtPlain(ivt.root, 6) : (en ? 'No sign change' : 'គ្មានប្តូរសញ្ញា'), ivt.root != null ? fmtExpr(ivt.root) : '') +
+          kvHTML([['f(a)', fmtPlain(ivt.fa, 5), ''], ['f(b)', fmtPlain(ivt.fb, 5), '']]) : errHTML(en ? 'Check f(x) and interval [a, b]' : 'ពិនិត្យ f(x) និងចន្លោះ [a, b]')}`;
+    }
+    if (tool === 'deriv') {
+      const dr = calcDeriv(PC.derExpr, parseNum(PC.derX0), parseNum(PC.derSA, -3), parseNum(PC.derSB, 3));
+      return `
+        <div class="pcalc-inputs">
+          ${fld('f(x) — RAD mode', 'derExpr', PC.derExpr)}
+          <div class="pcalc-row2">${fld('x₀', 'derX0', PC.derX0)}${fld('Scan a', 'derSA', PC.derSA)}${fld('Scan b', 'derSB', PC.derSB)}</div>
+        </div>
+        ${dr ? heroHTML("f'(x₀)", dr.diff ? fmtPlain(dr.d1, 5) : (en ? 'Non-diff corner' : 'គ្មានដេរីវេ'), dr.diff ? fmtExpr(dr.d1) : '', `f(x₀) = ${fmtPlain(dr.y0, 4)}`) +
+          kvHTML([
+            ['Tangent (T)', dr.tangent, ''],
+            ['Normal (N)', dr.normal, ''],
+            ["f''(x₀)", fmtPlain(dr.d2, 4), fmtExpr(dr.d2)]
+          ]) +
+          moreHTML(en, dr.extrema.map(e => [`Local ${e.kind}`, `(${fmtPlain(e.x, 3)}, ${fmtPlain(e.y, 3)})`, ''])) : errHTML(en ? 'Invalid expression' : 'កន្សោមមិនត្រឹមត្រូវ')}`;
+    }
+    if (tool === 'vec') {
       const u = [parseNum(PC.vAx, 0), parseNum(PC.vAy, 0), parseNum(PC.vAz, 0)];
       const v = [parseNum(PC.vBx, 0), parseNum(PC.vBy, 0), parseNum(PC.vBz, 0)];
       const w = [parseNum(PC.vCx, 0), parseNum(PC.vCy, 0), parseNum(PC.vCz, 0)];
       const r = calcVec3(u, v, w);
       const fv = a => `(${a.map(x => fmtPlain(x, 4)).join(', ')})`;
-      const p3 = s => String(s).split(/[,;\s]+/).map(parseNum).filter(Number.isFinite);
-      const pp = p3(PC.plP), peq = p3(PC.plEq), spq = p3(PC.sphEq), lp0 = p3(PC.lpP0), lpd = p3(PC.lpD), lppl = p3(PC.lpPl);
-      const dist = pp.length === 3 && peq.length === 4 ? calcPointPlaneDist(pp, peq) : NaN;
-      const sph = spq.length === 4 ? calcSphere(spq[0], spq[1], spq[2], spq[3]) : null;
-      const lpi = lp0.length === 3 && lpd.length === 3 && lppl.length === 4 ? calcLinePlaneIntersect(lp0, lpd, lppl) : null;
-      inner = `
-        <div class="pcalc-card">
-          ${secHd('3D Vectors u, v, w', 'Dot · Cross · Triple')}
-          <div class="pcalc-grid3">${fld('u_x', 'vAx', PC.vAx)}${fld('u_y', 'vAy', PC.vAy)}${fld('u_z', 'vAz', PC.vAz)}${fld('v_x', 'vBx', PC.vBx)}${fld('v_y', 'vBy', PC.vBy)}${fld('v_z', 'vBz', PC.vBz)}${fld('w_x', 'vCx', PC.vCx)}${fld('w_y', 'vCy', PC.vCy)}${fld('w_z', 'vCz', PC.vCz)}</div>
-          <div class="pcalc-resgrid">
-            ${rcard('u × v', fv(r.cross), '', 'pcalc-hi-card')}
-            ${rcard('|u×v| / △Area', `${fmtPlain(r.magCross, 4)} / ${fmtPlain(r.triArea, 4)}`, fmtExpr(r.magCross))}
-            ${rcard('u · v / θ', `${fmtPlain(r.dot, 4)} / ${fmtPlain(r.angleDeg, 4)}°`, fmtExpr(r.dot))}
-            ${rcard('|u| / |v|', `${fmtPlain(r.magU, 4)} / ${fmtPlain(r.magV, 4)}`, fmtExpr(r.magU))}
-            ${rcard('uv = v − u / mid', `${fv(r.subAB)}`, '')}
-            ${rcard('[u,v,w] / V_tetra', `${fmtPlain(r.triple, 4)} / ${fmtPlain(r.volTetra, 4)}`, fmtExpr(r.volTetra))}
-          </div>
-          <div class="pcalc-note">cos(α,β,γ) = ${fv(r.dirCos)} · ${r.collinear ? 'Collinear ✓' : r.ortho ? 'Orthogonal ⊥' : r.coplanar ? 'u,v,w Coplanar' : '3D non-coplanar'}</div>
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-grid3">${fld('u_x', 'vAx', PC.vAx)}${fld('u_y', 'vAy', PC.vAy)}${fld('u_z', 'vAz', PC.vAz)}${fld('v_x', 'vBx', PC.vBx)}${fld('v_y', 'vBy', PC.vBy)}${fld('v_z', 'vBz', PC.vBz)}</div>
         </div>
-        <div class="pcalc-card">
-          ${secHd(en ? 'Plane · Sphere · Intersection' : 'ប្លង់ · ស្វ៊ែរ · ចំណុចប្រសព្វ', 'Comma-separated')}
-          <div class="pcalc-row2">${fld('Point (x,y,z)', 'plP', PC.plP)}${fld('Plane (a,b,c,d)', 'plEq', PC.plEq)}</div>
-          <div class="pcalc-row2">${fld('Sphere (A,B,C,D)', 'sphEq', PC.sphEq)}${fld('Line P₀', 'lpP0', PC.lpP0)}</div>
-          <div class="pcalc-row2">${fld('Line dir d', 'lpD', PC.lpD)}${fld('Plane (a,b,c,d)', 'lpPl', PC.lpPl)}</div>
-          <div class="pcalc-resgrid">
-            ${rcard('d(P, plane)', fmtPlain(dist, 4), fmtExpr(dist))}
-            ${sph ? rcard('Sphere I / R', sph.valid ? `${fv(sph.center)} R=${fmtPlain(sph.R, 4)}` : 'Invalid', sph.valid ? fmtExpr(sph.R) : '') : ''}
-            ${lpi ? rcard('Line ∩ Plane', lpi.state === 'point' ? `t=${fmtPlain(lpi.t, 3)} ${fv(lpi.M)}` : lpi.state, '') : ''}
-          </div>
-        </div>`;
+        ${heroHTML('u × v', fv(r.cross), '', `|u×v| = ${fmtPlain(r.magCross, 4)} · △Area = ${fmtPlain(r.triArea, 4)}`) +
+          kvHTML([
+            ['u · v', fmtPlain(r.dot, 4), fmtExpr(r.dot)],
+            ['Angle θ', `${fmtPlain(r.angleDeg, 4)}°`, fmtExpr(r.angleDeg)],
+            ['|u| / |v|', `${fmtPlain(r.magU, 4)} / ${fmtPlain(r.magV, 4)}`, fmtExpr(r.magU)]
+          ]) +
+          moreHTML(en, [
+            ['uv = v − u', fv(r.subAB), ''],
+            ['cos(α,β,γ)', fv(r.dirCos), ''],
+            ['[u,v,w] / V_tetra', `${fmtPlain(r.triple, 4)} / ${fmtPlain(r.volTetra, 4)}`, fmtExpr(r.volTetra)],
+            ['Relation', r.collinear ? 'Collinear ✓' : r.ortho ? 'Orthogonal ⊥' : r.coplanar ? 'Coplanar' : '3D non-coplanar', '']
+          ], `<div class="pcalc-grid3 mt-2">${fld('w_x', 'vCx', PC.vCx)}${fld('w_y', 'vCy', PC.vCy)}${fld('w_z', 'vCz', PC.vCz)}</div>`)}`;
     }
-    return `<div class="pcalc-panel">${pills('masub', PC.maSub, subs)}${inner}</div>`;
+    // geom
+    const p3 = s => String(s).split(/[,;\s]+/).map(parseNum).filter(Number.isFinite);
+    const pp = p3(PC.plP), peq = p3(PC.plEq), spq = p3(PC.sphEq), lp0 = p3(PC.lpP0), lpd = p3(PC.lpD), lppl = p3(PC.lpPl);
+    const dist = pp.length === 3 && peq.length === 4 ? calcPointPlaneDist(pp, peq) : NaN;
+    const sph = spq.length === 4 ? calcSphere(spq[0], spq[1], spq[2], spq[3]) : null;
+    const lpi = lp0.length === 3 && lpd.length === 3 && lppl.length === 4 ? calcLinePlaneIntersect(lp0, lpd, lppl) : null;
+    const fv = a => `(${a.map(x => fmtPlain(x, 4)).join(', ')})`;
+    return `
+      <div class="pcalc-inputs">
+        <div class="pcalc-row2">${fld('Point (x,y,z)', 'plP', PC.plP)}${fld('Plane (a,b,c,d)', 'plEq', PC.plEq)}</div>
+        ${fld('Sphere (A,B,C,D)', 'sphEq', PC.sphEq)}
+      </div>
+      ${heroHTML('d(P, plane)', fmtPlain(dist, 4), fmtExpr(dist)) +
+        kvHTML([
+          sph ? ['Sphere I / R', sph.valid ? `${fv(sph.center)} · R=${fmtPlain(sph.R, 4)}` : 'Invalid', sph.valid ? fmtExpr(sph.R) : ''] : null,
+          lpi ? ['Line ∩ Plane', lpi.state === 'point' ? `${fv(lpi.M)} (t=${fmtPlain(lpi.t, 3)})` : lpi.state, ''] : null
+        ]) +
+        moreHTML(en, [], `<div class="pcalc-row2 mt-1">${fld('Line P₀', 'lpP0', PC.lpP0)}${fld('Line dir d', 'lpD', PC.lpD)}</div>${fld('Plane (a,b,c,d)', 'lpPl', PC.lpPl)}`)}`;
   }
 
-  // ---- TAB 5: BIOLOGY ----
-  function renderBioTab(en) {
-    const subs = [['dna', en ? 'DNA Math' : 'គណិតវិទ្យា ADN'], ['seq', en ? 'Codon Translator' : 'បកប្រែកូដុង']];
-    let inner = '';
-    if (PC.biSub === 'dna') {
+  function renderBioTool(tool, en) {
+    if (tool === 'dna') {
       const r = calcDNAAdv({ mode: PC.dnaMode, total: parseNum(PC.dnaTotal), sub: PC.dnaSub, subVal: parseNum(PC.dnaSubVal), k: parseNum(PC.dnaK, 1) });
-      inner = `
-        <div class="pcalc-card">
-          ${secHd('DNA / RNA / Replication', '0.34 nm/bp · 3.4 nm/turn')}
-          <div class="pcalc-grid3">
-            ${sel(en ? 'Given' : 'ប្រាប់', 'dnaMode', PC.dnaMode, [['M', 'N (total nt)'], ['bp', 'bp (N/2)'], ['m', 'm (mRNA nt)'], ['L_nm', 'L (nm)'], ['C', 'C (turns)']])}
-            ${fld(en ? 'Value' : 'តម្លៃ', 'dnaTotal', PC.dnaTotal)}
-            ${fld('k (rep. rounds)', 'dnaK', PC.dnaK)}
-          </div>
-          <div class="pcalc-row2">
-            ${sel(en ? 'Base info' : 'បាស', 'dnaSub', PC.dnaSub, [['pctA', '%A = %T'], ['pctG', '%G = %C'], ['A', 'A = T'], ['G', 'G = C']])}
-            ${fld(en ? 'Value (opt.)' : 'តម្លៃ (ស្រេចចិត្ត)', 'dnaSubVal', PC.dnaSubVal)}
-          </div>
-          ${r?.err ? `<p class="pcalc-err">⚠ ${hEsc(r.err)}</p>` : r ? `<div class="pcalc-resgrid">
-            ${rcard('N (total nt)', fmtPlain(r.M, 5), fmtExpr(r.M), 'pcalc-hi-card')}
-            ${rcard('bp = mRNA (N/2)', fmtPlain(r.bp, 5), fmtExpr(r.bp))}
-            ${rcard('L (nm / Å)', `${fmtPlain(r.L_nm, 5)} nm (${fmtPlain(r.L_A, 5)} Å)`, fmtExpr(r.L_nm))}
-            ${rcard('Turns (C = N/20)', fmtPlain(r.turns, 5), fmtExpr(r.turns))}
-            ${r.A != null ? rcard(`A = T (${fmtPlain(r.pA, 3)}%)`, fmtPlain(r.A, 5), fmtExpr(r.A)) + rcard(`G = C (${fmtPlain(r.pG, 3)}%)`, fmtPlain(r.G, 5), fmtExpr(r.G)) + rcard('H-bonds (2A+3G)', fmtPlain(r.H, 5), fmtExpr(r.H)) : ''}
-            ${rcard('AA (synth / mature)', `${r.aaSynth} / ${r.aaMature}`, fmtExpr(r.aaSynth))}
-            ${rcard(`2ᵏ mols / new nt`, `${fmtPlain(r.repMols, 4)} / ${fmtPlain(r.repNewNt, 4)}`, fmtExpr(r.repNewNt))}
-            ${rcard('Eu. rep time (min)', `${fmtPlain(r.euTimeMin, 3)}–${fmtPlain(r.euTimeMax, 3)}`, '')}
-          </div>` : ''}
-          <div class="pcalc-note">Human DNA mass: 2n = 7.3 × 10⁻¹² g, n = 3.65 × 10⁻¹² g · 500–5,000 bp/min (euk.)</div>
-        </div>`;
-    } else {
-      const tr = translateSeq(PC.seqIn, PC.seqType);
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? '64-Codon Translator' : 'បកប្រែ 64 កូដុង', 'Drive Ch.5 PDF p.9')}
-          ${sel(en ? 'Input strand' : 'ខ្សែបញ្ចូល', 'seqType', PC.seqType, [['dna35', "DNA 3'→5' (template)"], ['dna53', "DNA 5'→3' (coding)"], ['mrna', "mRNA 5'→3'"]])}
-          ${fld(en ? 'Sequence (A,T/U,C,G)' : 'លំដាប់បាស (A,T/U,C,G)', 'seqIn', PC.seqIn, { ph: 'TAC GCT TTC ATT' })}
-          ${tr.ok ? `<div class="pcalc-resgrid">
-            ${rcard("DNA 3'→5'", tr.dna35.replace(/(.{3})/g, '$1 ').trim(), '')}
-            ${rcard("DNA 5'→3'", tr.dna53.replace(/(.{3})/g, '$1 ').trim(), '')}
-            ${rcard("mRNA 5'→3'", tr.codons.join(' '), '', 'pcalc-hi-card')}
-            ${rcard('tRNA anticodons', tr.anticodons.join(' '), '')}
-          </div>
-          <div class="pcalc-chain">${tr.aaChain.map(x => `<span class="pcalc-aa${x.aa === 'Stop' ? ' stop' : ''}">${x.aa}${en ? '' : ` (${x.km})`}<small>${x.cod}</small></span>`).join('')}</div>
-          <div class="pcalc-note">
-            AA (synth): <b>${tr.synthCount}</b> · Mature (${tr.startedMet ? 'Met cleaved' : 'no start Met'}): <b>${tr.matureCount}</b> ·
-            Peptide bonds: <b>${tr.peptideBonds}</b> · H₂O lost: <b>${tr.h2oLost}</b>
-            ${tr.remBases ? ` · (${tr.remBases} extra nt ignored)` : ''}
-          </div>` : `<p class="pcalc-err">⚠ ${hEsc(tr.err)}</p>`}
-        </div>`;
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${sel(en ? 'Given' : 'ប្រាប់', 'dnaMode', PC.dnaMode, [['M', 'N (total nt)'], ['bp', 'bp (N/2)'], ['m', 'm (mRNA nt)'], ['L_nm', 'L (nm)'], ['C', 'C (turns)']])}${fld(en ? 'Value' : 'តម្លៃ', 'dnaTotal', PC.dnaTotal)}</div>
+          <div class="pcalc-row2">${sel(en ? 'Base info' : 'បាស', 'dnaSub', PC.dnaSub, [['pctA', '%A = %T'], ['pctG', '%G = %C'], ['A', 'A = T'], ['G', 'G = C']])}${fld(en ? 'Value (opt.)' : 'តម្លៃ', 'dnaSubVal', PC.dnaSubVal)}</div>
+        </div>
+        ${r?.err ? errHTML(r.err) : r ? heroHTML('L (DNA Length)', `${fmtPlain(r.L_nm, 5)} nm`, fmtExpr(r.L_nm), `${fmtPlain(r.L_A, 5)} Å · ${fmtPlain(r.turns, 4)} turns`) +
+          kvHTML([
+            ['N / bp', `${fmtPlain(r.M, 5)} / ${fmtPlain(r.bp, 5)}`, fmtExpr(r.M)],
+            r.A != null ? [`A = T (${fmtPlain(r.pA, 3)}%)`, fmtPlain(r.A, 5), fmtExpr(r.A)] : null,
+            r.G != null ? [`G = C (${fmtPlain(r.pG, 3)}%)`, fmtPlain(r.G, 5), fmtExpr(r.G)] : null,
+            r.H != null ? ['H-bonds (2A+3G)', fmtPlain(r.H, 5), fmtExpr(r.H)] : null
+          ]) +
+          moreHTML(en, [
+            ['mRNA (m = N/2)', fmtPlain(r.m, 5), fmtExpr(r.m)],
+            ['AA (synth / mature)', `${r.aaSynth} / ${r.aaMature}`, fmtExpr(r.aaSynth)],
+            [`2ᵏ mols (k=${r.repK})`, fmtPlain(r.repMols, 4), fmtExpr(r.repMols)],
+            ['New nt N(2ᵏ−1)', fmtPlain(r.repNewNt, 4), fmtExpr(r.repNewNt)],
+            ['Eu. rep time', `${fmtPlain(r.euTimeMin, 3)}–${fmtPlain(r.euTimeMax, 3)} min`, ''],
+            ['Human 2n / n', '7.3×10⁻¹² / 3.65×10⁻¹² g', '']
+          ], `<div class="mt-2">${fld('Replication rounds k', 'dnaK', PC.dnaK)}</div>`) : ''}`;
     }
-    return `<div class="pcalc-panel">${pills('bisub', PC.biSub, subs)}${inner}</div>`;
+    // codon
+    const tr = translateSeq(PC.seqIn, PC.seqType);
+    return `
+      <div class="pcalc-inputs">
+        ${sel(en ? 'Input strand' : 'ខ្សែបញ្ចូល', 'seqType', PC.seqType, [['dna35', "DNA 3'→5' (template)"], ['dna53', "DNA 5'→3' (coding)"], ['mrna', "mRNA 5'→3'"]])}
+        ${fld(en ? 'Sequence (A, T/U, C, G)' : 'លំដាប់បាស (A, T/U, C, G)', 'seqIn', PC.seqIn, { ph: 'TAC GCT TTC ATT' })}
+      </div>
+      ${tr.ok ? `<div class="pcalc-chain">${tr.aaChain.map(x => `<span class="pcalc-aa${x.aa === 'Stop' ? ' stop' : ''}">${hEsc(x.aa)}${en ? '' : ` (${hEsc(x.km)})`}<small>${hEsc(x.cod)}</small></span>`).join('')}</div>` +
+        kvHTML([
+          ["mRNA 5'→3'", tr.codons.join(' '), ''],
+          ['tRNA anticodons', tr.anticodons.join(' '), ''],
+          ['AA (synth / mature)', `${tr.synthCount} / ${tr.matureCount}`, '']
+        ]) +
+        moreHTML(en, [
+          ["DNA 3'→5'", tr.dna35.replace(/(.{3})/g, '$1 ').trim(), ''],
+          ["DNA 5'→3'", tr.dna53.replace(/(.{3})/g, '$1 ').trim(), ''],
+          ['Peptide bonds / H₂O', `${tr.peptideBonds} / ${tr.h2oLost}`, '']
+        ]) : errHTML(tr.err)}`;
   }
 
-  // ---- TAB 6: EARTH & SPACE ----
-  function renderEarthTab(en) {
-    const subs = [['calc', en ? 'Space Calc' : 'គណនាតារា'], ['ref', en ? 'Ref Sheets' : 'តារាងយោង']];
-    let inner = '';
-    if (PC.eaSub === 'calc') {
+  function renderEarthTool(tool, en) {
+    if (tool === 'solar') {
       const sa = calcSolarAltitude(parseNum(PC.solLat), parseNum(PC.solSub));
-      const infR = calcInferiorDist(parseNum(PC.infA));
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('φ (°N+ / °S−)', 'solLat', PC.solLat)}${sel(en ? 'Date' : 'កាលបរិច្ឆេទ', 'solSub', PC.solSub, [['0', 'Mar 21 / Sep 23 (0°)'], ['23.5', 'Jun 21 (+23.5°)'], ['-23.5', 'Dec 21 (−23.5°)']])}</div>
+          <div class="pcalc-pills">${[['11.5', 'Phnom Penh'], ['0', 'Equator'], ['41', 'NYC']].map(([v, l]) => `<button type="button" class="pcalc-pill" data-latp="${v}">${l}</button>`).join('')}</div>
+        </div>
+        ${sa ? heroHTML('Noon Altitude h', `${fmtPlain(sa.h, 4)}°`, fmtExpr(sa.h), `Δφ = ${fmtPlain(sa.dPhi, 4)}°`) : ''}`;
+    }
+    if (tool === 'kepler') {
       const kp = calcKepler(PC.kepSolve, parseNum(PC.kepVal));
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${sel(en ? 'Solve' : 'រក', 'kepSolve', PC.kepSolve, [['P', 'P (yr) from a'], ['a', 'a (AU) from P']])}${fld(PC.kepSolve === 'P' ? 'a (AU)' : 'P (yr)', 'kepVal', PC.kepVal)}</div>
+        </div>
+        ${kp ? heroHTML(PC.kepSolve === 'P' ? 'Orbital Period P' : 'Distance a', `${fmtPlain(PC.kepSolve === 'P' ? kp.P : kp.a, 4)} ${PC.kepSolve === 'P' ? 'yr' : 'AU'}`, fmtExpr(PC.kepSolve === 'P' ? kp.P : kp.a), 'P² = a³') : errHTML('Enter positive value')}`;
+    }
+    if (tool === 'infer') {
+      const r = calcInferiorDist(parseNum(PC.infA));
+      return `
+        <div class="pcalc-inputs">${fld('Max elongation A (°) · Venus ≈ 46°', 'infA', PC.infA)}</div>
+        ${heroHTML('r = 1 AU × sin(A)', `${fmtPlain(r, 4)} AU`, fmtExpr(r))}`;
+    }
+    if (tool === 'grav') {
       const gr = calcGravity({ m1: parseNum(PC.grM1), m2: parseNum(PC.grM2, 1), D: parseNum(PC.grD) });
       const mcE = calcMassEnergy(parseNum(PC.mcM));
+      return `
+        <div class="pcalc-inputs">
+          <div class="pcalc-row2">${fld('M / m₁ (kg)', 'grM1', PC.grM1)}${fld('R / D (m)', 'grD', PC.grD)}${fld('m₂ (kg)', 'grM2', PC.grM2)}${fld('m (kg, E=mc²)', 'mcM', PC.mcM)}</div>
+        </div>
+        ${gr ? heroHTML('g = GM / D²', `${fmtPlain(gr.g, 4)} m/s²`, fmtExpr(gr.g), `G = 6.67×10⁻¹¹`) +
+          kvHTML([
+            ['Force F', `${fmtPlain(gr.F, 4)} N`, fmtExpr(gr.F)],
+            ['E = mc²', `${fmtPlain(mcE, 4)} J`, fmtExpr(mcE)]
+          ]) : errHTML('Enter valid positive D')}`;
+    }
+    if (tool === 'astro') {
       const ad = convAstroDist(parseNum(PC.asVal), PC.asUnit);
-      inner = `
-        <div class="pcalc-card">
-          ${secHd(en ? 'Noon Solar Altitude' : 'កម្ពស់ព្រះអាទិត្យថ្ងៃត្រង់', 'h = 90° − |φ − φ_sub|')}
-          <div class="pcalc-row2">${fld('φ (°N+/°S−)', 'solLat', PC.solLat)}${sel(en ? 'Date' : 'កាលបរិច្ឆេទ', 'solSub', PC.solSub, [['0', 'Mar 21 / Sep 23 (0°)'], ['23.5', 'Jun 21 (+23.5°)'], ['-23.5', 'Dec 21 (−23.5°)']])}</div>
-          <div class="pcalc-pills">${[['11.5', 'Phnom Penh'], ['0', 'Equator'], ['41', 'NYC']].map(([v, l]) => `<button type="button" class="pcalc-pill" data-latp="${v}">${l}</button>`).join('')}</div>
-          ${sa ? `<div class="pcalc-resgrid">${rcard('h (altitude)', `${fmtPlain(sa.h, 4)}°`, fmtExpr(sa.h), 'pcalc-hi-card')}${rcard('Δφ', `${fmtPlain(sa.dPhi, 4)}°`, fmtExpr(sa.dPhi))}</div>` : ''}
+      return `
+        <div class="pcalc-inputs">
+          ${combo(en ? 'Distance' : 'ចម្ងាយ', 'asVal', PC.asVal, 'asUnit', PC.asUnit, [['light-min', 'light-min'], ['AU', 'AU'], ['km', 'km']])}
         </div>
-        <div class="pcalc-card">
-          ${secHd('Kepler 3rd Law & Inferior Planet', 'P² = a³ · r = sin(A)')}
-          <div class="pcalc-grid3">${sel(en ? 'Solve' : 'រក', 'kepSolve', PC.kepSolve, [['P', 'P (yr) from a'], ['a', 'a (AU) from P']])}${fld(PC.kepSolve === 'P' ? 'a (AU)' : 'P (yr)', 'kepVal', PC.kepVal)}${fld('Max elong A (°)', 'infA', PC.infA)}</div>
-          <div class="pcalc-resgrid">
-            ${kp ? rcard(PC.kepSolve === 'P' ? 'P (yr)' : 'a (AU)', fmtPlain(PC.kepSolve === 'P' ? kp.P : kp.a, 4), fmtExpr(PC.kepSolve === 'P' ? kp.P : kp.a), 'pcalc-hi-card') : ''}
-            ${rcard('r = 1 AU × sin(A)', `${fmtPlain(infR, 4)} AU`, fmtExpr(infR))}
-          </div>
-        </div>
-        <div class="pcalc-card">
-          ${secHd('Gravitation · E=mc² · Light-min', 'G=6.67×10⁻¹¹ · c=3×10⁸')}
-          <div class="pcalc-grid3">${fld('M / m₁ (kg)', 'grM1', PC.grM1)}${fld('m₂ (kg)', 'grM2', PC.grM2)}${fld('R / D (m)', 'grD', PC.grD)}</div>
-          ${gr ? `<div class="pcalc-resgrid">${rcard('g = GM/D² (m/s²)', fmtPlain(gr.g, 4), fmtExpr(gr.g), 'pcalc-hi-card')}${rcard('F (N)', fmtPlain(gr.F, 4), fmtExpr(gr.F))}</div>` : ''}
-          <div class="pcalc-grid3">${fld('m (kg, E=mc²)', 'mcM', PC.mcM)}${fld(en ? 'Distance' : 'ចម្ងាយ', 'asVal', PC.asVal)}${sel('Unit', 'asUnit', PC.asUnit, [['light-min', 'light-min'], ['AU', 'AU'], ['km', 'km']])}</div>
-          <div class="pcalc-resgrid">
-            ${rcard('E = mc² (J)', fmtPlain(mcE, 4), fmtExpr(mcE))}
-            ${ad ? rcard('AU / light-min / km', `${fmtPlain(ad.au, 4)} AU · ${fmtPlain(ad.lm, 4)} lm · ${fmtPlain(ad.km, 3)} km`, fmtExpr(ad.au)) : ''}
-          </div>
-        </div>`;
-    } else {
-      const mA = Number(PC.mohsA) || 7, mB = Number(PC.mohsB) || 6;
-      const cmp = mA > mB ? (en ? `✓ #${mA} scratches #${mB}` : `✓ #${mA} កោស #${mB} បាន`) : mA < mB ? (en ? `✗ #${mA} cannot scratch #${mB}` : `✗ #${mA} កោស #${mB} មិនបាន`) : (en ? '= Same hardness' : '= រឹងស្មើគ្នា');
-      inner = `
-        <details class="pcalc-card" open>
-          <summary class="pcalc-sum">${en ? 'Mohs Hardness 1–10 & Comparator' : 'មាត្រដ្ឋានភាពរឹង Mohs 1–10'}</summary>
-          <div class="pcalc-row2 mt-1.5">
-            ${sel('Mineral A', 'mohsA', PC.mohsA, MOHS_SCALE.map(m => [m[0], `${m[0]} ${en ? m[1] : m[2]}`]))}
-            ${sel('Mineral B', 'mohsB', PC.mohsB, MOHS_SCALE.map(m => [m[0], `${m[0]} ${en ? m[1] : m[2]}`]))}
-          </div>
+        ${ad ? heroHTML('Astronomical Unit', `${fmtPlain(ad.au, 4)} AU`, fmtExpr(ad.au), '1 AU = 8.3 light-min = 150×10⁶ km') +
+          kvHTML([
+            ['Light-minutes', `${fmtPlain(ad.lm, 4)} lm`, fmtExpr(ad.lm)],
+            ['Kilometers', `${fmtPlain(ad.km, 4)} km`, fmtExpr(ad.km)]
+          ]) : ''}`;
+    }
+    // ref tables
+    const mA = Number(PC.mohsA) || 7, mB = Number(PC.mohsB) || 6;
+    const cmp = mA > mB ? (en ? `✓ #${mA} scratches #${mB}` : `✓ #${mA} កោស #${mB} បាន`) : mA < mB ? (en ? `✗ #${mA} cannot scratch #${mB}` : `✗ #${mA} កោស #${mB} មិនបាន`) : (en ? '= Same hardness' : '= រឹងស្មើគ្នា');
+    return `
+      <details class="pcalc-more" open>
+        <summary>${en ? 'Mohs Hardness 1–10' : 'មាត្រដ្ឋានភាពរឹង Mohs 1–10'}</summary>
+        <div class="pcalc-more-body">
+          <div class="pcalc-row2">${sel('A', 'mohsA', PC.mohsA, MOHS_SCALE.map(m => [m[0], `${m[0]} ${en ? m[1] : m[2]}`]))}${sel('B', 'mohsB', PC.mohsB, MOHS_SCALE.map(m => [m[0], `${m[0]} ${en ? m[1] : m[2]}`]))}</div>
           <div class="pcalc-note text-center font-bold">${cmp}</div>
           <div class="pcalc-tblwrap"><table class="pcalc-tbl"><thead><tr><th>#</th><th>${en ? 'Mineral' : 'រ៉ែ'}</th><th>${en ? 'Test' : 'សាកល្បង'}</th></tr></thead><tbody>
             ${MOHS_SCALE.map(([n, mn, mk, te, tk]) => `<tr><td>${n}</td><td>${en ? mn : mk}</td><td>${en ? te : tk}</td></tr>`).join('')}
           </tbody></table></div>
-        </details>
-        <details class="pcalc-card">
-          <summary class="pcalc-sum">${en ? 'Solar System + Moon Table' : 'តារាងប្រព័ន្ធព្រះអាទិត្យ & ព្រះច័ន្ទ'}</summary>
+        </div>
+      </details>
+      <details class="pcalc-more">
+        <summary>${en ? 'Solar System + Moon Table' : 'តារាងប្រព័ន្ធព្រះអាទិត្យ & ព្រះច័ន្ទ'}</summary>
+        <div class="pcalc-more-body">
           <div class="pcalc-tblwrap"><table class="pcalc-tbl"><thead><tr><th>${en ? 'Body' : 'ភព'}</th><th>Light</th><th>Rot.</th><th>Rev.</th><th>km</th><th>g/cm³</th><th>°C</th><th>g%</th></tr></thead><tbody>
             ${SOLAR_SYSTEM.map(r => `<tr><td><b>${en ? r[0] : r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td></tr>`).join('')}
           </tbody></table></div>
-          <p class="text-[10.5px] text-slate-400 mt-1">*Neptune light-time = 4.2 hr (corrects textbook p.90 typo 42 hr).</p>
-        </details>
-        <details class="pcalc-card">
-          <summary class="pcalc-sum">${en ? 'Metamorphic T/Depth & Soil Sizes' : 'សីតុណ្ហភាព/ជម្រៅរ៉ែ & ទំហំគ្រាប់ដី'}</summary>
+          <p class="text-[10.5px] text-slate-400 mt-1">*Neptune light-time = 4.2 hr (corrects p.90 typo 42 hr).</p>
+        </div>
+      </details>
+      <details class="pcalc-more">
+        <summary>${en ? 'Metamorphic & Soil Sizes' : 'រ៉ែសីតុណ្ហភាព/ជម្រៅ & គ្រាប់ដី'}</summary>
+        <div class="pcalc-more-body">
           <div class="pcalc-tblwrap"><table class="pcalc-tbl"><thead><tr><th>${en ? 'Index' : 'រ៉ែ'}</th><th>T</th><th>${en ? 'Depth' : 'ជម្រៅ'}</th></tr></thead><tbody>
             ${META_INDEX.map(([ne, nk, t, d]) => `<tr><td><b>${en ? ne : nk}</b></td><td>${t}</td><td>${d}</td></tr>`).join('')}
           </tbody></table></div>
           <div class="pcalc-tblwrap mt-1.5"><table class="pcalc-tbl"><thead><tr><th>${en ? 'Soil' : 'ដី'}</th><th>${en ? 'Size' : 'ទំហំ'}</th><th>${en ? 'Feel' : 'លក្ខណៈ'}</th></tr></thead><tbody>
             ${SOIL_SIZES.map(([ne, nk, sz, fl]) => `<tr><td><b>${en ? ne : nk}</b></td><td>${sz}</td><td>${fl}</td></tr>`).join('')}
           </tbody></table></div>
-        </details>`;
-    }
-    return `<div class="pcalc-panel">${pills('easub', PC.eaSub, subs)}${inner}</div>`;
+        </div>
+      </details>`;
   }
 
-  // ---- TAB 7: CONSTANTS ----
+  function renderSolveTab(en) {
+    const subj = PC.subj || 'phys';
+    const tools = TOOLS[subj] || TOOLS.phys;
+    const curTool = tools.some(t => t[0] === PC.tool[subj]) ? PC.tool[subj] : tools[0][0];
+    PC.tool[subj] = curTool;
+    let body = '';
+    if (subj === 'phys') body = renderPhysTool(curTool, en);
+    else if (subj === 'chem') body = renderChemTool(curTool, en);
+    else if (subj === 'math') body = renderMathTool(curTool, en);
+    else if (subj === 'bio') body = renderBioTool(curTool, en);
+    else body = renderEarthTool(curTool, en);
+    return `
+      <div class="pcalc-panel">
+        <div class="pcalc-subjbar">${SUBJECTS.map(([k, le, lk]) => `<button type="button" class="pcalc-spill${subj === k ? ' on' : ''}" data-subj="${k}">${en ? le : lk}</button>`).join('')}</div>
+        <select class="pcalc-tool-sel" id="pcalc-tool-sel" aria-label="${en ? 'Choose tool' : 'ជ្រើសរូបមន្ត'}">${tools.map(([k, le, lk]) => `<option value="${k}"${curTool === k ? ' selected' : ''}>${hEsc(en ? le : lk)}</option>`).join('')}</select>
+        ${body}
+      </div>`;
+  }
+
+  // ---- TAB 3: CONSTANTS (Clean single-column hairline list) ----
   function renderConstTab(en) {
     const cats = [['all', en ? 'All' : 'ទាំងអស់'], ['phys', en ? 'Phys' : 'រូប'], ['chem', en ? 'Chem' : 'គីមី'], ['bio', en ? 'Bio' : 'ជីវ'], ['earth', en ? 'Earth' : 'ផែនដី']];
     const q = PC.cSearch.trim().toLowerCase();
     const list = CONSTS.filter(c => (PC.cCat === 'all' || c[6] === PC.cCat) && (!q || `${c[0]} ${c[1]} ${c[3]} ${c[4]} ${c[5]}`.toLowerCase().includes(q)));
     return `<div class="pcalc-panel">
-      ${pills('cc', PC.cCat, cats)}
-      <input type="search" id="pcalc-csearch" class="pcalc-inp text-xs" value="${hEsc(PC.cSearch)}" placeholder="${en ? 'Search constant (R, Kw, G, AU…)' : 'ស្វែងរកថេរ (R, Kw, G, AU…)'}">
-      <div class="pcalc-cgrid">
-        ${list.map(([sym, disp, expr, unit, ne, nk]) => `<button type="button" class="pcalc-ccard" data-cv="${hEsc(expr)}" data-cl="${hEsc(`${sym} = ${disp}${unit ? ' ' + unit : ''}`)}">
-          <div class="pcalc-ccard-top"><span class="pcalc-ccard-sym">${hEsc(sym)}</span><span class="pcalc-ccard-val">${hEsc(disp)}</span></div>
-          <span class="pcalc-ccard-nm">${hEsc(en ? ne : nk)}${unit ? ` · ${hEsc(unit)}` : ''}</span>
-        </button>`).join('') || `<p class="pcalc-err col-span-2">${en ? 'No match' : 'រកមិនឃើញ'}</p>`}
+      ${pills('cc', PC.cCat, cats, 'pcalc-pills-eq')}
+      <input type="search" id="pcalc-csearch" class="pcalc-inp" value="${hEsc(PC.cSearch)}" placeholder="${en ? 'Search constant (R, Kw, G, AU…)' : 'ស្វែងរកថេរ (R, Kw, G, AU…)'}">
+      <div class="pcalc-clist">
+        ${list.map(([sym, disp, expr, unit, ne, nk]) => `<button type="button" class="pcalc-crow" data-cv="${hEsc(expr)}" data-cl="${hEsc(`${sym} = ${disp}${unit ? ' ' + unit : ''}`)}">
+          <div class="pcalc-crow-l">
+            <span class="pcalc-crow-sym">${hEsc(sym)}</span>
+            <span class="pcalc-crow-nm">${hEsc(en ? ne : nk)}</span>
+          </div>
+          <div class="pcalc-crow-r">
+            <span class="pcalc-crow-val">${sciHTML(disp)}</span>
+            ${unit ? `<span class="pcalc-crow-u">${hEsc(unit)}</span>` : ''}
+          </div>
+        </button>`).join('') || `<p class="pcalc-err">${en ? 'No match' : 'រកមិនឃើញ'}</p>`}
       </div>
-      <p class="text-[10.5px] text-slate-400 text-center">${en ? 'Tap any constant to insert into Calc · * = standard est.' : 'ចុចលើថេរណាមួយ ដើម្បីបញ្ចូលទៅ Calc · * = តម្លៃប៉ាន់ស្មាន'}</p>
+      <p class="pcalc-foot">${en ? 'Tap any row to insert into Calc · * = standard est.' : 'ចុចលើជួរណាមួយ ដើម្បីបញ្ចូលទៅ Calc · * = ប៉ាន់ស្មាន'}</p>
     </div>`;
   }
 
-  // ---- TAB 8: UNITS ----
+  // ---- TAB 4: UNITS (Clean stacked converter) ----
   function renderUnitTab(en) {
     const c = UCATS[PC.uCat] || UCATS.temp;
     const uk = Object.keys(c.u);
@@ -1906,28 +2089,35 @@
     const outStr = fmtPlain(out, 6), outEx = fmtExpr(out, 6);
     return `<div class="pcalc-panel">
       ${pills('uc', PC.uCat, Object.entries(UCATS).map(([k, v]) => [k, en ? v.en : v.km]))}
-      <div class="pcalc-actrow">
-        <select id="pcalc-uf" class="pcalc-inp flex-1 text-xs">${uk.map(k => `<option value="${hEsc(k)}"${PC.uFrom === k ? ' selected' : ''}>${hEsc(c.u[k][0])}</option>`).join('')}</select>
-        <button type="button" id="pcalc-uswap" class="ib shrink-0" aria-label="${en ? 'Swap' : 'ប្តូរ'}"><i class="fa-solid fa-right-left text-xs"></i></button>
-        <select id="pcalc-ut" class="pcalc-inp flex-1 text-xs">${uk.map(k => `<option value="${hEsc(k)}"${PC.uTo === k ? ' selected' : ''}>${hEsc(c.u[k][0])}</option>`).join('')}</select>
+      <div class="pcalc-uwrap">
+        <div class="pcalc-ubox">
+          <span class="pcalc-ubox-lbl">${en ? 'From' : 'ពី'}</span>
+          <div class="pcalc-ubox-row">
+            <input id="pcalc-uv" type="text" inputmode="decimal" class="pcalc-uval" value="${hEsc(PC.uVal)}" placeholder="0">
+            <select id="pcalc-uf" class="pcalc-usel">${uk.map(k => `<option value="${hEsc(k)}"${PC.uFrom === k ? ' selected' : ''}>${hEsc(c.u[k][0])}</option>`).join('')}</select>
+          </div>
+        </div>
+        <button type="button" id="pcalc-uswap" class="pcalc-uswap" aria-label="${en ? 'Swap units' : 'ប្តូរខ្នាត'}"><i class="fa-solid fa-up-down"></i></button>
+        <div class="pcalc-ubox pcalc-ubox-out">
+          <span class="pcalc-ubox-lbl">${en ? 'To' : 'ទៅ'}</span>
+          <div class="pcalc-ubox-row">
+            <button type="button" id="pcalc-uout" class="pcalc-ures" data-cv="${hEsc(outEx)}" data-cl="${hEsc(`${PC.uVal} ${PC.uFrom} = ${outStr} ${PC.uTo}`)}">${sciHTML(outStr)}</button>
+            <select id="pcalc-ut" class="pcalc-usel">${uk.map(k => `<option value="${hEsc(k)}"${PC.uTo === k ? ' selected' : ''}>${hEsc(c.u[k][0])}</option>`).join('')}</select>
+          </div>
+        </div>
       </div>
-      <input id="pcalc-uv" type="text" inputmode="decimal" class="pcalc-inp font-mono text-base" value="${hEsc(PC.uVal)}" placeholder="0">
-      <button type="button" id="pcalc-uout" class="pcalc-rcard text-center" data-cv="${hEsc(outEx)}" data-cl="${hEsc(`${PC.uVal} ${PC.uFrom} = ${outStr} ${PC.uTo}`)}">
-        <small>${hEsc(PC.uFrom)} → ${hEsc(PC.uTo)} (${en ? 'tap to use in Calc' : 'ចុចដើម្បីប្រើក្នុង Calc'})</small>
-        <b class="text-base text-sky-400">${hEsc(outStr)}</b>
-      </button>
-      <p class="text-[10.5px] text-slate-400 text-center">T = t + 273 · 1 atm = 1.013 × 10⁵ Pa = 760 mmHg = 76 cmHg · 1 cal = 4.2 J · 1 hp = 750 W</p>
+      <p class="pcalc-foot">T = t + 273 · 1 atm = <span class="pcalc-num">1.013×10<sup>5</sup></span> Pa = 760 mmHg · 1 cal = 4.2 J · 1 hp = 750 W</p>
     </div>`;
   }
 
   // ---- Calc Evaluation / Preview / History ----
   function paintPrev(d) {
     const pv = d.querySelector('#pcalc-prev'), ml = d.querySelector('#pcalc-ans');
-    if (ml) ml.textContent = (PC.mem ? `M=${fmtDisp(PC.mem, 'NORM')}  ` : '') + (PC.ans ? `Ans=${fmtDisp(PC.ans, PC.fmtMode)}` : '');
+    if (ml) ml.innerHTML = (PC.mem ? `M=${sciHTML(fmtDisp(PC.mem, 'NORM'))}  ` : '') + (PC.ans ? `Ans=${sciHTML(fmtDisp(PC.ans, PC.fmtMode))}` : '');
     if (!pv) return;
-    if (PC.justEq || !PC.expr) { pv.textContent = ''; return; }
+    if (PC.justEq || !PC.expr) { pv.innerHTML = ''; return; }
     const r = pcalcEval(PC.expr, PC.deg, PC.ans, PC.mem);
-    pv.textContent = r.ok && !r.empty ? `= ${fmtDisp(r.val, PC.fmtMode)}` : '';
+    pv.innerHTML = r.ok && !r.empty ? `= ${sciHTML(fmtDisp(r.val, PC.fmtMode))}` : '';
   }
 
   function commit(d) {
@@ -1953,37 +2143,30 @@
     renderDlg(ensureDlg());
   }
 
-  // ---- Main Render & Event Wiring (preserves focus/caret on typing!) ----
+  // ---- Main Render & Event Wiring ----
   function renderDlg(d, restoreFocus = null) {
     const en = isEn();
     let body = '';
     if (PC.tab === 'calc') body = renderCalcTab(en);
-    else if (PC.tab === 'phys') body = renderPhysTab(en);
-    else if (PC.tab === 'chem') body = renderChemTab(en);
-    else if (PC.tab === 'math') body = renderMathTab(en);
-    else if (PC.tab === 'bio') body = renderBioTab(en);
-    else if (PC.tab === 'earth') body = renderEarthTab(en);
+    else if (PC.tab === 'solve') body = renderSolveTab(en);
     else if (PC.tab === 'const') body = renderConstTab(en);
     else if (PC.tab === 'units') body = renderUnitTab(en);
 
     d.innerHTML = `
+      <div class="pcalc-handle" aria-hidden="true"></div>
       <div class="pcalc-hd">
         <div class="flex items-center gap-2 min-w-0">
           ${HEADER_SVG}
-          <h1 id="ngs-calc-title" class="font-extrabold text-sm leading-tight truncate">${en ? 'STEM Scientific Calculator' : 'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}</h1>
+          <h1 id="ngs-calc-title" class="font-extrabold text-sm leading-tight truncate">${en ? 'Scientific Calculator' : 'ម៉ាស៊ីនគិតលេខវិទ្យាសាស្ត្រ'}</h1>
         </div>
         <form method="dialog"><button type="submit" class="ib" aria-label="${en ? 'Close' : 'បិទ'}"><i class="fa-solid fa-xmark text-sm"></i></button></form>
       </div>
       <div class="pcalc-tabs" role="tablist" aria-label="${en ? 'Calculator modes' : 'ផ្នែកម៉ាស៊ីនគិតលេខ'}">
-        ${TABS.map(([k, ic, le, lk]) => `<button type="button" role="tab" id="ptab-${k}" aria-selected="${PC.tab === k}" tabindex="${PC.tab === k ? 0 : -1}" class="pcalc-tab" data-ptab="${k}"><i class="fa-solid ${ic} mr-1" aria-hidden="true"></i>${en ? le : lk}</button>`).join('')}
+        ${TABS.map(([k, ic, le, lk]) => `<button type="button" role="tab" id="ptab-${k}" aria-selected="${PC.tab === k}" tabindex="${PC.tab === k ? 0 : -1}" class="pcalc-tab" data-ptab="${k}"><i class="fa-solid ${ic}" aria-hidden="true"></i><span>${en ? le : lk}</span></button>`).join('')}
       </div>
-      <div class="pcalc-body" role="tabpanel" aria-labelledby="ptab-${PC.tab}">${body}</div>`;
+      <div class="pcalc-body" data-panel="${PC.tab}" role="tabpanel" aria-labelledby="ptab-${PC.tab}">${body}</div>`;
 
     const tabList = d.querySelector('.pcalc-tabs');
-    const activeTab = d.querySelector(`[data-ptab="${PC.tab}"]`);
-    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
-      try { activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
-    }
     if (tabList) {
       tabList.onkeydown = e => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -2003,7 +2186,6 @@
     d.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { PC.tab = b.dataset.ptab; renderDlg(d); });
     d.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { if (b.dataset.cv && b.dataset.cv !== '—') insertToExpr(b.dataset.cv, b.dataset.cl); });
 
-    // Generic bound inputs & selects across solver tabs
     d.querySelectorAll('[data-k]').forEach(el => {
       const key = el.dataset.k;
       const isSel = el.tagName === 'SELECT';
@@ -2017,16 +2199,11 @@
       else el.oninput = apply;
     });
 
-    // Sub-tab pill handlers
-    const bindPill = (attr, key) => d.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { PC[key] = b.dataset[attr]; renderDlg(d); });
-    bindPill('phsub', 'phSub');
-    bindPill('chsub', 'chSub');
-    bindPill('masub', 'maSub');
-    bindPill('bisub', 'biSub');
-    bindPill('easub', 'eaSub');
-    bindPill('kwk', 'phKwKey');
-    bindPill('phm', 'phMode');
-    bindPill('cc', 'cCat');
+    d.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { PC.subj = b.dataset.subj; renderDlg(d); });
+    const toolSel = d.querySelector('#pcalc-tool-sel');
+    if (toolSel) toolSel.onchange = () => { PC.tool[PC.subj] = toolSel.value; renderDlg(d); };
+    d.querySelectorAll('[data-kwk]').forEach(b => b.onclick = () => { PC.phKwKey = b.dataset.kwk; renderDlg(d); });
+    d.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => { PC.cCat = b.dataset.cc; renderDlg(d); });
     d.querySelectorAll('[data-latp]').forEach(b => b.onclick = () => { PC.solLat = b.dataset.latp; renderDlg(d); });
 
     if (PC.tab === 'calc') {
@@ -2066,7 +2243,6 @@
         if (k === '=') { commit(d); return; }
         if (k === 'inv') { PC.expr = PC.expr ? `1/(${PC.expr})` : '1/('; PC.justEq = false; inp.value = PC.expr; paintPrev(d); return; }
         if (k === 'ncr') { PC.expr = PC.expr ? `C(${PC.expr},` : 'C('; PC.justEq = false; inp.value = PC.expr; paintPrev(d); return; }
-        // Keep Unicode minus (−) chaining properly after "="
         const isOp = /^[+\-−×÷^!%,]$/.test(k) || k === '^2' || k === '^3' || k === '×10^(';
         if (PC.justEq && !isOp && k !== '(' && k !== ')') PC.expr = '';
         PC.justEq = false;
@@ -2086,8 +2262,7 @@
         const num = parseNum(PC.uVal), val = Number.isFinite(num) ? convVal(PC.uCat, num, PC.uFrom, PC.uTo) : NaN;
         const s = fmtPlain(val, 6);
         o.dataset.cv = fmtExpr(val, 6); o.dataset.cl = `${PC.uVal} ${PC.uFrom} = ${s} ${PC.uTo}`;
-        const b = o.querySelector('b'), sm = o.querySelector('small');
-        if (b) b.textContent = s; if (sm) sm.textContent = `${PC.uFrom} → ${PC.uTo} (${en ? 'tap to use in Calc' : 'ចុចដើម្បីប្រើក្នុង Calc'})`;
+        o.innerHTML = sciHTML(s);
       };
       if (uf) uf.onchange = () => { PC.uFrom = uf.value; updU(); };
       if (ut) ut.onchange = () => { PC.uTo = ut.value; updU(); };
@@ -2107,9 +2282,10 @@
     const valid = ['phys', 'chem', 'math', 'bio', 'earth'];
     const hint = typeof ctx === 'string' && valid.includes(ctx) ? ctx : '';
     if (hint) {
-      PC.tab = hint;
+      PC.tab = 'solve';
+      PC.subj = hint;
       if (['phys', 'chem', 'bio', 'earth'].includes(hint)) PC.cCat = hint;
-    } else if (!PC.tab) {
+    } else if (!PC.tab || !TABS.some(t => t[0] === PC.tab)) {
       PC.tab = 'calc';
     }
     const d = ensureDlg();
