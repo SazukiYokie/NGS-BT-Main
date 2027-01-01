@@ -4,7 +4,7 @@
 //  - third-party libraries, styles and fonts (Tailwind, Font Awesome, KaTeX, Firebase modules, Google Fonts…): kept in a
 //    separate cache so the whole app can start with NO internet;
 //  - Firebase / Firestore / Auth / AI API calls are never touched (the Firestore SDK has its own offline cache).
-const CACHE_NAME = 'ngs-hub-v182';
+const CACHE_NAME = 'ngs-hub-v183';
 const LIBS = 'ngs-libs-v1';
 const ASSETS = [
   './',
@@ -125,7 +125,8 @@ async function shellFetch(req) {
     return res;
   });
   if (!cached) return net;
-  return Promise.race([net, new Promise(r => setTimeout(() => r(cached), 4000))]).catch(() => cached);
+  let tid = 0;
+  return Promise.race([net.finally(() => clearTimeout(tid)), new Promise(r => { tid = setTimeout(() => r(cached), 4000); })]).catch(() => cached);
 }
 
 // Network-first for split app CSS/JS assets so updates always match index.html; falls back to cached copy (ignoring ?v=...) offline, never index.html.
@@ -137,7 +138,8 @@ async function assetNetFirst(req) {
     return res;
   });
   if (!cached) return net;
-  return Promise.race([net, new Promise(r => setTimeout(() => r(cached), 4000))]).catch(() => cached);
+  let tid = 0;
+  return Promise.race([net.finally(() => clearTimeout(tid)), new Promise(r => { tid = setTimeout(() => r(cached), 4000); })]).catch(() => cached);
 }
 
 async function saveShareInbox(payload) {

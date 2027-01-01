@@ -710,6 +710,7 @@ function burstConfetti(){
 }
 
 // ---------- APP BOOTSTRAPPER (runs after all split JS files are loaded) ----------
+let _AUTH_GEN=0,_MIG_TIMERS=[];
 window.__startNGSApp=()=>{
   try{
     const sp=new URLSearchParams(location.search);
@@ -719,9 +720,18 @@ window.__startNGSApp=()=>{
     }
   }catch(e){}
   onAuthStateChanged(auth,async u=>{
+    const gen=++_AUTH_GEN;
+    _MIG_TIMERS.forEach(clearTimeout);_MIG_TIMERS=[];
     U=u;
     if(!u){
-      D={};chat={};MY={};BADK.clear();AIQ=null;NOTES=null;NOTES_CLS='';PR_PROG={};PR_MULTI=null;PR_CLOUD_TS=0;Object.keys(AITH).forEach(k=>delete AITH[k]);Object.keys(SHC).forEach(k=>delete SHC[k]);Object.keys(VSHC).forEach(k=>delete VSHC[k]);HSC.ts=0;if(TM){clearInterval(TM.iv);TM=null}
+      if(typeof AC!=='undefined')AC={k:null,s:0};
+      if(typeof _pubTs!=='undefined'){_pubTs=0;_pubPts=null;_pubP=null}
+      if(typeof _prSyncP!=='undefined')_prSyncP=null;
+      if(typeof _prWriteT!=='undefined')Object.keys(_prWriteT).forEach(k=>{clearTimeout(_prWriteT[k]);delete _prWriteT[k]});
+      if(typeof _seenSetCache!=='undefined')_seenSetCache={};
+      if(typeof _noticeP!=='undefined')_noticeP=null;
+      if(typeof _noticeSeenT!=='undefined'&&_noticeSeenT){clearTimeout(_noticeSeenT);_noticeSeenT=0}
+      D={};chat={};MY={};BADK.clear();AIQ=null;NOTES=null;NOTES_CLS='';NOTESTS=0;PR_PROG={};PR_MULTI=null;PR_CLOUD_TS=0;Object.keys(AITH).forEach(k=>delete AITH[k]);Object.keys(SHC).forEach(k=>delete SHC[k]);Object.keys(VSHC).forEach(k=>delete VSHC[k]);HSC.ts=0;if(TM){clearInterval(TM.iv);TM=null}
       if(WANT_PR||$('#gqv')){
         WANT_PR=false;
         if(!$('#gqv'))openPracticeHub();
@@ -738,20 +748,22 @@ window.__startNGSApp=()=>{
         streak(),
         myLoad()
       ]);
+      if(gen!==_AUTH_GEN||!U||U.uid!==u.uid)return;
       subSnap.forEach(d=>{
         D[d.id]={...sd(d.id),...d.data()};
         D[d.id].files=(D[d.id].files||[]).map(f=>f.tag=='សៀវភៅគោល'?{...f,tag:'មេរៀន'}:f);
-        if(hwArch(D[d.id]))setTimeout(()=>save(d.id),3000);
+        if(hwArch(D[d.id])){const sid=d.id;_MIG_TIMERS.push(setTimeout(()=>{if(U?.uid===u.uid)save(sid)},3000))}
         if(D[d.id].cards?.length){
           let ch=0;
           D[d.id].cards=D[d.id].cards.map(c=>{const f=unang(c.f),b=unang(c.b);if(f===c.f&&b===c.b)return c;ch++;return{...c,f,b}});
-          if(ch)setTimeout(()=>save(d.id),2500);
+          if(ch){const sid=d.id;_MIG_TIMERS.push(setTimeout(()=>{if(U?.uid===u.uid)save(sid)},2500))}
         }
       });
       streakN=stN;
-    }catch(e){toast('មិនអាចផ្ទុកទិន្នន័យ៖ '+(e.code||''))}
+    }catch(e){if(gen!==_AUTH_GEN)return;toast('មិនអាចផ្ទុកទិន្នន័យ៖ '+(e.code||''))}
+    if(gen!==_AUTH_GEN||!U||U.uid!==u.uid)return;
     prCloudSync(true).catch(()=>{});
-    applyClass();pbtn();syncPub();
+    applyClass();pbtn();syncPub(true);
     if(ME.profile?.lang&&!lsGet('ngslang'))lsSet('ngslang',ME.profile.lang);
     updLngBtn();
     if(ME.profile?.name&&CLS())go('dash');

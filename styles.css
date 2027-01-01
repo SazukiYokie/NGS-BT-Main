@@ -337,7 +337,7 @@ html.light #qzp .qq{background:#fff;border-color:rgba(15,23,42,.085);box-shadow:
 #qzp .qo.ok{background:rgba(16,185,129,.16)!important;border-color:#10b981!important;animation:okSubtle .42s var(--ease)}#qzp .qo.ok .ql{background:#10b981;color:#fff}
 #qzp .qo.bad{background:rgba(239,68,68,.14)!important;border-color:#ef4444!important;animation:badNudge .26s var(--ease)}#qzp .qo.bad .ql{background:#ef4444;color:#fff}
 #qzp .qres{margin:auto;width:100%}
-.qzf{flex:none;display:flex;flex-direction:column;gap:.5rem;padding:.75rem .9rem max(.8rem,env(safe-area-inset-bottom));background:rgba(11,16,28,.96);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.09);box-shadow:0 -8px 24px rgba(0,0,0,.3)}.qzf:empty{display:none}
+.qzf{flex:none;display:flex;flex-direction:column;gap:.5rem;padding:.75rem .9rem max(.8rem,env(safe-area-inset-bottom));background:rgba(11,16,28,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-top:1px solid rgba(255,255,255,.09);box-shadow:0 -8px 24px rgba(0,0,0,.3)}.qzf:empty{display:none}
 .qzf .qfb{max-height:36vh;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:viewIn .2s var(--ease) both}
 .qzf .qnx{padding-top:.85rem;padding-bottom:.85rem;font-size:1rem}
 html.light .qzf{background:rgba(255,255,255,.97);border-top-color:rgba(15,23,42,.08);box-shadow:0 -6px 20px rgba(15,23,42,.06)}
@@ -439,7 +439,7 @@ html.light .fvzl{color:#1d4ed8;background:#f1f5f9;border-color:rgba(15,23,42,.1)
 #wsv .wr{display:flex;flex-wrap:wrap;gap:.5rem}#wsv .wc{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
 
 /* Top Bar for Overlays */
-.wtop{display:flex;align-items:center;gap:.5rem;padding:.58rem .78rem;padding-top:max(.58rem,env(safe-area-inset-top));background:rgba(11,16,28,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
+.wtop{display:flex;align-items:center;gap:.5rem;padding:.58rem .78rem;padding-top:max(.58rem,env(safe-area-inset-top));background:rgba(11,16,28,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.08)}
 html.light .wtop{background:rgba(255,255,255,.94);border-color:rgba(15,23,42,.08);box-shadow:0 2px 10px -4px rgba(15,23,42,.06)}
 .wbar{height:3px;background:rgba(148,163,184,.16)}.wbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#10b981,#3b82f6,#6366f1);background-size:200% 100%;animation:barSheen 3s linear infinite;transition:width .34s var(--ease)}
 .wib{width:2.45rem;height:2.45rem;flex:none;border-radius:.78rem;display:inline-flex;align-items:center;justify-content:center;background:rgba(30,41,59,.72);border:1px solid rgba(255,255,255,.1);color:#e2e8f0;transition:transform .14s var(--ease),background-color .16s ease}
@@ -562,7 +562,7 @@ html.light .htxt{color:#334155;border-color:rgba(180,83,9,.22)}
 #jobdock{position:fixed;right:.85rem;bottom:1.1rem;width:22.5rem;max-width:calc(100vw - 1.5rem);z-index:85;display:flex;flex-direction:column;gap:.55rem;pointer-events:none}
 @media(max-width:767px){#jobdock{left:.75rem;right:.75rem;width:auto;max-width:none;bottom:calc(4.55rem + env(safe-area-inset-bottom))}}
 #jobdock>*{pointer-events:auto}
-.jcard{padding:.85rem .95rem;border-radius:1.05rem;border:1px solid rgba(59,130,246,.26);background:rgba(13,18,30,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 14px 32px -10px rgba(0,0,0,.55);animation:popIn .22s var(--ease) both}
+.jcard{padding:.85rem .95rem;border-radius:1.05rem;border:1px solid rgba(59,130,246,.26);background:rgba(13,18,30,.96);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 14px 32px -10px rgba(0,0,0,.55);animation:popIn .22s var(--ease) both}
 html.light .jcard{background:#fff;border-color:rgba(37,99,235,.2);box-shadow:0 12px 28px -10px rgba(15,23,42,.16)}
 .jcard.done{border-color:rgba(16,185,129,.45)}
 html.light .jcard.done{border-color:rgba(5,150,105,.38)}
@@ -571,7 +571,7 @@ html.light .jcard.done{border-color:rgba(5,150,105,.38)}
 .jbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#38bdf8,#6366f1,#38bdf8,#2563eb);background-size:200% 100%;animation:barSheen 2.4s linear infinite;transition:width .5s var(--ease)}
 .jcard.done .jbar i{background:#10b981;animation:none}
 .jcard.err .jbar i{background:#f59e0b;animation:none}
-.jpill{align-self:flex-end;display:inline-flex;align-items:center;gap:.5rem;padding:.48rem .88rem;border-radius:999px;font-size:.79rem;font-weight:700;background:rgba(13,18,30,.96);border:1px solid rgba(59,130,246,.38);color:#f1f5f9;box-shadow:0 10px 24px -8px rgba(0,0,0,.5);backdrop-filter:blur(16px);animation:popIn .2s var(--ease) both;transition:transform .14s var(--ease)}
+.jpill{align-self:flex-end;display:inline-flex;align-items:center;gap:.5rem;padding:.48rem .88rem;border-radius:999px;font-size:.79rem;font-weight:700;background:rgba(13,18,30,.96);border:1px solid rgba(59,130,246,.38);color:#f1f5f9;box-shadow:0 10px 24px -8px rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:popIn .2s var(--ease) both;transition:transform .14s var(--ease)}
 .jpill:active{transform:scale(.96)}
 .jpill.done{border-color:#10b981;color:#6ee7b7}
 html.light .jpill{background:#fff;color:#0f172a;border-color:rgba(37,99,235,.28);box-shadow:0 8px 22px -8px rgba(15,23,42,.15)}
@@ -972,11 +972,11 @@ dialog.ai-sheet-dlg[open]:not([data-closing]){opacity:1}
   @starting-style{dialog.ai-sheet-dlg[open]:not([data-closing]){transform:translateY(14px) scale(.96)}}
 }
 dialog.ai-sheet-dlg:modal{overscroll-behavior:contain}
-dialog.ai-sheet-dlg::backdrop{background-color:transparent;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);overflow:hidden;overscroll-behavior:contain;transition-property:background-color,backdrop-filter,display,overlay;transition-duration:.24s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
-dialog.ai-sheet-dlg[open]:not([data-closing])::backdrop{background-color:rgba(2,6,23,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+dialog.ai-sheet-dlg::backdrop{background-color:transparent;overflow:hidden;overscroll-behavior:contain;transition-property:background-color,display,overlay;transition-duration:.22s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
+dialog.ai-sheet-dlg[open]:not([data-closing])::backdrop{background-color:rgba(2,6,23,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 html.light dialog.ai-sheet-dlg[open]:not([data-closing])::backdrop{background-color:rgba(15,23,42,.36)}
 @starting-style{
-  dialog.ai-sheet-dlg[open]:not([data-closing])::backdrop{background-color:transparent;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px)}
+  dialog.ai-sheet-dlg[open]:not([data-closing])::backdrop{background-color:transparent}
 }
 @media(prefers-reduced-motion:reduce){
   dialog.ai-sheet-dlg,dialog.ai-sheet-dlg::backdrop{transition-duration:.1s}
@@ -1402,14 +1402,14 @@ html.light .pcalc-aa.stop{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
 
 dialog.ny-dlg{padding:0;border:0;background:transparent;color:var(--text);width:min(92vw,24.5rem);max-width:calc(100vw - 1.5rem);max-height:calc(100dvh - 2rem);overflow:visible;margin:auto;opacity:0;transition-property:opacity,display,overlay;transition-duration:.28s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
 dialog.ny-dlg:modal{overscroll-behavior:contain}
-dialog.ny-dlg::backdrop{overflow:hidden;overscroll-behavior:contain;background-color:rgba(6,8,20,0);backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition-property:background-color,backdrop-filter,display,overlay;transition-duration:.28s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
+dialog.ny-dlg::backdrop{overflow:hidden;overscroll-behavior:contain;background-color:rgba(6,8,20,0);transition-property:background-color,display,overlay;transition-duration:.24s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
 dialog.ny-dlg[open]:where(:not([data-closing])){opacity:1}
 @starting-style{
   dialog.ny-dlg[open]:where(:not([data-closing])){opacity:0}
 }
-dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(6,8,20,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(6,8,20,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 @starting-style{
-  dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(6,8,20,0);backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px)}
+  dialog.ny-dlg[open]:where(:not([data-closing]))::backdrop{background-color:rgba(6,8,20,0)}
 }
 
 .ny-fx{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:1}

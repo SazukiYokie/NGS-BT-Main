@@ -2250,11 +2250,22 @@ A.coach=async(_,b)=>{
 
 // ---------- CLASS ----------
 // The class list shows only students whose class matches yours. `status` already existed in the Firestore rules, so it now holds the normalised class.
-async function syncPub(){
+let _pubP=null,_pubTs=0,_pubPts=null;
+async function syncPub(force=false){
+  if(!U)return;
   const cls=CLS();if(!cls)return;
-  const r=doc(db,'publicProfiles',U.uid);let prev=0;try{prev=(await getDoc(r)).data()?.points||0}catch(e){}
-  const tot=S.reduce((t,x)=>t+allMin(x[0]),0),qa=S.map(x=>avgQ(x[0])).filter(x=>x!=null),pts=prev?Math.max(prev,Math.min(tot,prev+100)):tot;
-  await setDoc(r,{displayName:(ME.profile?.name||(U.email||'សិស្ស').split('@')[0]).slice(0,30),photoURL:ME.profile?.avatar||'',status:cls,studyStreak:streakN,avgBand:qa.length?Math.round(qa.reduce((a,b)=>a+b,0)/qa.length):0,points:pts,updatedAt:Date.now()}).catch(()=>{});
+  if(!force&&_pubP)return _pubP;
+  if(!force&&Date.now()-_pubTs<60000)return;
+  const p=(async()=>{
+    const r=doc(db,'publicProfiles',U.uid);
+    let prev=_pubPts;
+    if(prev==null){try{prev=(await getDoc(r)).data()?.points||0}catch(e){prev=0}}
+    const tot=S.reduce((t,x)=>t+allMin(x[0]),0),qa=S.map(x=>avgQ(x[0])).filter(x=>x!=null),pts=prev?Math.max(prev,Math.min(tot,prev+100)):tot;
+    _pubPts=pts;_pubTs=Date.now();
+    await setDoc(r,{displayName:(ME.profile?.name||(U.email||'សិស្ស').split('@')[0]).slice(0,30),photoURL:ME.profile?.avatar||'',status:cls,studyStreak:streakN,avgBand:qa.length?Math.round(qa.reduce((a,b)=>a+b,0)/qa.length):0,points:pts,updatedAt:Date.now()}).catch(()=>{});
+  })().finally(()=>{if(_pubP===p)_pubP=null});
+  _pubP=p;
+  return p;
 }
 async function friends(){
   $('#ttl').textContent='ថ្នាក់រៀន';
@@ -2778,7 +2789,7 @@ A.psave=async()=>{
     return toast(e.code=='permission-denied'?'🔒 ថ្នាក់រៀនត្រូវបានចាក់សោ — សូមទាក់ទង Admin ដើម្បីប្តូរថ្នាក់':'រក្សាទុកមិនបាន៖ '+e.code);
   }
   Object.keys(SHC).forEach(x=>delete SHC[x]);Object.keys(VSHC).forEach(x=>delete VSHC[x]);HSC.ts=0;NOTES=null;NOTES_CLS='';
-  syncPub();pbtn();if(view=='profile')profile();
+  syncPub(true);pbtn();if(view=='profile')profile();
   toast('បានរក្សាទុកការកំណត់ ✓');
 };
 A.preset=async()=>{try{await fp(auth,U.email);toast('បានផ្ញើអ៊ីមែលកំណត់ពាក្យសម្ងាត់ថ្មី។')}catch(e){toast('មិនអាចផ្ញើអ៊ីមែលបានទេ')}};

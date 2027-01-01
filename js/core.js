@@ -23,11 +23,21 @@ const SLOWMS=8000,SLOW={};
 const fsRead=(live,cache)=>{
   if(OFFLINE())return cache();
   const p=live();
-  return Promise.race([p,new Promise(r=>setTimeout(()=>r(SLOW),SLOWMS))]).then(r=>r!==SLOW?r:cache().then(c=>((c.exists?c.exists():!c.empty)?c:p),()=>p));
+  let tid=0;
+  return Promise.race([p.finally(()=>clearTimeout(tid)),new Promise(r=>{tid=setTimeout(()=>r(SLOW),SLOWMS)})]).then(r=>r!==SLOW?r:cache().then(c=>((c.exists?c.exists():!c.empty)?c:p),()=>p));
 };
 const getDoc=r=>fsRead(()=>fsGetDoc(r),()=>getDocFromCache(r));
 const getDocs=q=>fsRead(()=>fsGetDocs(q),()=>getDocsFromCache(q));
-const setDoc=(...a)=>{const p=fsSetDoc(...a);return OFFLINE()?(p.catch(()=>{}),Promise.resolve()):Promise.race([p,new Promise(r=>setTimeout(r,3000))])};
+const setDoc=(...a)=>{
+  const p=fsSetDoc(...a);
+  if(OFFLINE()){p.catch(()=>{});return Promise.resolve()}
+  let tid=0,done=false;
+  p.then(()=>{done=true;clearTimeout(tid)},()=>{done=true;clearTimeout(tid)});
+  return Promise.race([
+    p,
+    new Promise(r=>{tid=setTimeout(()=>{if(!done)p.catch(()=>{});r()},3000)})
+  ]);
+};
 const lsGet=(k,d='')=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
 const _libP={};
@@ -82,7 +92,7 @@ const prIdxDocId=()=>'practiceIndex';
 const sd=k=>D[k]||(D[k]={notes:'',hw:[],files:[],scores:[],lang:'km'});
 const hwArch=d=>{const l=d.hw||[];if(!l.some(h=>h.done))return false;d.hwOld=[...(d.hwOld||[]),...l.filter(h=>h.done).map(h=>{const r={...h};delete r.done;return r})];d.hw=l.filter(h=>!h.done);return true}; // the 'finished' state was removed: tasks finished earlier are kept here, out of sight
 const sanitizeMistPairs=d=>{if(d&&Array.isArray(d.mist))d.mist.forEach(m=>{if(m?.z?.ty=='match'&&Array.isArray(m.z.pairs)&&m.z.pairs.some(Array.isArray))m.z={...m.z,pairs:m.z.pairs.map(p=>Array.isArray(p)?{l:p[0],r:p[1]}:p)}});return d};
-const save=k=>setDoc(doc(db,'users',U.uid,'subjects',k),sanitizeMistPairs(sd(k))).catch(e=>toast('រក្សាទុកមិនបាន៖ '+e.code));
+const save=k=>!U?Promise.resolve():setDoc(doc(db,'users',U.uid,'subjects',k),sanitizeMistPairs(sd(k))).catch(e=>toast('រក្សាទុកមិនបាន៖ '+(e?.code||'')));
 // Some models copy the template of the prompt and answer "<front: …>" / "<back: …>": strip those brackets and labels. Thai/Lao letters mean the model drifted into the wrong language.
 const unang=x=>{let t=String(x??'').trim(),had=false;t=t.replace(/^<\s*(?:front|back|question|option|answer|why|explanation|term)\s*[:：]\s*/i,()=>(had=true,''));t=t.replace(/^<([^<>]*)>$/,'$1');if(had)t=t.replace(/>\s*$/,'');return t.trim()};
 const LANGX=/[\u0400-\u052F\u0590-\u06FF\u0750-\u077F\u08A0-\u08FF\u0900-\u109F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFB50-\uFDFF\uFE70-\uFEFF]/; // Arabic, Hebrew, Cyrillic, Indic, Thai, Lao, Myanmar, Japanese, Chinese, Korean letters
@@ -109,7 +119,11 @@ $('#burger').onclick=()=>side(true);$('#ov').onclick=()=>side(false);
 $('#mprof').onclick=()=>go('profile');
 
 async function streak(){
-  const r=doc(db,'users',U.uid),s=(await getDoc(r)).data()||{},t=today(),y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');
+  if(!U)return 1;
+  const r=doc(db,'users',U.uid);
+  let s={};
+  try{s=(await getDoc(r)).data()||{}}catch(e){s={}}
+  const t=today(),y=new Date(Date.now()-864e5).toLocaleDateString('en-CA');
   if(s.last!==t){s.streak=s.last===y?(s.streak||0)+1:1;s.best=Math.max(s.best||0,s.streak);s.last=t;await setDoc(r,s,{merge:true}).catch(()=>{})}
   ME=s;return s.streak||1;
 }
@@ -240,6 +254,7 @@ async function warmAllTexts(onProg){
   let done=0;
   const workers=Array.from({length:4},async()=>{
     while(todo.length){
+      if(!U)return;
       const [k,id]=todo.shift();
       try{const r=await getDoc(txtRef(k,id));TXT[id]=r.exists()?(r.data().t||''):''}catch(e){TXT[id]=''}
       done++;if(onProg)onProg(done);
@@ -379,11 +394,29 @@ function noticeInner(){
   return `<div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="font-bold text-sm flex items-center gap-1.5"><i class="fa-solid fa-bullhorn text-rose-400 text-xs"></i><span>${en?'Class Notices':'ប្រកាសពីថ្នាក់'}${c?' · '+esc(c):''}</span></h3>${isAdmin()?`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-400/25">Admin</span>`:''}</div>`+(myNotes().length?myNotes().slice(0,5).map(n=>`<div class="py-2 border-b border-slate-700/40 last:border-0"><p class="text-sm whitespace-pre-wrap break-words">${n.ts>seen?`<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 mr-1.5">${en?'New':'ថ្មី'}</span>`:''}${esc(n.t)}</p><div class="flex justify-between mt-1"><span class="text-[11px] text-slate-500 tabular-nums">${esc(n.d||'')}</span>${can?`<button data-a="ndelpub" data-v="${n.id}" class="text-[11px] text-red-400 hover:underline">${en?'Delete':'លុប'}</button>`:''}</div></div>`).join(''):`<p class="text-xs text-slate-400">${en?'No announcements yet':'មិនទាន់មានប្រកាសទេ'}</p>`)+(can?`<div class="flex gap-2 mt-3 items-center"><input id="nti" class="inp flex-1 min-w-0" placeholder="${en?`Write a notice for ${esc(c)}…`:`សរសេរប្រកាសដល់ថ្នាក់ ${esc(c)}…`}"><button data-a="npost" class="btn whitespace-nowrap shrink-0">${en?'Post':'ផ្សាយ'}</button></div>`:'');
 }
 function noticeCard(){return `<div id="ntb" class="glass p-4 hide"></div>`}
+let _noticeP=null,_noticeSeenT=0;
 async function loadNotices(force){
   const c=activeCls();if(!c)return;
-  try{if(force||!NOTES||NOTES_CLS!=c||Date.now()-NOTESTS>120000){const r=await getDoc(doc(db,'config',noticeDocId(c)));NOTES=r.exists()?(r.data().items||[]):[];NOTES_CLS=c;NOTESTS=Date.now()}}catch(e){NOTES=NOTES||[]}
+  if(force||!NOTES||NOTES_CLS!=c||Date.now()-NOTESTS>120000){
+    if(!_noticeP||force){
+      const p=(async()=>{
+        try{
+          const r=await getDoc(doc(db,'config',noticeDocId(c)));
+          if(activeCls()!==c)return;
+          NOTES=r.exists()?(r.data().items||[]):[];NOTES_CLS=c;NOTESTS=Date.now();
+        }catch(e){NOTES=NOTES||[]}
+      })().finally(()=>{if(_noticeP===p)_noticeP=null});
+      _noticeP=p;
+    }
+    await _noticeP;
+  }
+  if(activeCls()!==c)return;
   const b=$('#ntb');if(!b)return;b.classList.toggle('hide',!(myNotes().length||canManageCls(c)));b.innerHTML=noticeInner();
-  if(myNotes().length)setTimeout(()=>lsSet('nseen:'+c,Math.max(...myNotes().map(n=>n.ts||0))),5000);
+  if(_noticeSeenT){clearTimeout(_noticeSeenT);_noticeSeenT=0}
+  if(myNotes().length){
+    const maxTs=Math.max(...myNotes().map(n=>n.ts||0));
+    _noticeSeenT=setTimeout(()=>{if(activeCls()===c)lsSet('nseen:'+c,maxTs)},5000);
+  }
 }
 function weekDots(){
   const b=new Date(),dow=(b.getDay()+6)%7,nm=uiLang()=='en'?['M','T','W','T','F','S','S']:['ច','អ','ព','ព្រ','សុ','ស','អា'];
@@ -965,7 +998,7 @@ function dash(){
       <div class="flex items-center gap-1.5 shrink-0">${typeof nyInWindow==='function'&&nyInWindow()?`<button type="button" data-a="nySurprise" class="ny-reopen no-print" title="${en?'New Year 2027 Surprise':'កាដូឆ្នាំថ្មី ២០២៧'}" aria-label="${en?'Open New Year 2027 Surprise':'បើកកាដូឆ្នាំថ្មី ២០២៧'}">🎁</button>`:''}<span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/12 text-blue-400 border border-blue-400/25 shrink-0">${gradeBadge}</span></div>
     </div>
 
-    <div id="ai-helper-banner">${keyBanner()}</div>${practiceAdminCard()}${noticeCard()}${(setTimeout(()=>{loadNotices();if(canManageAny())loadPrStats()},60),'')}
+    <div id="ai-helper-banner">${keyBanner()}</div>${practiceAdminCard()}${noticeCard()}
 
     <div class="glass p-4 sm:p-5 bg-gradient-to-br from-blue-600/12 via-indigo-600/8 to-transparent">
       <div class="flex items-center gap-3.5">
@@ -1009,6 +1042,8 @@ function dash(){
     </div>
   </div>`;
   animNums($('#main'));
+  clearTimeout(dash._t);
+  dash._t=setTimeout(()=>{if(view=='dash'&&U){loadNotices();if(canManageAny())loadPrStats()}},60);
 }
 A.gos=k=>{if(subj(k))go(k)};
 

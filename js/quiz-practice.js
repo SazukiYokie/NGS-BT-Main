@@ -1683,7 +1683,7 @@ A.cdsh=async g=>{
   if(await shPut('c',view,cur.t,deckItems(view,g),cur)){await save(view);cards();reopenCards()}
 };
 A.cddel=async g=>{const d=sd(view),cur=(d.dn||{})[g];if(!confirm('លុបឈុតប័ណ្ណ «'+(cur?.t||'')+'»?'+(cur?.sh?' (នឹងឈប់ចែករំលែកក្នុងថ្នាក់ដែរ)':'')))return;if(cur?.sh)deleteDoc(doc(db,'sharedSets',cur.sh)).catch(()=>{});d.cards=(d.cards||[]).filter(c=>(c.g||'')!=g);if(d.dn)delete d.dn[g];await save(view);cards();reopenCards()};
-const withTimeout=(p,ms=12000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+const withTimeout=(p,ms=12000)=>{let tid=0;return Promise.race([Promise.resolve(p).finally(()=>clearTimeout(tid)),new Promise((_,no)=>{tid=setTimeout(()=>no(new Error('timeout')),ms)})])};
 // put a set into the class library; true = done (library or file). quiet = a rename of a set that is already shared (no message)
 async function shPut(kd,k,t,items,cur,quiet){
   if(needNet())return false;
@@ -1826,10 +1826,34 @@ const prProgGet=k=>{
   return PR_PROG[k];
 };
 
-const prProgWriteLocal=k=>{
+let _seenSetCache={};
+const prProgWriteLocal=(k,keepCache=false)=>{
   const p=PR_PROG[k];if(!p)return;
+  if(!keepCache)delete _seenSetCache[k];
   try{localStorage.setItem(prLocKey(k),JSON.stringify(p))}catch(e){}
 };
+
+const _prWriteT={};
+const flushPrProgress=onlyK=>{
+  const keys=onlyK?[onlyK]:Object.keys(_prWriteT);
+  keys.forEach(k=>{
+    if(!_prWriteT[k])return;
+    clearTimeout(_prWriteT[k]);delete _prWriteT[k];
+    const p=PR_PROG[k];
+    if(U&&p&&subj(k)){try{fsSetDoc(prDocRef(k),p,{merge:true}).catch(()=>{})}catch(e){}}
+  });
+};
+const prScheduleWrite=k=>{
+  if(!U||!subj(k))return;
+  if(_prWriteT[k])clearTimeout(_prWriteT[k]);
+  _prWriteT[k]=setTimeout(()=>{
+    delete _prWriteT[k];
+    const p=PR_PROG[k];
+    if(U&&p){try{fsSetDoc(prDocRef(k),p,{merge:true}).catch(()=>{})}catch(e){}}
+  },1200);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPrProgress()});
+addEventListener('pagehide',()=>flushPrProgress());
 
 const normMultiItems=arr=>(Array.isArray(arr)?arr:[]).map(x=>{
   if(typeof x=='string'&&x.includes(':'))return x;
@@ -1900,41 +1924,56 @@ const prCloudMergeSubj=(k,cloud)=>{
   prProgWriteLocal(k);
 };
 
+let _prSyncP=null;
 async function prCloudSync(force=false){
   if(!U)return;
-  if(!force&&Date.now()-PR_CLOUD_TS<8000)return;
+  if(_prSyncP)return _prSyncP;
+  if(!force&&Date.now()-PR_CLOUD_TS<60000)return;
+  flushPrProgress();
   PR_CLOUD_TS=Date.now();
-  try{
-    const colRef=collection(db,'users',U.uid,'practice');
-    const snap=OFFLINE()?await getDocsFromCache(colRef):await fsGetDocs(colRef).catch(()=>getDocsFromCache(colRef));
-    const foundSubjs=new Set();
-    snap.forEach(d=>{
-      const id=d.id,data=d.data();
-      if(id==='_multi'){
-        const loc=prMultiLoad();
-        if(data&&Array.isArray(data.items)&&data.items.length){
-          if(!loc||(+data.ts||0)>=(+loc.ts||0)){
-            PR_MULTI={...data,items:normMultiItems(data.items),done:{...(loc?.done||{}),...(data.done||{})}};
-            try{localStorage.setItem(prMultiKey(),JSON.stringify(PR_MULTI))}catch(e){}
+  const uid=U.uid;
+  const p=(async()=>{
+    try{
+      const colRef=collection(db,'users',uid,'practice');
+      const snap=OFFLINE()?await getDocsFromCache(colRef):await fsGetDocs(colRef).catch(()=>getDocsFromCache(colRef));
+      if(!U||U.uid!==uid)return;
+      const foundSubjs=new Set();
+      snap.forEach(d=>{
+        const id=d.id,data=d.data();
+        if(id==='_multi'){
+          const loc=prMultiLoad();
+          if(data&&Array.isArray(data.items)&&data.items.length){
+            if(!loc||(+data.ts||0)>=(+loc.ts||0)){
+              PR_MULTI={...data,items:normMultiItems(data.items),done:{...(loc?.done||{}),...(data.done||{})}};
+              try{localStorage.setItem(prMultiKey(),JSON.stringify(PR_MULTI))}catch(e){}
+            }
+          }else if(!data&&loc&&Date.now()-(+loc.ts||0)>15000){
+            PR_MULTI=null;try{localStorage.removeItem(prMultiKey())}catch(e){}
           }
-        }else if(!data&&loc&&Date.now()-(+loc.ts||0)>15000){
-          PR_MULTI=null;try{localStorage.removeItem(prMultiKey())}catch(e){}
+        }else if(subj(id)){
+          foundSubjs.add(id);
+          prCloudMergeSubj(id,data);
         }
-      }else if(subj(id)){
-        foundSubjs.add(id);
-        prCloudMergeSubj(id,data);
+      });
+      for(const s of S){
+        const k=s[0],p=prProgGet(k);
+        if(!foundSubjs.has(k)&&(p.seen.length||Object.keys(p.sets||{}).length)){
+          fsSetDoc(prDocRef(k),p,{merge:true}).catch(()=>{});
+        }
       }
-    });
-    for(const s of S){
-      const k=s[0],p=prProgGet(k);
-      if(!foundSubjs.has(k)&&(p.seen.length||Object.keys(p.sets||{}).length)){
-        fsSetDoc(prDocRef(k),p,{merge:true}).catch(()=>{});
-      }
-    }
-  }catch(e){}
+    }catch(e){}
+  })().finally(()=>{if(_prSyncP===p)_prSyncP=null});
+  _prSyncP=p;
+  return p;
 }
 
-const seenSetOf=k=>new Set(prProgGet(k).seen||[]);
+const seenSetOf=k=>{
+  const p=prProgGet(k),c=_seenSetCache[k];
+  if(c&&c.arr===p.seen&&c.len===p.seen.length)return c.set;
+  const set=new Set(p.seen||[]);
+  _seenSetCache[k]={arr:p.seen,len:p.seen.length,set};
+  return set;
+};
 
 const prSetStats=(k,setId,qs)=>{
   const p=prProgGet(k),stObj=p.sets?.[setId]||null,doneMap=stObj?.done||{};
@@ -1958,7 +1997,12 @@ const prRecordProgress=(subK,setId,q,ok,isMulti=false,forceUpd=false)=>{
   if(!k||!q)return;
   const h=q._h||qHash(q);if(!h)return;
   const p=prProgGet(k);
-  if(!p.seen.includes(h)){p.seen.push(h);if(p.seen.length>3000)p.seen=p.seen.slice(-3000)}
+  const sset=seenSetOf(k);
+  if(!sset.has(h)){
+    p.seen.push(h);sset.add(h);
+    if(p.seen.length>3000){p.seen=p.seen.slice(-3000);delete _seenSetCache[k]}
+    else if(_seenSetCache[k])_seenSetCache[k].len=p.seen.length;
+  }
   if(setId&&setId!=='multi_test'&&!String(setId).startsWith('mix_')){
     p.sets=p.sets||{};
     const cur=p.sets[setId]||(p.sets[setId]={done:{},ts:0});
@@ -1967,10 +2011,10 @@ const prRecordProgress=(subK,setId,q,ok,isMulti=false,forceUpd=false)=>{
     cur.ts=Date.now();
   }
   p.ts=Date.now();
-  prProgWriteLocal(k);
+  prProgWriteLocal(k,true);
   if(U){
     if(sd(k))sd(k).seenQ=p.seen;
-    try{fsSetDoc(prDocRef(k),p,{merge:true}).catch(()=>{})}catch(e){}
+    prScheduleWrite(k);
   }
   if(isMulti&&PR_MULTI){
     PR_MULTI.done=PR_MULTI.done||{};
@@ -1983,6 +2027,7 @@ const prRecordProgress=(subK,setId,q,ok,isMulti=false,forceUpd=false)=>{
 
 const prResetSetProgress=(k,setId)=>{
   if(!subj(k)||!setId)return;
+  if(_prWriteT[k]){clearTimeout(_prWriteT[k]);delete _prWriteT[k]}
   const p=prProgGet(k);
   p.sets=p.sets||{};
   p.sets[setId]={done:{},resetAt:Date.now(),ts:Date.now()};
@@ -1993,6 +2038,7 @@ const prResetSetProgress=(k,setId)=>{
 
 const prResetSubjProgress=async k=>{
   if(!subj(k))return;
+  if(_prWriteT[k]){clearTimeout(_prWriteT[k]);delete _prWriteT[k]}
   const now=Date.now();
   PR_PROG[k]={seen:[],sets:{},resetAt:now,ts:now};
   prProgWriteLocal(k);
@@ -2047,11 +2093,15 @@ async function computePrIndexFromDb(){
   }catch(e){}
   return {cls:'ALL',bySubj,totalSets,totalItems,totalForms,ts:Date.now()};
 }
+const PRIDX_LS='ngs_pridx_v1';
+const prIdxSaveLocal=idx=>{if(!idx)return;try{localStorage.setItem(PRIDX_LS,JSON.stringify({idx,t:Date.now()}))}catch(e){}};
+const prIdxLoadLocal=()=>{try{const o=JSON.parse(localStorage.getItem(PRIDX_LS)||'null');if(o&&o.idx?.bySubj&&Date.now()-(o.t||0)<600000)return o.idx}catch(e){}return null};
 async function rebuildPrIndex(quiet){
   if(!canManageAny()||OFFLINE())return null;
   try{
     const idx=await computePrIndexFromDb();
     PRIDX_MAP.ALL=idx;
+    prIdxSaveLocal(idx);
     await withTimeout(fsSetDoc(doc(db,'config',prIdxDocId()),idx),12000).catch(()=>{});
     updAdminPrStat();
     return idx;
@@ -2060,20 +2110,31 @@ async function rebuildPrIndex(quiet){
     return null;
   }
 }
+let _prIdxP=null;
 async function fetchPrIndex(force){
   const cached=PRIDX_MAP.ALL;
-  if(!force&&cached&&Date.now()-(cached.ts||0)<120000)return cached;
+  if(!force&&cached&&Date.now()-(cached.ts||0)<300000)return cached;
   if(!force){
-    try{
-      const snap=await withTimeout(fsGetDoc(doc(db,'config',prIdxDocId())),10000);
-      if(snap.exists()&&snap.data()?.bySubj){PRIDX_MAP.ALL=snap.data();updAdminPrStat();return PRIDX_MAP.ALL}
-    }catch(e){}
+    const loc=prIdxLoadLocal();
+    if(loc){PRIDX_MAP.ALL=loc;updAdminPrStat();return loc}
   }
-  const idx=await computePrIndexFromDb();
-  PRIDX_MAP.ALL=idx;
-  if(canManageAny())fsSetDoc(doc(db,'config',prIdxDocId()),idx).catch(()=>{});
-  updAdminPrStat();
-  return idx;
+  if(!force&&_prIdxP)return _prIdxP;
+  const p=(async()=>{
+    if(!force){
+      try{
+        const snap=await withTimeout(fsGetDoc(doc(db,'config',prIdxDocId())),10000);
+        if(snap.exists()&&snap.data()?.bySubj){PRIDX_MAP.ALL=snap.data();prIdxSaveLocal(PRIDX_MAP.ALL);updAdminPrStat();return PRIDX_MAP.ALL}
+      }catch(e){}
+    }
+    const idx=await computePrIndexFromDb();
+    PRIDX_MAP.ALL=idx;
+    prIdxSaveLocal(idx);
+    if(canManageAny())fsSetDoc(doc(db,'config',prIdxDocId()),idx).catch(()=>{});
+    updAdminPrStat();
+    return idx;
+  })().finally(()=>{if(_prIdxP===p)_prIdxP=null});
+  _prIdxP=p;
+  return p;
 }
 const prStatLine=(idx,en)=>{
   const ti=idx?.totalItems||0,ts=idx?.totalSets||0,tf=idx?.totalForms||0;
